@@ -1,0 +1,10 @@
+namespace Osysharp.Privacy.Llm;
+
+/// How long this app keeps who a model call was made for —
+/// `app.ModelCallsPrivacy = new ModelCallsPrivacySetup { KeepMonths = 6 };`. The tenant's own period, set on the
+/// retention page, wins.
+[AppSetting("ModelCallsPrivacy")]
+public class ModelCallsPrivacySetup {
+  /// How many months a call stays on its person's name. 0: until they ask.
+  public int KeepMonths = 13;
+}

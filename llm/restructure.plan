@@ -1,0 +1,59 @@
+# restructure.plan — Osysharp.Privacy.Llm
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins".
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 8 declarations: 6 given a home (0 as instance members, 0 beside their type), 0 tied, 0 with no home, 2 stay.
+# names: 3 renamed, 0 need a name, 3 keep theirs.
+
+## dependents — 1 project uses the package: read for what they name, rewritten by --apply, checked and tested with it
+../human-requests-processes/tests  app
+
+## docs — 2 pages read, 6 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/agent/privacy.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:37
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:43
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:47
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:51
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:59
+# left untouched, does not parse as Osy#: README.md:8
+
+## homes — name, kind, home, as; why; how many references name it
+BudgetChangeRow         class     -> ModelCallsPersonalData nested class        # its users · 2 references in 1 file
+LimitRow                class     -> ModelCallsPersonalData nested class        # its users · 2 references in 1 file
+ModelCallRow            class     -> ModelCallsPersonalData nested class        # its users · 2 references in 1 file
+ModelCallsCategory      function  -> ModelCallsPersonalData static              # its users · 1 reference in 1 file
+ModelCallsCopy          class     -> ModelCallsPersonalData nested class        # its users · 1 reference in 1 file
+SpentRow                class     -> ModelCallsPersonalData nested class        # its users · 2 references in 1 file
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+ModelCallsPrivacySetup  class     -> model/ModelCallsPrivacySetup.osy # from model/Holder.osy
+ModelCallsPersonalData  class     -> model/ModelCallsPersonalData.osy # from model/Holder.osy
+
+## stays
+ModelCallsPersonalData  class     # a class with behaviour stays its own type
+ModelCallsPrivacySetup  class     # its full name is a stored key — `Osysharp.Privacy.Llm.ModelCallsPrivacySetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads or a caller passes null, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may
+ModelCallsCategory
+
+## pins
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+BudgetChangeRow         ModelCallsPersonalData.BudgetChangeRow     ModelCallsPersonalData.BudgetChangeRow
+LimitRow                ModelCallsPersonalData.LimitRow            ModelCallsPersonalData.LimitRow
+ModelCallRow            ModelCallsPersonalData.CallRow             ModelCallsPersonalData.CallRow
+ModelCallsCategory      ModelCallsPersonalData.ModelCallsCategory  ModelCallsPersonalData.CategoryKey         # needs a name: one word (candidate `Category`); yours
+ModelCallsCopy          ModelCallsPersonalData.ModelCallsCopy      ModelCallsPersonalData.Copy                # needs a name: one word (candidate `Copy`); yours
+SpentRow                ModelCallsPersonalData.SpentRow            ModelCallsPersonalData.SpentRow

@@ -5,7 +5,7 @@
 off — and a call stops being anybody's when its time is up.
 
 ```osy
-use Osysharp.Llm@3;
+use Osysharp.Llm@4;
 use Osysharp.Privacy@0;
 // Osysharp.Privacy.Llm is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 ```
@@ -32,7 +32,7 @@ SpentOn("app:");                               // 0.006 — still counted
 
 | Category | What | Kept |
 |---|---|---|
-| `llm.calls` | The calls made for a person: when, on which model, what the app said the call was for, tokens and cost. Also what was counted against a budget of their own, and a budget that names them. | **13 months** on their name |
+| `llm.calls` | The calls made for a person: when, on which model, what the app said the call was for, tokens and cost. Also what was counted against a budget of their own, a budget that names them, and the changes to AI spending limits that are theirs: the ones they made, and the history of a limit set for them. | **13 months** on their name |
 
 Found by the **account** a request proved — a call is a person's because they were signed in when it was made. A
 request that proved only an address reaches none. Held on legitimate interest (accounting for what the AI features
@@ -43,7 +43,7 @@ and the tenant's on the retention page.
 
 | Request | What happens |
 |---|---|
-| **A copy** (access) | Each call: when, the model, its purpose in the app's words, tokens, cost. |
+| **A copy** (access) | Each call: when, the model, its purpose in the app's words, tokens, cost. A limit set for them by name, and what their calls counted against it, period by period. Each change to a spending limit that is theirs: when, the limit, what it was set to and from, and why — whether they made it, never who else did. The section's JSON is `{ "Calls": [...], "Limits": [...], "Spent": [...], "BudgetChanges": [...] }`. |
 | **Erasure** | They are taken off the meter (`ForgetModelCallRequester`): every row loses who it was for and the `requester:` line of what it was charged to; their own allowances and a budget naming them are deleted. The rows, and what they cost, stay. |
 | **Restriction** | Their rows leave every ordinary read — the usage pages, a scope's total — until it is lifted. Limits keep holding: what was counted against a budget stays counted. |
 | **A call still on its way** | The request waits for it to report back. |
@@ -59,6 +59,7 @@ scripted model; none is ever called.
 | | |
 |---|---|
 | Her copy lists the calls made for her, and nobody else's | `her_copy_lists_the_calls_made_for_her_and_nobody_elses` |
+| Her copy lists the spending-limit changes she made and those set for her | `her_copy_lists_the_spending_limit_changes_she_made_and_those_set_for_her` |
 | An erasure takes her off the meter and keeps what her calls cost | `an_erasure_takes_her_off_the_meter_and_keeps_what_her_calls_cost` |
 | What was counted against her own budget goes with her | `what_was_counted_against_her_own_budget_goes_with_her` |
 | A call loses who it was for when its time is up, unless a hold covers the person | `a_call_loses_who_it_was_for_when_its_time_is_up_unless_a_hold_covers_the_person` |
@@ -71,7 +72,7 @@ osy test kits/privacy-llm/tests
 ## Source and package
 
 - Package: `Osysharp.Privacy.Llm` — it completes `Osysharp.Privacy` and `Osysharp.Llm`, and arrives by itself.
-- Source: [`kits/privacy-llm`](.) — `model/Holder.osy`.
+- Source: [`kits/privacy-llm`](.) — `model/ModelCallsPrivacySetup.osy`, `model/ModelCallsPersonalData.osy`.
 - Builds on [`Osysharp.Llm`](../llm) (`ForgetModelCallRequester`, `ModelCallsInFlightFor`) and
   [`Osysharp.Privacy`](../privacy) (the holder contract, requests, the purge, holds).
 - What an agent was shown and answered is not on the meter: it is `Osysharp.Agents`' record, which

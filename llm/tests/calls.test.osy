@@ -55,6 +55,62 @@ void her_copy_lists_the_calls_made_for_her_and_nobody_elses() {
   }
 }
 
+/// ⭐ PLATFORM-965. Every row about a person's AI spending is in their copy — the same rows `Count` counts and an erasure
+/// takes them off: the changes to limits they made, a limit set for them by name, what their calls counted against it,
+/// and that limit's history. Ada raises the phrasebook's limit and sets one for Mia: both changes are in Ada's copy as
+/// hers; Mia's copy has her two calls, her limit, what they counted against it and the change that set it, with why,
+/// never who set it; Noor's has her call alone. Once Ada is erased, the changes leave her copy; Mia's stay in Mia's.
+[Test(Book)]
+void her_copy_lists_the_spending_limit_changes_she_made_and_those_set_for_her() {
+  var ada = AccountOf("ada@phrasebook.example");
+  var mia = AccountOf("mia@traveller.example");
+  var noor = AccountOf("noor@traveller.example");
+  runas (Ada) {
+    SetBudget("app", "", LlmBudgetWindow.Month, 50m, why: "Launch month: more travellers");
+    SetBudget("requester", mia.ToString(), LlmBudgetWindow.Day, 2m, why: "Mia translates for her tour group");
+    UnitOfWork.Commit();
+  }
+  Asked();
+  runas (Ada) {
+    var holder = new ModelCallsPersonalData();
+    var calls = CategoryOf("llm.calls");
+
+    Assert.Equal(2, holder.Count(new DataSubject { Account = ada }, calls));
+    var hers = holder.Export(new DataSubject { Account = ada }, calls);
+    Assert.Equal(2, hers.Items.Count);
+    Assert.Contains("\"Why\":\"Launch month: more travellers\"", hers.Json);
+    Assert.Contains("\"ByYou\":true", hers.Json);
+    Assert.DoesNotContain("\"ByYou\":false", hers.Json);
+    Assert.Equal("A change you made to an AI spending limit", hers.Items[0].Title);
+
+    // Her two calls, her limit, what they counted against it, and the change that set it.
+    Assert.Equal(5, holder.Count(new DataSubject { Account = mia }, calls));
+    var mias = holder.Export(new DataSubject { Account = mia }, calls);
+    Assert.Equal(5, mias.Items.Count);
+    Assert.Equal("An AI spending limit set for you", mias.Items[2].Title);
+    Assert.Equal("What your AI model calls counted against your limit", mias.Items[3].Title);
+    Assert.Equal("A change to an AI spending limit set for you", mias.Items[4].Title);
+    Assert.Contains("\"Spent\":0.004", mias.Json);
+    Assert.Contains("\"Calls\":2", mias.Json);
+    Assert.Contains("\"Why\":\"Mia translates for her tour group\"", mias.Json);
+    Assert.Contains("\"ByYou\":false", mias.Json);
+    Assert.DoesNotContain("Launch month", mias.Json);
+    Assert.DoesNotContain(ada.ToString(), mias.Json);
+
+    Assert.Equal(1, holder.Count(new DataSubject { Account = noor }, calls));
+    Assert.Equal(1, holder.Export(new DataSubject { Account = noor }, calls).Items.Count);
+
+    holder.Erase(new DataSubject { Account = ada }, calls);
+    UnitOfWork.Commit();
+  }
+  runas (Ada) {
+    var holder = new ModelCallsPersonalData();
+    Assert.Equal(0, holder.Count(new DataSubject { Account = ada }, CategoryOf("llm.calls")));
+    Assert.Equal(0, holder.Export(new DataSubject { Account = ada }, CategoryOf("llm.calls")).Items.Count);
+    Assert.Equal(5, holder.Export(new DataSubject { Account = mia }, CategoryOf("llm.calls")).Items.Count);
+  }
+}
+
 [Test(Book)]
 void an_erasure_takes_her_off_the_meter_and_keeps_what_her_calls_cost() {
   Asked();
