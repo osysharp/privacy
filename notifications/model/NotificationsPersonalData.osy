@@ -1,6 +1,5 @@
 namespace Osysharp.Privacy.Notifications;
 
-using Osysharp.Identity;
 using Osysharp.Notifications;
 using Osysharp.Privacy;
 
@@ -76,14 +75,14 @@ public class NotificationsPersonalData : IPersonalDataHolder {
     }
     return new ExportSection { Category = c.Key, Json = JsonSerializer.Serialize(rows), Items = items };
   }
-}
 
-/// One notification, or the preferences, in a person's export.
-public class ToldRow {
-  public DateTime? At;
-  public string Kind = "";
-  /// What it said, in the language of the export.
-  public string Said = "";
-  public DateTime? ReadAt;
-  public DateTime? MailedAt;
+  /// One notification, or the preferences, in a person's export.
+  public class ToldRow {
+    public DateTime? At;
+    public string Kind = "";
+    /// What it said, in the language of the export.
+    public string Said = "";
+    public DateTime? ReadAt;
+    public DateTime? MailedAt;
+  }
 }
