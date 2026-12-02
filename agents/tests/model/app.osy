@@ -111,6 +111,8 @@ public class DraftReminder : Skill<Loan, Reminder> {
   public override string Description => "Draft a friendly reminder about a late loan.";
   public override List<ActionInfo> Tools => [Actions.Of(LoansOf)];
   public override string Brief(Loan l) => $"“{l.Title}”, borrowed by {l.BorrowerName} <{l.BorrowerEmail}>, was due {l.DueOn:d MMM yyyy}. The loan's id is {l.Id}.";
+  // It looks up the loans of the borrower it is reminding, and nobody else's.
+  public override List<ToolPin> Pinned(Loan l) => [ToolPin.Of(Actions.Of(LoansOf), "email", l.BorrowerEmail)];
 }
 
 /// The library's desk.
@@ -174,7 +176,7 @@ public Guid ChaseLateLoan(Loan loan) {
     Goal = loan.BorrowerName + " has brought the book back.",
     Criteria = ["A reminder has gone out"], Assignees = [Agents.Of<DeskAgent>().Actor],
   });
-  MarkAssignmentAbout(chase, new DataSubject { Emails = [loan.BorrowerEmail] });
+  AssignmentsPersonalData.MarkAssignmentAbout(chase, new DataSubject { Emails = [loan.BorrowerEmail] });
   UnitOfWork.Commit();
   await AssignedWork.Do(chase, Agents.Of<DeskAgent>(), new DraftReminder(), loan, key: "reminder", about: "Reminder to " + loan.BorrowerName);
   return chase.Id;

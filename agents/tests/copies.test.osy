@@ -58,7 +58,8 @@ void a_borrower_without_an_account_is_found_by_the_address_the_library_marked() 
 
     var said = holder.Export(leo, CategoryOf("agents.trace"));
     Assert.Contains("Dear Leo Lind, Roadside Picnic was due on 1 March.", said.Json);
-    Assert.Equal(6, said.Items.Count);
+    // Five lines of the record, and what the reminder fixed for its tools — his address.
+    Assert.Equal(6 + 1, said.Items.Count);
     Assert.DoesNotContain("Mia", said.Json);
     var record = holder.Export(leo, CategoryOf("agents.record"));
     Assert.Contains("Reminder to Leo Lind", record.Json);

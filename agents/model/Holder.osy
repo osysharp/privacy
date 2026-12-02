@@ -109,6 +109,8 @@ public class AgentsPersonalData : IPersonalDataHolder {
       DateTime? until = untilLifted ? null : KeepUntil(c, root.EndedAt ?? root.StartedAt);
       if (c.Key == AgentContentCategory()) {
         foreach (var line in TraceEvent.Where(e => e.Root == root).ToList()) { Restriction.Restrict(line, c.Key, until); }
+        // What each model call was given — named by what the work said — is kept out of use with it.
+        foreach (var part in AgentContextPart.Where(p => p.Root == root).ToList()) { Restriction.Restrict(part, c.Key, until); }
         foreach (var piece in AgentTask.Where(t => t.Id == root.Id || t.Root == root).ToList()) {
           foreach (var help in AgentHelp.Where(h => h.Task == piece).ToList()) { Restriction.Restrict(help, c.Key, until); }
         }
@@ -231,6 +233,16 @@ public class AgentStepRow {
   public string Tool = "";
   /// What the agent was shown, given or answered at this step, as it was recorded.
   public string Content = "";
+  /// A model call: what it was given that the call before it was not — each part by its name, with its size.
+  public List<AgentContextRow> Given = [];
+}
+
+/// One part of what a model was given, as a person's copy of their data carries it: its kind and name, and its size in
+/// characters (a file's in bytes).
+public class AgentContextRow {
+  public string Kind = "";
+  public string Name = "";
+  public int Size = 0;
 }
 
 /// One piece of an agent's work, as a person's copy of their data carries it.
@@ -263,11 +275,30 @@ ExportSection ExportAgentContent(DataSubject s) {
       if (content == "" && line.ErasedAt != null) { continue; }
       var agent = BareName(line.Task.Agent);
       var skill = BareName(line.Task.Skill);
-      rows.Add(new AgentStepRow { At = line.At, Agent = agent, Skill = skill, Step = line.Kind.Name, Said = line.Summary, Tool = line.Tool, Content = content });
-      items.Add(new ExportItem { At = line.At, Title = line.Summary, Body = content,
-                                 Fields = [new ExportField { Name = Translate("Agent"), Value = agent }] });
+      List<AgentContextRow> given = [];
+      if (line.Kind == TraceKind.ModelCall) {
+        foreach (var part in AgentContextPart.Where(p => p.Root == root && p.Line == line.Seq).OrderBy(p => p.Order).ToList()) {
+          given.Add(new AgentContextRow { Kind = part.Kind.Name, Name = part.Name, Size = part.Size });
+        }
+      }
+      rows.Add(new AgentStepRow { At = line.At, Agent = agent, Skill = skill, Step = line.Kind.Name, Said = line.Summary, Tool = line.Tool, Content = content, Given = given });
+      List<ExportField> fields = [new ExportField { Name = Translate("Agent"), Value = agent }];
+      if (given.Count > 0) {
+        fields.Add(new ExportField { Name = Translate("What the model was given"),
+                                     Value = string.Join(" · ", given.Select(g => (g.Name == "" ? g.Kind : g.Name) + " (" + g.Size.ToString() + ")")) });
+      }
+      items.Add(new ExportItem { At = line.At, Title = line.Summary, Body = content, Fields = fields });
     }
     foreach (var piece in AgentTask.Where(t => t.Id == root.Id || t.Root == root).ToList()) {
+      // What the work fixed for its tools (`Skill.Pinned`) is what it was given: it goes in her copy with the rest.
+      var pinned = piece.Pinned ?? "";
+      if (pinned != "") {
+        var by = BareName(piece.Agent);
+        rows.Add(new AgentStepRow { At = piece.StartedAt, Agent = by, Skill = BareName(piece.Skill), Step = "Fixed",
+                                    Said = Translate("What the work fixed for its tools"), Content = pinned });
+        items.Add(new ExportItem { At = piece.StartedAt, Title = Translate("What the work fixed for its tools"), Body = pinned,
+                                   Fields = [new ExportField { Name = Translate("Agent"), Value = by }] });
+      }
       foreach (var help in AgentHelp.Where(h => h.Task == piece && h.ErasedAt == null).OrderBy(h => h.At).ToList()) {
         rows.Add(HelpRow(help));
         items.Add(HelpItem(help));
