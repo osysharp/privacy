@@ -1,6 +1,5 @@
 namespace Osysharp.Privacy.UserAccounts;
 
-using Osysharp.Identity;
 using Osysharp.UserAccounts;
 using Osysharp.Privacy;
 
@@ -39,26 +38,26 @@ public class ManagedAccountsPersonalData : IPersonalDataHolder {
   }
 
   public ExportSection Export(DataSubject s, DataCategory c) {
-    List<ManagedAccountRow> rows = [];
+    List<AccountRow> rows = [];
     List<ExportItem> items = [];
     if (s.Account != null) {
       var id = s.Account.Value;
       foreach (var r in ManagedAccountRequest.Where(r => r.Account != null && r.Account.Id == id).OrderBy(r => r.MadeAt).ToList()) {
-        rows.Add(new ManagedAccountRow { At = r.MadeAt, Name = r.Name, MadeForYou = true });
+        rows.Add(new AccountRow { At = r.MadeAt, Name = r.Name, MadeForYou = true });
         items.Add(new ExportItem { At = r.MadeAt, Title = Translate("Your account was made for you"), Body = r.Name });
       }
       foreach (var r in ManagedAccountRequest.Where(r => r.Guardian != null && r.Guardian.Id == id).OrderBy(r => r.MadeAt).ToList()) {
-        rows.Add(new ManagedAccountRow { At = r.MadeAt, Name = r.Name, MadeForYou = false });
+        rows.Add(new AccountRow { At = r.MadeAt, Name = r.Name, MadeForYou = false });
         items.Add(new ExportItem { At = r.MadeAt, Title = Translate("An account you look after"), Body = r.Name });
       }
     }
     return new ExportSection { Category = c.Key, Json = JsonSerializer.Serialize(rows), Items = items };
   }
-}
 
-/// One managed account in a person's export: the one made for them, or one they look after.
-public class ManagedAccountRow {
-  public DateTime At;
-  public string Name = "";
-  public bool MadeForYou;
+  /// One managed account in a person's export: the one made for them, or one they look after.
+  public class AccountRow {
+    public DateTime At;
+    public string Name = "";
+    public bool MadeForYou;
+  }
 }
