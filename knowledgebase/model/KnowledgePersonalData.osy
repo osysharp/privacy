@@ -1,6 +1,5 @@
 namespace Osysharp.Privacy.KnowledgeBase;
 
-using Osysharp.Identity;
 using Osysharp.KnowledgeBase;
 using Osysharp.Privacy;
 
@@ -77,16 +76,16 @@ public class KnowledgePersonalData : IPersonalDataHolder {
     }
     return new ExportSection { Category = c.Key, Json = JsonSerializer.Serialize(rows), Items = items };
   }
-}
 
-/// One thing a person did with an article, in their export.
-public class AuthorshipRow {
-  public DateTime At;
-  public string Article = "";
-  public string Language = "";
-  public int Version;
-  /// What they did — wrote it, published it, sent it back…
-  public string What = "";
-  /// What they said with it.
-  public string Note = "";
+  /// One thing a person did with an article, in their export.
+  public class AuthorshipRow {
+    public DateTime At;
+    public string Article = "";
+    public string Language = "";
+    public int Version;
+    /// What they did — wrote it, published it, sent it back…
+    public string What = "";
+    /// What they said with it.
+    public string Note = "";
+  }
 }
