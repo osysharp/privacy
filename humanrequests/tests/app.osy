@@ -5,14 +5,14 @@ app Marina {
   tests "**/*.test.osy";
   use Osysharp.HumanRequests@1;
   use Osysharp.Privacy@0;
-  use Osysharp.Privacy.HumanRequests@1;
+  use Osysharp.Privacy.HumanRequests@2;
   use Osysharp.WorkQueues@1;
   use Osysharp.Identity@0;
   use Osysharp.Organizations@0;
   use Osysharp.Organizations.ServicePlans@0;
   use Osysharp.Presence@0;
   use Osysharp.Mail@0;
-  use Osysharp.Llm@3;
+  use Osysharp.Llm@4;
   use Osysharp.Observability;
   use Osysharp.Workflow;
   use Osysharp.ServiceHours;

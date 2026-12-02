@@ -14,10 +14,11 @@
 // ⚑ AN ADAPTER, SO NEITHER KIT DEPENDS ON THE OTHER: an app that uses Osysharp.Privacy and Osysharp.HumanRequests
 //   writes nothing to get it — `completes` below, and `osy lock` says so. The holder is DISCOVERED, nothing is wired.
 package Osysharp.Privacy.HumanRequests {
-  version     "1.1.0";
-  minPlatform "0.14.0";
+  version     "2.0.0";
+  minPlatform "0.27.0";
   summary     "Osysharp.Privacy's holder for Osysharp.HumanRequests — the requests put to a person (by account, or by the address a link was sent to) and the requests marked as about them: in their copy of their data with what they were asked and answered, kept out of use, and erased when they ask — the request left standing with how it ended, and a process run that told it told again without them";
   completes   Osysharp.Privacy@0, Osysharp.HumanRequests@1;
+  layout "Osysharp.Privacy.HumanRequests" members;
   model "model/*.osy";
   use Osysharp.Identity@0;
   use Osysharp.HumanRequests@1;

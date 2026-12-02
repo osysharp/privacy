@@ -9,7 +9,7 @@ use Osysharp.HumanRequests@1;     // …and this bridge is there: nothing to wir
 // A request put to somebody is theirs by itself — by their account, or by the address its link went to.
 // A request ABOUT somebody, put to somebody else, is theirs when the app says so:
 var r = PutRequest(askTheSurveyor);
-MarkAbout(r.Id, AskedRowKind(), new DataSubject { Account = holder.Id });
+MarkAbout(r.Id, RequestsPersonalData.AskedRowKind(), new DataSubject { Account = holder.Id });
 ```
 
 ## Use case
@@ -37,8 +37,8 @@ marina holds about them; another asks to be erased; so does the surveyor.
 | | |
 |---|---|
 | The holder `RequestsPersonalData`, category `requests.asked` | discovered by `Osysharp.Privacy`; nothing to wire |
-| `RequestsOf(subject)` | the requests that are a person's |
-| `AskedRowKind()` | what a mark on a request is called |
+| `RequestsPersonalData.RequestsOf(subject)` | the requests that are a person's |
+| `RequestsPersonalData.AskedRowKind()` | what a mark on a request is called |
 | `RequestsPrivacySetup.KeepMonths` | how long a closed request keeps who it was put to |
 
 It relies on `EraseFromRequest(request, account, why)` and the event `HumanRequestErased` in
@@ -67,7 +67,7 @@ withdrew, and asserts the request and the run's lines afterwards.
 
 - Package: `Osysharp.Privacy.HumanRequests` — arrives by itself in an app that uses both `Osysharp.Privacy@0` and
   `Osysharp.HumanRequests@1`
-- Source: [`kits/privacy-human-requests`](.) — `model/Holder.osy`
+- Source: [`kits/privacy-human-requests`](.) — `model/RequestsPrivacySetup.osy`, `model/RequestsPersonalData.osy`
 
 ## Examples
 
@@ -89,7 +89,7 @@ void a_persons_copy_holds_what_they_were_asked_and_answered_and_what_was_asked_a
   var done = Ask(Osysharp.Privacy.RequestKind.Access, AccountOf("olav@sailor.example"), "");
   runas (Petra) {
     Assert.Equal("", done.Problem);
-    Assert.Equal(2, PlanLine.Single(l => l.Request == done && l.Category == RequestsCategory()).Items);
+    Assert.Equal(2, PlanLine.Single(l => l.Request == done && l.Category == RequestsPersonalData.CategoryKey()).Items);
     var export = ExportOf(done);
     // What he was asked and what he answered…
     Assert.Contains("Which week suits you for lifting Skarv out?", export);

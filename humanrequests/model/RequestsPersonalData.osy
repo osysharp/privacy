@@ -1,21 +1,7 @@
 namespace Osysharp.Privacy.HumanRequests;
 
-using Osysharp.Identity;
 using Osysharp.HumanRequests;
 using Osysharp.Privacy;
-
-/// How long this app keeps who a request was put to and what they answered, after it closed —
-/// `app.RequestsPrivacy = new RequestsPrivacySetup { KeepMonths = 6 };`. The tenant's own period wins.
-[AppSetting("RequestsPrivacy")]
-public class RequestsPrivacySetup {
-  /// How many months after a request closed it keeps who it was put to and what they said. 0: until they ask.
-  public int KeepMonths = 0;
-}
-
-public string RequestsCategory() { return "requests.asked"; }
-
-/// What a mark on a request is called (`MarkAbout(request.Id, AskedRowKind(), subject)`).
-public string AskedRowKind() { return "HumanRequest"; }
 
 /// ⭐ WHAT WAS ASKED OF A PERSON, AND WHAT THEY ANSWERED — the requests put to their account or sent to their address,
 /// and the requests the app marked as about them.
@@ -24,7 +10,7 @@ public class RequestsPersonalData : IPersonalDataHolder {
 
   public List<DataCategory> Categories() => [
     new DataCategory {
-      Key = RequestsCategory(), Label = "What you were asked by us or for us, and what you answered",
+      Key = CategoryKey(), Label = "What you were asked by us or for us, and what you answered",
       Purpose = Translate("Getting an answer or a decision from the person who could give it"),
       SubjectKind = "people who were asked something, and people a request was about",
       Basis = RetentionBasis.LegitimateInterest, BasisDetail = Translate("asking the person who could answer, and keeping what they said"),
@@ -43,8 +29,8 @@ public class RequestsPersonalData : IPersonalDataHolder {
 
   // SECURITY-INVARIANT(a-request-is-erased-for-the-person-the-privacy-request-proved): this runs in the privacy
   // request's own run, as the app — which is what passes `ErasesRequestRecords` (nobody, by default) — and reaches only
-  // `RequestsOf(s)`: requests put to the account or the address the request proved, and requests marked as about
-  // them. Widening `RequestsOf` erases what somebody else was asked. Guarded by tests/erasure.test.osy
+  // `RequestsPersonalData.RequestsOf(s)`: requests put to the account or the address the request proved, and requests marked as about
+  // them. Widening `RequestsPersonalData.RequestsOf` erases what somebody else was asked. Guarded by tests/erasure.test.osy
   // `an_erasure_takes_the_person_and_leaves_the_request_and_everybody_elses` and
   // `somebody_outside_is_found_by_the_address_the_link_went_to`.
   public void Erase(DataSubject s, DataCategory c) {
@@ -96,42 +82,47 @@ public class RequestsPersonalData : IPersonalDataHolder {
     }
     return gone;
   }
-}
 
-/// One request, in a person's copy of their data.
-public class RequestRow {
-  public DateTime At;
-  public string Title = "";
-  public string Context = "";
-  public string About = "";
-  public string Status = "";
-  public DateTime? AnsweredAt;
-  public string Answer = "";
-  public string Choice = "";
-  public string Comment = "";
-}
+  public static string CategoryKey() { return "requests.asked"; }
 
-/// ⭐ THE REQUESTS THAT ARE A PERSON'S — put to their account, or sent to an address of theirs, and those the app
-/// marked as about them. Each once. Already erased ones are not theirs any more.
-[SuppressWarning("cost-unbounded-read")]   // one person's requests — what a privacy request reaches
-public List<HumanRequest> RequestsOf(DataSubject s) {
-  List<HumanRequest> found = [];
-  if (s.Account != null) {
-    var id = s.Account.Value;
-    foreach (var r in HumanRequest.Where(r => r.ErasedAt == null && ((r.To != null && r.To.Id == id) || (r.AnsweredBy != null && r.AnsweredBy.Id == id))).ToList()) {
-      if (!found.Any(f => f.Id == r.Id)) { found.Add(r); }
-    }
+  /// What a mark on a request is called (`MarkAbout(request.Id, AskedRowKind(), subject)`).
+  public static string AskedRowKind() { return "HumanRequest"; }
+
+  /// One request, in a person's copy of their data.
+  public class RequestRow {
+    public DateTime At;
+    public string Title = "";
+    public string Context = "";
+    public string About = "";
+    public string Status = "";
+    public DateTime? AnsweredAt;
+    public string Answer = "";
+    public string Choice = "";
+    public string Comment = "";
   }
-  if (s.Emails.Count > 0) {
-    foreach (var r in HumanRequest.Where(r => r.ErasedAt == null && s.Emails.Contains(r.OutsideEmail)).ToList()) {
-      if (!found.Any(f => f.Id == r.Id)) { found.Add(r); }
+
+  /// ⭐ THE REQUESTS THAT ARE A PERSON'S — put to their account, or sent to an address of theirs, and those the app
+  /// marked as about them. Each once. Already erased ones are not theirs any more.
+  [SuppressWarning("cost-unbounded-read")]   // one person's requests — what a privacy request reaches
+  public static List<HumanRequest> RequestsOf(DataSubject s) {
+    List<HumanRequest> found = [];
+    if (s.Account != null) {
+      var id = s.Account.Value;
+      foreach (var r in HumanRequest.Where(r => r.ErasedAt == null && ((r.To != null && r.To.Id == id) || (r.AnsweredBy != null && r.AnsweredBy.Id == id))).ToList()) {
+        if (!found.Any(f => f.Id == r.Id)) { found.Add(r); }
+      }
     }
-  }
-  var marked = RowsAbout(s, AskedRowKind());
-  if (marked.Count > 0) {
-    foreach (var r in HumanRequest.Where(r => r.ErasedAt == null && marked.Contains(r.Id)).ToList()) {
-      if (!found.Any(f => f.Id == r.Id)) { found.Add(r); }
+    if (s.Emails.Count > 0) {
+      foreach (var r in HumanRequest.Where(r => r.ErasedAt == null && s.Emails.Contains(r.OutsideEmail)).ToList()) {
+        if (!found.Any(f => f.Id == r.Id)) { found.Add(r); }
+      }
     }
+    var marked = RowsAbout(s, AskedRowKind());
+    if (marked.Count > 0) {
+      foreach (var r in HumanRequest.Where(r => r.ErasedAt == null && marked.Contains(r.Id)).ToList()) {
+        if (!found.Any(f => f.Id == r.Id)) { found.Add(r); }
+      }
+    }
+    return found;
   }
-  return found;
 }

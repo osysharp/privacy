@@ -1,0 +1,9 @@
+namespace Osysharp.Privacy.HumanRequests;
+
+/// How long this app keeps who a request was put to and what they answered, after it closed —
+/// `app.RequestsPrivacy = new RequestsPrivacySetup { KeepMonths = 6 };`. The tenant's own period wins.
+[AppSetting("RequestsPrivacy")]
+public class RequestsPrivacySetup {
+  /// How many months after a request closed it keeps who it was put to and what they said. 0: until they ask.
+  public int KeepMonths = 0;
+}
