@@ -1,0 +1,21 @@
+namespace Osysharp.Privacy.Assignments;
+
+using Osysharp.Assignments;
+using Osysharp.Privacy;
+
+/// What hangs under an assignment: the assignments opened under it, and the row each piece of attached work stands
+/// for — an agent's receipt, a request, a record of the app's. Marked about somebody, they are about them too.
+public class UnderAnAssignment : ISubjectLinks {
+  [SuppressWarning("cost-unbounded-read")]   // one assignment's children and attached work
+  public List<SubjectRow> Under(Guid row, string kind) {
+    List<SubjectRow> under = [];
+    if (kind != AssignmentsPersonalData.MarkKind()) { return under; }
+    foreach (var child in Assignment.Where(a => a.Parent != null && a.Parent.Id == row).ToList()) {
+      under.Add(new SubjectRow { Row = child.Id, Kind = AssignmentsPersonalData.MarkKind() });
+    }
+    foreach (var work in AssignmentWork.Where(w => w.Assignment.Id == row && w.Subject != null && w.SubjectType != "").ToList()) {
+      under.Add(new SubjectRow { Row = work.Subject!.Value, Kind = work.SubjectType });
+    }
+    return under;
+  }
+}

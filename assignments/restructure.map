@@ -1,0 +1,18 @@
+# restructure.map — written by `osy restructure --apply`: old key -> new key, one line per moved declaration.
+# Read by the deploy and by repository checks that key by name. Keep it until the deployed move has passed them.
+Osysharp.Privacy.Assignments.AssignmentAboutCategory -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.AboutCategory
+Osysharp.Privacy.Assignments.AssignmentAboutRow -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.AboutRow
+Osysharp.Privacy.Assignments.AssignmentDeedRow -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.DeedRow
+Osysharp.Privacy.Assignments.AssignmentKind -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.MarkKind
+Osysharp.Privacy.Assignments.AssignmentPeopleCategory -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.PeopleCategory
+Osysharp.Privacy.Assignments.AssignmentRoleRow -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.RoleRow
+Osysharp.Privacy.Assignments.AssignmentsAbout -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.MarkedAbout
+Osysharp.Privacy.Assignments.ExportAssignmentPeople -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.ExportAssignmentPeople
+Osysharp.Privacy.Assignments.ExportAssignmentsAbout -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.ExportAssignmentsAbout
+Osysharp.Privacy.Assignments.MarkAssignmentAbout -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.MarkAssignmentAbout
+Osysharp.Privacy.Assignments.MarkedAssignments -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.MarkedAssignments
+Osysharp.Privacy.Assignments.PeopleOn -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.PeopleOn
+Osysharp.Privacy.Assignments.PersonOf -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.PersonOf
+Osysharp.Privacy.Assignments.ScrubFor -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.ScrubFor
+Osysharp.Privacy.Assignments.SubjectOfMarks -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.SubjectOfMarks
+Osysharp.Privacy.Assignments.WithEverythingUnder -> Osysharp.Privacy.Assignments.AssignmentsPersonalData.WithEverythingUnder

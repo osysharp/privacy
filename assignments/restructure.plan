@@ -1,0 +1,99 @@
+# restructure.plan — Osysharp.Privacy.Assignments
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins".
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 20 declarations: 16 given a home (0 as instance members, 0 beside their type), 0 tied, 0 with no home, 4 stay.
+# names: 7 renamed, 0 need a name, 9 keep theirs.
+
+## dependents — 1 project uses the package: read for what they name, rewritten by --apply, checked and tested with it
+../human-requests-processes/tests  app
+
+## docs — 2 pages read, 7 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/agent/privacy.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:37
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:43
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:47
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:51
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:59
+# left untouched, does not parse as Osy#: README.md:9
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# model/Holder.osy:51: MarkAssignmentAbout
+# package.osy:7: MarkAssignmentAbout
+
+## homes — name, kind, home, as; why; how many references name it
+AssignmentAboutCategory   function  -> AssignmentsPersonalData static              # its users · 4 references in 1 file
+AssignmentAboutRow        class     -> AssignmentsPersonalData nested class        # its users · 2 references in 1 file
+AssignmentDeedRow         class     -> AssignmentsPersonalData nested class        # its users · 4 references in 1 file
+AssignmentKind            function  -> AssignmentsPersonalData static              # pinned · 8 references in 1 file
+AssignmentPeopleCategory  function  -> AssignmentsPersonalData static              # its users · 6 references in 1 file
+AssignmentRoleRow         class     -> AssignmentsPersonalData nested class        # its users · 2 references in 1 file
+AssignmentsAbout          function  -> AssignmentsPersonalData static              # its users · 5 references in 1 file
+ExportAssignmentPeople    function  -> AssignmentsPersonalData static              # its users · 1 reference in 1 file
+ExportAssignmentsAbout    function  -> AssignmentsPersonalData static              # its users · 1 reference in 1 file
+MarkAssignmentAbout       function  -> AssignmentsPersonalData static              # pinned · 2 references in 1 file
+MarkedAssignments         function  -> AssignmentsPersonalData static              # its users · 1 reference in 1 file
+PeopleOn                  function  -> AssignmentsPersonalData static              # its users · 1 reference in 1 file
+PersonOf                  function  -> AssignmentsPersonalData static              # its users · 5 references in 1 file
+ScrubFor                  function  -> AssignmentsPersonalData static              # its users · 2 references in 1 file
+SubjectOfMarks            function  -> AssignmentsPersonalData static              # its users · 1 reference in 1 file
+WithEverythingUnder       function  -> AssignmentsPersonalData static              # its users · 2 references in 1 file
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+AssignmentPrivacyRules    class     -> model/AssignmentPrivacyRules.osy # from model/Holder.osy
+AssignmentsPrivacySetup   class     -> model/AssignmentsPrivacySetup.osy # from model/Holder.osy
+UnderAnAssignment         class     -> model/UnderAnAssignment.osy # from model/Holder.osy
+AssignmentsPersonalData   class     -> model/AssignmentsPersonalData.osy # from model/Holder.osy
+
+## stays
+AssignmentPrivacyRules    class     # a class with behaviour stays its own type
+AssignmentsPersonalData   class     # a class with behaviour stays its own type
+AssignmentsPrivacySetup   class     # its full name is a stored key — `Osysharp.Privacy.Assignments.AssignmentsPrivacySetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+UnderAnAssignment         class     # a class with behaviour stays its own type
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads or a caller passes null, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may
+AssignmentAboutCategory
+AssignmentPeopleCategory
+AssignmentsAbout
+ExportAssignmentPeople
+ExportAssignmentsAbout
+MarkedAssignments
+PeopleOn
+PersonOf
+ScrubFor
+SubjectOfMarks
+WithEverythingUnder
+
+## pins
+pin AssignmentKind -> AssignmentsPersonalData
+pin MarkAssignmentAbout -> AssignmentsPersonalData
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+AssignmentAboutCategory   AssignmentsPersonalData.AssignmentAboutCategory   AssignmentsPersonalData.AboutCategory             # yours
+AssignmentAboutRow        AssignmentsPersonalData.AssignmentAboutRow        AssignmentsPersonalData.AboutRow                  # yours
+AssignmentDeedRow         AssignmentsPersonalData.AssignmentDeedRow         AssignmentsPersonalData.DeedRow                   # yours
+AssignmentKind            AssignmentsPersonalData.AssignmentKind            AssignmentsPersonalData.MarkKind                  # yours
+AssignmentPeopleCategory  AssignmentsPersonalData.AssignmentPeopleCategory  AssignmentsPersonalData.PeopleCategory            # yours
+AssignmentRoleRow         AssignmentsPersonalData.AssignmentRoleRow         AssignmentsPersonalData.RoleRow                   # yours
+AssignmentsAbout          AssignmentsPersonalData.AssignmentsAbout          AssignmentsPersonalData.MarkedAbout               # needs a name: a lone preposition (`About`); yours
+ExportAssignmentPeople    AssignmentsPersonalData.ExportAssignmentPeople    AssignmentsPersonalData.ExportAssignmentPeople
+ExportAssignmentsAbout    AssignmentsPersonalData.ExportAssignmentsAbout    AssignmentsPersonalData.ExportAssignmentsAbout
+MarkAssignmentAbout       AssignmentsPersonalData.MarkAssignmentAbout       AssignmentsPersonalData.MarkAssignmentAbout
+MarkedAssignments         AssignmentsPersonalData.MarkedAssignments         AssignmentsPersonalData.MarkedAssignments
+PeopleOn                  AssignmentsPersonalData.PeopleOn                  AssignmentsPersonalData.PeopleOn
+PersonOf                  AssignmentsPersonalData.PersonOf                  AssignmentsPersonalData.PersonOf
+ScrubFor                  AssignmentsPersonalData.ScrubFor                  AssignmentsPersonalData.ScrubFor
+SubjectOfMarks            AssignmentsPersonalData.SubjectOfMarks            AssignmentsPersonalData.SubjectOfMarks
+WithEverythingUnder       AssignmentsPersonalData.WithEverythingUnder       AssignmentsPersonalData.WithEverythingUnder

@@ -43,7 +43,7 @@ and not by nobody. The repair is still about Ines: she did not ask.
 ```osy
 public Assignment OpenRepair(Fault fault, Person caretaker) {
   var repair = OpenAssignment(new NewAssignment { Title = fault.TenantName + "'s " + fault.What, … });
-  MarkAssignmentAbout(repair, new DataSubject { Emails = [fault.TenantEmail] });   // once, where it is opened
+  AssignmentsPersonalData.MarkAssignmentAbout(repair, new DataSubject { Emails = [fault.TenantEmail] });   // once, where it is opened
   return repair;
 }
 ```
@@ -126,7 +126,7 @@ osy test kits/privacy-assignments/tests
 ## Source and package
 
 - Package: `Osysharp.Privacy.Assignments` — it completes `Osysharp.Privacy` and `Osysharp.Assignments`, and arrives by itself.
-- Source: [`kits/privacy-assignments`](.) — `model/Holder.osy` (the holder, `MarkAssignmentAbout`, `AssignmentsAbout`,
+- Source: [`kits/privacy-assignments`](.) — `model/AssignmentPrivacyRules.osy`, `model/AssignmentsPrivacySetup.osy`, `model/UnderAnAssignment.osy`, `model/AssignmentsPersonalData.osy` (the holder, `AssignmentsPersonalData.MarkAssignmentAbout`, `AssignmentsPersonalData.MarkedAbout`,
   `AssignmentPrivacyRules`, the copy).
 - Builds on [`Osysharp.Assignments`](../assignments) (`TakePersonOffAssignment`, `AnonymiseAssignment`,
   `AssignmentsOf`) and [`Osysharp.Privacy`](../privacy) (the holder contract, `MarkAbout`, requests, the purge, holds).

@@ -1,0 +1,25 @@
+namespace Osysharp.Privacy.Assignments;
+
+using Osysharp.Assignments;
+
+// ── what the assignments kit holds about a person, and what a request does to it ──────────────────────────────────
+//
+// Two different people are in an assignment. The people ON it — who asked, who owns it, who does the work, who
+// follows it — are there by their ACCOUNT, and a request finds them by it. The person it is ABOUT — the tenant whose
+// tap leaks, the customer whose parcel is late — is in its words, and only the app knows who that is: it says so
+// (`AssignmentsPersonalData.MarkAssignmentAbout`), and a request finds the assignment by the account, the address or the number marked.
+//
+// Neither is erased by deleting the assignment: it is the organisation's record of work it did.
+
+
+// ── who and which ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+// ── the person's copy ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/// What the app says about its assignments' words: which of them say who an assignment is about.
+public class AssignmentPrivacyRules {
+  /// The words in THIS assignment's text that say who it is about — their name as your records have it, a flat or an
+  /// order number that is theirs. An erasure replaces each with the stand-in. None: nothing says what their name is,
+  /// so every sentence of the assignment is erased whole.
+  public virtual List<string> PersonalWords(Assignment a) { return []; }
+}

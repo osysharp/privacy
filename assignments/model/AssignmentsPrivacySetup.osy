@@ -1,0 +1,19 @@
+namespace Osysharp.Privacy.Assignments;
+
+/// How this app keeps its assignments private —
+/// `app.AssignmentsPrivacy = new AssignmentsPrivacySetup { StandIn = "a former tenant", Rules = new HousingPrivacy() };`.
+/// The tenant's own periods, set on the retention page, win.
+[AppSetting("AssignmentsPrivacy")]
+public class AssignmentsPrivacySetup {
+  /// How many months after it closed an assignment ABOUT somebody keeps the words that say so. 0: until they ask.
+  public int KeepAboutMonths = 24;
+  /// How many months after an assignment closed the people who were ON it stay named. 0: until they ask.
+  public int KeepPeopleMonths = 0;
+  /// What stands where the person an assignment was about was named: "a former customer".
+  public string StandIn = "somebody no longer here";
+  /// What stands where somebody who worked on an assignment was named in its sentences.
+  public string FormerColleague = "somebody no longer here";
+  /// Erase every sentence whole, even when the words that say who it was about are known.
+  public bool AlwaysBlank = false;
+  public AssignmentPrivacyRules Rules = new AssignmentPrivacyRules();
+}
