@@ -46,13 +46,13 @@ after the hire closes; the feedback a year after. The brief — a kind with no t
 ```osy
 public RepositoryItem ReceiveApplication(Assignment hire, string name, string email, string text) {
   var item = AddItem(hire, new NewItem { Kind = ItemKind.Document, Title = "Application: " + name, Content = text });
-  MarkItemAbout(item, new DataSubject { Emails = [email] });       // where it is added
+  WorkRepositoriesPersonalData.MarkItemAbout(item, new DataSubject { Emails = [email] });       // where it is added
   return item;
 }
 ```
 
 When everything in a repository is about one person — a reference check, a customer's case — say it once for the
-assignment instead (`MarkAbout(a.Id, "Assignment", subject)`, or `MarkAssignmentAbout` with
+assignment instead (`MarkAbout(a.Id, "Assignment", subject)`, or `AssignmentsPersonalData.MarkAssignmentAbout` with
 [`Osysharp.Privacy.Assignments`](../privacy-assignments)): every item of a marked assignment is found without a mark
 of its own. The piece of an agent's work a version was written in is about the same person too.
 
@@ -112,7 +112,7 @@ osy test kits/privacy-work-repositories/tests
 ## Source and package
 
 - Package: `Osysharp.Privacy.WorkRepositories` — it completes `Osysharp.Privacy` and `Osysharp.WorkRepositories`, and arrives by itself.
-- Source: [`kits/privacy-work-repositories`](.) — `model/Holder.osy` (the holder, `MarkItemAbout`, `ItemsAbout`, the copy).
+- Source: [`kits/privacy-work-repositories`](.) — `model/WorkRepositoriesPrivacySetup.osy`, `model/UnderARepository.osy`, `model/WorkRepositoriesPersonalData.osy` (the holder, `WorkRepositoriesPersonalData.MarkItemAbout`, `WorkRepositoriesPersonalData.ItemsAbout`, the copy).
 - Builds on [`Osysharp.WorkRepositories`](../work-repositories) (`EraseItem`, `KeepItemUntil`,
   `TakeContributorOffRepositories`), [`Osysharp.Assignments`](../assignments) and [`Osysharp.Privacy`](../privacy)
   (the holder contract, `MarkAbout`, requests, the purge, holds).

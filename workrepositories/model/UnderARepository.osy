@@ -1,0 +1,24 @@
+namespace Osysharp.Privacy.WorkRepositories;
+
+using Osysharp.Assignments;
+using Osysharp.WorkRepositories;
+using Osysharp.Privacy;
+
+/// What hangs under an assignment and under an item: every item of an assignment's repository, and the piece of an
+/// agent's work each version of an item was written in. Marked about somebody, they are about them too.
+public class UnderARepository : ISubjectLinks {
+  [SuppressWarning("cost-unbounded-read")]   // one assignment's items, one item's versions
+  public List<SubjectRow> Under(Guid row, string kind) {
+    List<SubjectRow> under = [];
+    if (kind == WorkRepositoriesPersonalData.AssignmentMarkKind()) {
+      foreach (var item in RepositoryItem.Where(i => i.Assignment.Id == row).ToList()) {
+        under.Add(new SubjectRow { Row = item.Id, Kind = WorkRepositoriesPersonalData.ItemMarkKind() });
+      }
+    } else if (kind == WorkRepositoriesPersonalData.ItemMarkKind()) {
+      foreach (var v in RepositoryItemVersion.Where(v => v.Item.Id == row && v.Task != null).ToList()) {
+        under.Add(new SubjectRow { Row = v.Task!.Value, Kind = "AgentTask" });
+      }
+    }
+    return under;
+  }
+}

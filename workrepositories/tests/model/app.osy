@@ -59,7 +59,7 @@ public RepositoryItem ReceiveApplication(Assignment hire, string name, string em
   var item = AddItem(hire, new NewItem {
     Kind = ItemKind.Document, Title = "Application: " + name, Content = text,
     Source = new ItemSource { From = name + "'s mail" } });
-  MarkItemAbout(item, new DataSubject { Emails = [email] });
+  WorkRepositoriesPersonalData.MarkItemAbout(item, new DataSubject { Emails = [email] });
   return item;
 }
 
@@ -68,14 +68,14 @@ public RepositoryItem GiveFeedback(Assignment hire, string name, string email, s
   var item = AddItem(hire, new NewItem {
     Kind = ItemKind.Finding, Title = Session.CurrentUser!.DisplayName + " on " + name, Content = feedback,
     Source = new ItemSource { From = "An interview with " + name } });
-  MarkItemAbout(item, new DataSubject { Emails = [email] });
+  WorkRepositoriesPersonalData.MarkItemAbout(item, new DataSubject { Emails = [email] });
   return item;
 }
 
 /// A letter to a candidate.
 public RepositoryItem WriteTo(Assignment hire, string name, string email, string text) {
   var item = AddItem(hire, new NewItem { Kind = ItemKind.Correspondence, Title = "Letter to " + name, Content = text });
-  MarkItemAbout(item, new DataSubject { Emails = [email] });
+  WorkRepositoriesPersonalData.MarkItemAbout(item, new DataSubject { Emails = [email] });
   return item;
 }
 

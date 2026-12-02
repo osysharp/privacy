@@ -1,0 +1,20 @@
+# restructure.map — written by `osy restructure --apply`: old key -> new key, one line per moved declaration.
+# Read by the deploy and by repository checks that key by name. Keep it until the deployed move has passed them.
+Osysharp.Privacy.WorkRepositories.AssignmentMarkKind -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.AssignmentMarkKind
+Osysharp.Privacy.WorkRepositories.CategoryOfKind -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.CategoryOfKind
+Osysharp.Privacy.WorkRepositories.ContributionRow -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.ContributionRow
+Osysharp.Privacy.WorkRepositories.ContributorOf -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.ContributorOf
+Osysharp.Privacy.WorkRepositories.EndOf -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.EndOf
+Osysharp.Privacy.WorkRepositories.EveryItemKind -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.EveryItemKind
+Osysharp.Privacy.WorkRepositories.ExportContributions -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.ExportContributions
+Osysharp.Privacy.WorkRepositories.ExportItems -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.ExportItems
+Osysharp.Privacy.WorkRepositories.ItemsAbout -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.ItemsAbout
+Osysharp.Privacy.WorkRepositories.KindPlural -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.KindPlural
+Osysharp.Privacy.WorkRepositories.MarkItemAbout -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.MarkItemAbout
+Osysharp.Privacy.WorkRepositories.MonthsOf -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.MonthsOf
+Osysharp.Privacy.WorkRepositories.RepositoryContributionsCategory -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.ContributionsCategory
+Osysharp.Privacy.WorkRepositories.RepositoryItemKind -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.ItemMarkKind
+Osysharp.Privacy.WorkRepositories.RepositoryItemRow -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.ItemRow
+Osysharp.Privacy.WorkRepositories.RepositoryItemsCategory -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.ItemsCategory
+Osysharp.Privacy.WorkRepositories.RepositoryKindCategory -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.KindCategory
+Osysharp.Privacy.WorkRepositories.RepositoryVersionRow -> Osysharp.Privacy.WorkRepositories.WorkRepositoriesPersonalData.VersionRow

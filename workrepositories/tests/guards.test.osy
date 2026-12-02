@@ -167,5 +167,5 @@ void nobody_who_could_not_erase_an_item_before_can_now_and_a_privacy_request_doe
 [Test(Fjord)]
 void the_app_says_how_long_everything_else_in_a_repository_is_kept() {
   Assert.Equal(24, App.Setting<WorkRepositoriesPrivacySetup>().KeepOtherMonths);
-  Assert.Equal(24, CategoryOf(RepositoryItemsCategory()).RetainedMonths);
+  Assert.Equal(24, CategoryOf(WorkRepositoriesPersonalData.ItemsCategory()).RetainedMonths);
 }

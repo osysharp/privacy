@@ -4,7 +4,7 @@
 // ask, and each kind erased for everybody when its own time is up.
 //
 //     var cv = AddItem(hire, new NewItem { Kind = ItemKind.Document, Title = "Application: " + name, Content = text });
-//     MarkItemAbout(cv, new DataSubject { Emails = [email] });                          // whose data it is
+//     WorkRepositoriesPersonalData.MarkItemAbout(cv, new DataSubject { Emails = [email] });   // whose data it is
 //
 // ⚑ EACH KIND HAS ITS OWN TIME. The app's rule for a kind (`KindRule.RetainFor`) is a privacy category of its own —
 //   applications six months after the hire closes, letters thirty days after they are written — which the tenant
@@ -17,8 +17,8 @@
 // ⚑ AN ADAPTER, SO NEITHER KIT DEPENDS ON THE OTHER: an app that uses Osysharp.Privacy and Osysharp.WorkRepositories
 //   writes nothing to get it — `completes` below, and `osy lock` says so. The holder is DISCOVERED, nothing is wired.
 package Osysharp.Privacy.WorkRepositories {
-  version     "1.4.0";
-  minPlatform "0.17.0";
+  version     "2.0.0";
+  minPlatform "0.27.0";
   summary     "Osysharp.Privacy's holder for Osysharp.WorkRepositories — the items of an assignment's repository that are about a person (found by what the app marked, or by the assignment they belong to) and what a person contributed (found by account): in their copy of their data, kept out of use on request, erased on request while each item keeps its place in the record, and each kind erased for everybody when its own period ends — the app's rule per kind as a category the tenant can change, with legal holds honoured.";
   completes   Osysharp.Privacy@0, Osysharp.WorkRepositories@1;
   model "model/*.osy";
@@ -27,4 +27,5 @@ package Osysharp.Privacy.WorkRepositories {
   use Osysharp.WorkRepositories@1;
   use Osysharp.Privacy@0;
   tests "tests";
+  layout "Osysharp.Privacy.WorkRepositories" members;
 }

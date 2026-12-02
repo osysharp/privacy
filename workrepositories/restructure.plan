@@ -1,0 +1,104 @@
+# restructure.plan — Osysharp.Privacy.WorkRepositories
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins".
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 21 declarations: 18 given a home (0 as instance members, 0 beside their type), 0 tied, 0 with no home, 3 stay.
+# names: 6 renamed, 0 need a name, 12 keep theirs.
+
+## dependents — 1 project uses the package: read for what they name, rewritten by --apply, checked and tested with it
+../human-requests-processes/tests  app
+
+## docs — 2 pages read, 7 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/agent/privacy.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:37
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:43
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:47
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:51
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:59
+# left untouched, does not parse as Osy#: README.md:9
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# ../../Docs/reference/agent/privacy.md:15: ItemsAbout
+# ../../Docs/reference/agent/privacy.md:15: MarkItemAbout
+# model/Holder.osy:44: MarkItemAbout
+# package.osy:7: MarkItemAbout
+
+## homes — name, kind, home, as; why; how many references name it
+AssignmentMarkKind               function  -> WorkRepositoriesPersonalData static              # pinned · 2 references in 1 file
+CategoryOfKind                   function  -> WorkRepositoriesPersonalData static              # its users · 2 references in 1 file
+ContributionRow                  class     -> WorkRepositoriesPersonalData nested class        # its users · 2 references in 1 file
+ContributorOf                    function  -> WorkRepositoriesPersonalData static              # its users · 4 references in 1 file
+EndOf                            function  -> WorkRepositoriesPersonalData static              # its users · 1 reference in 1 file
+EveryItemKind                    function  -> WorkRepositoriesPersonalData static              # its users · 1 reference in 1 file
+ExportContributions              function  -> WorkRepositoriesPersonalData static              # its users · 1 reference in 1 file
+ExportItems                      function  -> WorkRepositoriesPersonalData static              # its users · 1 reference in 1 file
+ItemsAbout                       function  -> WorkRepositoriesPersonalData static              # its users · 4 references in 1 file
+KindPlural                       function  -> WorkRepositoriesPersonalData static              # its users · 1 reference in 1 file
+MarkItemAbout                    function  -> WorkRepositoriesPersonalData static              # pinned · 7 references in 2 files
+MonthsOf                         function  -> WorkRepositoriesPersonalData static              # its users · 1 reference in 1 file
+RepositoryContributionsCategory  function  -> WorkRepositoriesPersonalData static              # its users · 7 references in 1 file
+RepositoryItemKind               function  -> WorkRepositoriesPersonalData static              # pinned · 6 references in 1 file
+RepositoryItemRow                class     -> WorkRepositoriesPersonalData nested class        # its users · 2 references in 1 file
+RepositoryItemsCategory          function  -> WorkRepositoriesPersonalData static              # its users · 3 references in 2 files
+RepositoryKindCategory           function  -> WorkRepositoriesPersonalData static              # its users · 2 references in 1 file
+RepositoryVersionRow             class     -> WorkRepositoriesPersonalData nested class        # its users · 2 references in 1 file
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+WorkRepositoriesPrivacySetup     class     -> model/WorkRepositoriesPrivacySetup.osy # from model/Holder.osy
+UnderARepository                 class     -> model/UnderARepository.osy # from model/Holder.osy
+WorkRepositoriesPersonalData     class     -> model/WorkRepositoriesPersonalData.osy # from model/Holder.osy
+
+## stays
+UnderARepository                 class     # a class with behaviour stays its own type
+WorkRepositoriesPersonalData     class     # a class with behaviour stays its own type
+WorkRepositoriesPrivacySetup     class     # its full name is a stored key — `Osysharp.Privacy.WorkRepositories.WorkRepositoriesPrivacySetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads or a caller passes null, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may
+CategoryOfKind
+ContributorOf
+EndOf
+EveryItemKind
+ExportContributions
+ExportItems
+ItemsAbout
+KindPlural
+MonthsOf
+RepositoryContributionsCategory
+RepositoryKindCategory
+
+## pins
+pin AssignmentMarkKind -> WorkRepositoriesPersonalData
+pin MarkItemAbout -> WorkRepositoriesPersonalData
+pin RepositoryItemKind -> WorkRepositoriesPersonalData
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+AssignmentMarkKind               WorkRepositoriesPersonalData.AssignmentMarkKind               WorkRepositoriesPersonalData.AssignmentMarkKind
+CategoryOfKind                   WorkRepositoriesPersonalData.CategoryOfKind                   WorkRepositoriesPersonalData.CategoryOfKind
+ContributionRow                  WorkRepositoriesPersonalData.ContributionRow                  WorkRepositoriesPersonalData.ContributionRow
+ContributorOf                    WorkRepositoriesPersonalData.ContributorOf                    WorkRepositoriesPersonalData.ContributorOf
+EndOf                            WorkRepositoriesPersonalData.EndOf                            WorkRepositoriesPersonalData.EndOf
+EveryItemKind                    WorkRepositoriesPersonalData.EveryItemKind                    WorkRepositoriesPersonalData.EveryItemKind
+ExportContributions              WorkRepositoriesPersonalData.ExportContributions              WorkRepositoriesPersonalData.ExportContributions
+ExportItems                      WorkRepositoriesPersonalData.ExportItems                      WorkRepositoriesPersonalData.ExportItems
+ItemsAbout                       WorkRepositoriesPersonalData.ItemsAbout                       WorkRepositoriesPersonalData.ItemsAbout
+KindPlural                       WorkRepositoriesPersonalData.KindPlural                       WorkRepositoriesPersonalData.KindPlural
+MarkItemAbout                    WorkRepositoriesPersonalData.MarkItemAbout                    WorkRepositoriesPersonalData.MarkItemAbout
+MonthsOf                         WorkRepositoriesPersonalData.MonthsOf                         WorkRepositoriesPersonalData.MonthsOf
+RepositoryContributionsCategory  WorkRepositoriesPersonalData.RepositoryContributionsCategory  WorkRepositoriesPersonalData.ContributionsCategory            # yours
+RepositoryItemKind               WorkRepositoriesPersonalData.RepositoryItemKind               WorkRepositoriesPersonalData.ItemMarkKind                     # yours
+RepositoryItemRow                WorkRepositoriesPersonalData.RepositoryItemRow                WorkRepositoriesPersonalData.ItemRow                          # yours
+RepositoryItemsCategory          WorkRepositoriesPersonalData.RepositoryItemsCategory          WorkRepositoriesPersonalData.ItemsCategory                    # yours
+RepositoryKindCategory           WorkRepositoriesPersonalData.RepositoryKindCategory           WorkRepositoriesPersonalData.KindCategory                     # yours
+RepositoryVersionRow             WorkRepositoriesPersonalData.RepositoryVersionRow             WorkRepositoriesPersonalData.VersionRow                       # yours

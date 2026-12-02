@@ -1,0 +1,29 @@
+namespace Osysharp.Privacy.WorkRepositories;
+
+// ── what a repository holds about a person, and what a request does to it ─────────────────────────────────────────
+//
+// An item is about whoever the app says it is about: a candidate's application, what an interviewer thought of them,
+// a letter to them. The app says so where it adds the item (`WorkRepositoriesPersonalData.MarkItemAbout`) — or says it once for the whole
+// assignment, when everything in its repository is about one person (the privacy holder for assignments marks those;
+// every item of a marked assignment is found without a mark of its own). A request finds the items by the account,
+// the address or the number that was marked.
+//
+// The people who CONTRIBUTED — who added an item, wrote a version, accepted or rejected one — are found by their
+// account. Taking them off leaves what they added: it is the assignment's knowledge, not theirs.
+
+
+
+// ── who and which ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+// ── the person's copy ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/// How this app keeps its repositories private —
+/// `app.WorkRepositoriesPrivacy = new WorkRepositoriesPrivacySetup { KeepOtherMonths = 24 };`. The period of a kind
+/// the app gave a rule to (`KindRule.RetainFor`) comes from that rule. The tenant's own periods, set on the retention
+/// page, win.
+[AppSetting("WorkRepositoriesPrivacy")]
+public class WorkRepositoriesPrivacySetup {
+  /// How many months after the assignment closed an item of a kind with NO rule of its own is kept. 0: as long as
+  /// the assignment is.
+  public int KeepOtherMonths = 0;
+}
