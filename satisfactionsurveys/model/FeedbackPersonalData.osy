@@ -1,6 +1,5 @@
 namespace Osysharp.Privacy.SatisfactionSurveys;
 
-using Osysharp.Identity;
 using Osysharp.SatisfactionSurveys;
 using Osysharp.Privacy;
 
@@ -51,33 +50,33 @@ public class FeedbackPersonalData : IPersonalDataHolder {
     }
     return new ExportSection { Category = c.Key, Json = JsonSerializer.Serialize(rows), Items = items };
   }
-}
 
-/// The questions `s` was asked — by their account, or mailed to an address their request proved.
-[SuppressWarning("cost-unbounded-read")]   // one person's questions — an export or erasure must reach every one of them
-List<FeedbackAsk> AsksOf(DataSubject s) {
-  List<FeedbackAsk> found = [];
-  if (s.Account != null) {
-    var id = s.Account.Value;
-    found.AddRange(FeedbackAsk.Where(a => a.Person != null && a.Person.Id == id).ToList());
-  }
-  foreach (var address in s.Emails) {
-    var proven = address.Trim().ToLower();
-    if (proven == "") { continue; }
-    foreach (var a in FeedbackAsk.Where(a => a.Address == proven).ToList()) {
-      if (!found.Any(x => x.Id == a.Id)) { found.Add(a); }
+  /// The questions `s` was asked — by their account, or mailed to an address their request proved.
+  [SuppressWarning("cost-unbounded-read")]   // one person's questions — an export or erasure must reach every one of them
+  public static List<FeedbackAsk> AsksOf(DataSubject s) {
+    List<FeedbackAsk> found = [];
+    if (s.Account != null) {
+      var id = s.Account.Value;
+      found.AddRange(FeedbackAsk.Where(a => a.Person != null && a.Person.Id == id).ToList());
     }
+    foreach (var address in s.Emails) {
+      var proven = address.Trim().ToLower();
+      if (proven == "") { continue; }
+      foreach (var a in FeedbackAsk.Where(a => a.Address == proven).ToList()) {
+        if (!found.Any(x => x.Id == a.Id)) { found.Add(a); }
+      }
+    }
+    return found;
   }
-  return found;
-}
 
-/// One question and its answer, in a person's export.
-public class AnswerRow {
-  public DateTime AskedAt;
-  /// What the work was.
-  public string About = "";
-  public string MailedTo = "";
-  public string Answer = "";
-  public string Comment = "";
-  public DateTime? AnsweredAt;
+  /// One question and its answer, in a person's export.
+  public class AnswerRow {
+    public DateTime AskedAt;
+    /// What the work was.
+    public string About = "";
+    public string MailedTo = "";
+    public string Answer = "";
+    public string Comment = "";
+    public DateTime? AnsweredAt;
+  }
 }
