@@ -36,7 +36,7 @@ Tests: `tests/handovers.test.osy`.
 
 - Package: `Osysharp.Privacy.Agents.HumanRequests` — `use Osysharp.Privacy.Agents.HumanRequests@2;` (an app that uses
   both kits gets it without saying so)
-- Source: [`kits/privacy-agents-human-requests`](.) — `model/Holder.osy`
+- Source: [`kits/privacy-agents-human-requests`](.) — `model/AgentHandoverPersonalData.osy`
 - Uses [`Osysharp.Privacy`](../privacy) and [`Osysharp.Agents.HumanRequests`](../agents-human-requests).
 - The people on the rest of the agents' records — standing rules, changes to an agent's place, questions and
   proposals — are [`Osysharp.Privacy.Agents`](../privacy-agents)' `agents.oversight`.
