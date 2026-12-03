@@ -85,7 +85,7 @@ public class RequestsPersonalData : IPersonalDataHolder {
 
   public static string CategoryKey() { return "requests.asked"; }
 
-  /// What a mark on a request is called (`MarkAbout(request.Id, AskedRowKind(), subject)`).
+  /// What a mark on a request is called (`MarkAbout(request.Id, RequestsPersonalData.AskedRowKind(), subject)`).
   public static string AskedRowKind() { return "HumanRequest"; }
 
   /// One request, in a person's copy of their data.
