@@ -139,13 +139,13 @@ public class AssignmentsPersonalData : IPersonalDataHolder {
 
   public static string AboutCategory() { return "assignments.about"; }
 
-  /// What a mark on an assignment is called (`MarkAbout(id, AssignmentKind(), subject)`).
+  /// What a mark on an assignment is called (`MarkAbout(id, AssignmentsPersonalData.MarkKind(), subject)`).
   public static string MarkKind() { return "Assignment"; }
 
   /// ⭐ SAY WHOSE DATA AN ASSIGNMENT IS: `a` is about `subject` — and so is everything opened under it, and every row
   /// its attached work stands for.
   ///
-  ///     MarkAssignmentAbout(job, new DataSubject { Emails = [fault.TenantEmail] });
+  ///     AssignmentsPersonalData.MarkAssignmentAbout(job, new DataSubject { Emails = [fault.TenantEmail] });
   [Server, Authorize(IsAuthenticated)]
   public static void MarkAssignmentAbout(Assignment a, DataSubject subject) { MarkAbout(a.Id, MarkKind(), subject); }
 
