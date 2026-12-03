@@ -128,7 +128,7 @@ public class WorkRepositoriesPersonalData : IPersonalDataHolder {
   /// The category of one kind of item that the app keeps for a time of its own: "repositories.document".
   public static string KindCategory(ItemKind kind) { return "repositories." + kind.Name.ToLower(); }
 
-  /// What a mark on an item is called (`MarkAbout(id, RepositoryItemKind(), subject)`), and on an assignment.
+  /// What a mark on an item is called (`MarkAbout(id, WorkRepositoriesPersonalData.ItemMarkKind(), subject)`), and on an assignment.
   public static string ItemMarkKind() { return "RepositoryItem"; }
   public static 
 
@@ -138,7 +138,7 @@ public class WorkRepositoriesPersonalData : IPersonalDataHolder {
   /// about somebody is found without this.
   ///
   ///     var cv = AddItem(hire, new NewItem { Kind = ItemKind.Document, Title = "Application: " + name, Content = text });
-  ///     MarkItemAbout(cv, new DataSubject { Emails = [email] });
+  ///     WorkRepositoriesPersonalData.MarkItemAbout(cv, new DataSubject { Emails = [email] });
   [Server, Authorize(IsAuthenticated)]
   public static void MarkItemAbout(RepositoryItem item, DataSubject subject) { MarkAbout(item.Id, ItemMarkKind(), subject); }
 
