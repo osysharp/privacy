@@ -1,0 +1,182 @@
+namespace Osysharp.Privacy.Conversations;
+
+using Osysharp.Conversations;
+using Osysharp.Privacy;
+
+// What keeping reaches, and who and what a request reaches: the rows a kept conversation or person stamps, and the
+// parties and conversations a request's proven identifiers find.
+public partial class ConversationsPersonalData {
+  // ── the stamps — what keeping a conversation, or a person, reaches ───────────────────────────────────────────────
+
+  // SECURITY-INVARIANT(a-kept-conversation-is-read-only-for-its-claim): keeping a conversation stamps EVERY row that carries
+  // its words — each entry (messages, notes, events), each message's renderings, files and deliveries, the conversation —
+  // and keeping a person stamps the party, every party merged into it, their contact points and the merges naming them.
+  // A row left out stays in ordinary use while the person was told it is kept "for nothing else" (GDPR Art. 18(2)): a
+  // kept complaint read on the desk, searched, exported. Read only through `ClaimTranscript.Read` (HandlesClaims).
+  // Guarded by tests/erasure.test.osy
+  // `an_erasure_erases_her_other_conversations_and_keeps_the_complaint_restricted_saying_until_when` and
+  // `whoever_handles_claims_reads_the_kept_complaint_and_nobody_else_does`.
+  /// Keep `conv` for `category` until `until` — every entry of it, each message's renderings, files and deliveries, and
+  /// the conversation itself — or, with `onlyIfKept`, move the period of a conversation already kept (answering whether it
+  /// was: an ordinary conversation stays ordinary). Then the app keeps what it holds beside it the same way (`Kept`).
+  [SuppressWarning("cost-unbounded-read")]   // one conversation's rows, each kind read once — keeping it reaches every one
+  private static bool StampConversation(Conversation conv, string category, DateTime? until, bool onlyIfKept) {
+    if (onlyIfKept && !Restriction.SetUntil(conv, until)) { return false; }
+    // Each kind read once for the whole conversation — not once per message.
+    foreach (var r in MessageText.Where(x => x.Message.Conversation == conv).ToList()) {
+      if (onlyIfKept) { Restriction.SetUntil(r, until); } else { Restriction.Restrict(r, category, until); }
+    }
+    foreach (var a in MessageAttachment.Where(x => x.Message.Conversation == conv).ToList()) {
+      if (onlyIfKept) { Restriction.SetUntil(a, until); } else { Restriction.Restrict(a, category, until); }
+    }
+    foreach (var d in MessageDelivery.Where(x => x.Message.Conversation == conv).ToList()) {
+      if (onlyIfKept) { Restriction.SetUntil(d, until); } else { Restriction.Restrict(d, category, until); }
+    }
+    foreach (var e in ConversationEntry.Where(x => x.Conversation == conv).ToList()) {
+      if (onlyIfKept) { Restriction.SetUntil(e, until); } else { Restriction.Restrict(e, category, until); }
+    }
+    if (!onlyIfKept) { Restriction.Restrict(conv, category, until); }
+    App.Setting<ConversationsPrivacySetup>().Rules.Kept(conv, category, until);
+    return true;
+  }
+
+  /// Lift a conversation whose period ended — back in ordinary use for the one commit that erases it.
+  [SuppressWarning("cost-unbounded-read")]   // one conversation's rows, each kind read once — lifting it reaches every one
+  private static void LiftConversation(Conversation conv) {
+    foreach (var r in MessageText.Where(x => x.Message.Conversation == conv).ToList()) { Restriction.Lift(r); }
+    foreach (var a in MessageAttachment.Where(x => x.Message.Conversation == conv).ToList()) { Restriction.Lift(a); }
+    foreach (var d in MessageDelivery.Where(x => x.Message.Conversation == conv).ToList()) { Restriction.Lift(d); }
+    foreach (var e in ConversationEntry.Where(x => x.Conversation == conv).ToList()) { Restriction.Lift(e); }
+    Restriction.Lift(conv);
+  }
+
+  /// Keep a person — the party and every party merged into it, their contact points and the merges that name them — for
+  /// `category` until `until`; or, with `onlyIfKept`, move the period of a person already kept.
+  [SuppressWarning("cost-unbounded-read")]   // one person's merged parties' contact points and merges
+  private static void StampParty(Party party, string category, DateTime? until, bool onlyIfKept) {
+    foreach (var who in PeopleOf(party)) {
+      foreach (var point in ContactPoint.Where(x => x.Party == who).ToList()) {
+        if (onlyIfKept) { Restriction.SetUntil(point, until); } else { Restriction.Restrict(point, category, until); }
+      }
+      foreach (var m in PartyMerge.Where(x => x.Kept == who || x.Absorbed == who).ToList()) {
+        if (onlyIfKept) { Restriction.SetUntil(m, until); } else { Restriction.Restrict(m, category, until); }
+      }
+      if (onlyIfKept) { Restriction.SetUntil(who, until); } else { Restriction.Restrict(who, category, until); }
+    }
+  }
+
+  /// Lift a person kept with a claim — answers whether they were kept (an ordinary party stays as it is).
+  [SuppressWarning("cost-unbounded-read")]   // one person's merged parties' contact points and merges
+  private static bool LiftParty(Party party) {
+    var kept = false;
+    foreach (var who in PeopleOf(party)) {
+      foreach (var point in ContactPoint.Where(x => x.Party == who).ToList()) { Restriction.Lift(point); }
+      foreach (var m in PartyMerge.Where(x => x.Kept == who || x.Absorbed == who).ToList()) { Restriction.Lift(m); }
+      if (Restriction.Lift(who)) { kept = true; }
+    }
+    return kept;
+  }
+
+  /// A party and every party merged into it — one person.
+  [SuppressWarning("cost-unbounded-read")]   // the parties merged into one person
+  private static List<Party> PeopleOf(Party party) {
+    List<Party> people = [party];
+    for (var i = 0; i < people.Count; i++) {
+      foreach (var a in Party.Where(p => p.MergedInto == people[i]).ToList()) {
+        if (!people.Any(x => x.Id == a.Id)) { people.Add(a); }
+      }
+    }
+    return people;
+  }
+
+  /// The parties a request's PROVEN identifiers reach — a contact point holding the address or number (claimed or proven),
+  /// and the party linked to the account — each as it survives a merge.
+  [SuppressWarning("cost-unbounded-read")]   // the contact points and linked parties one request's proven identifiers reach
+  public static List<Party> PartiesOf(DataSubject s) {
+    List<Party> found = [];
+    foreach (var point in ContactPoint.Where(x => (x.Kind == ContactPointKind.Email && s.Emails.Contains(x.Value))
+                                               || (x.Kind == ContactPointKind.Phone && s.Phones.Contains(x.Value))).ToList()) {
+      var p = Survivor(point.Party);
+      if (!found.Any(x => x.Id == p.Id)) { found.Add(p); }
+    }
+    if (s.Account != null) {
+      foreach (var linked in Party.Where(x => x.Account != null && x.Account.Id == s.Account).ToList()) {
+        var p = Survivor(linked);
+        if (!found.Any(x => x.Id == p.Id)) { found.Add(p); }
+      }
+    }
+    return found;
+  }
+
+  /// The conversations `parties` are in whose period has not ended.
+  private static List<Conversation> ConversationsOfParties(List<Party> parties) {
+    List<Conversation> all = [];
+    foreach (var p in parties) {
+      foreach (var c in ConversationsOfParty(p, null)) {
+        if (!IsExpired(c) && !all.Any(x => x.Id == c.Id)) { all.Add(c); }
+      }
+    }
+    return all;
+  }
+
+  /// …of them, those the app says concern a claim.
+  [SuppressWarning("cost-clause-calls-the-server-per-element")]   // one person's conversations — the app's rule asked of each, during an erasure, export or hold
+  private static List<Conversation> ClaimsOf(List<Party> parties) {
+    var rules = App.Setting<ConversationsPrivacySetup>().Rules;
+    return ConversationsOfParties(parties).Where(c => rules.ConcernsAClaim(c)).ToList();
+  }
+
+  /// …and the rest.
+  [SuppressWarning("cost-clause-calls-the-server-per-element")]   // one person's conversations — the app's rule asked of each, during an erasure, export or hold
+  private static List<Conversation> ServiceOf(List<Party> parties) {
+    var rules = App.Setting<ConversationsPrivacySetup>().Rules;
+    return ConversationsOfParties(parties).Where(c => !rules.ConcernsAClaim(c)).ToList();
+  }
+
+  /// The last thing that happened in a conversation — its period counts from it.
+  private static DateTime LastOf(Conversation c) { return c.LastEntryAt ?? c.StartedAt; }
+
+  /// The first instant after the last of `claims` stops being kept.
+  private static DateTime ClaimsKeptUntil(List<Conversation> claims) {
+    var category = CategoryOf(ClaimsCategory());
+    var latest = KeepUntil(category, LastOf(claims[0]));
+    foreach (var c in claims) {
+      var until = KeepUntil(category, LastOf(c));
+      if (until > latest) { latest = until; }
+    }
+    return latest;
+  }
+
+  /// A legal hold on `c` as a case — on it, on the conversation it was split off from, or on the one it was started
+  /// beside as a side conversation (and so on back): a message split out of a held conversation, and what the desk asked
+  /// a supplier about it, are still evidence in that matter — neither is a way out of the hold.
+  private static bool HeldAsACase(Conversation c) {
+    Conversation? at = c;
+    while (at != null) {
+      if (IsCaseHeld(at.Id)) { return true; }
+      at = at.SplitFrom ?? at.SideOf;
+    }
+    return false;
+  }
+
+  /// A legal hold covers `c`: held as a case (or split off from one that is), or a customer in it held as a person.
+  [SuppressWarning("cost-unbounded-read")]   // one conversation's seats
+  private static bool IsConversationHeld(Conversation c) {
+    if (HeldAsACase(c)) { return true; }
+    foreach (var seat in Participant.Where(x => x.Conversation == c && x.Party != null).ToList()) {
+      if (IsHeld(SubjectOfParty(seat.Party!))) { return true; }
+    }
+    return false;
+  }
+
+  /// A party as a data subject — its addresses, numbers and account.
+  [SuppressWarning("cost-unbounded-read")]   // one party's contact points
+  private static DataSubject SubjectOfParty(Party party) {
+    var s = new DataSubject { Account = party.Account == null ? null : party.Account!.Id };
+    foreach (var point in ContactPoint.Where(x => x.Party == party).ToList()) {
+      if (point.Kind == ContactPointKind.Email) { s.Emails.Add(point.Value); }
+      if (point.Kind == ContactPointKind.Phone) { s.Phones.Add(point.Value); }
+    }
+    return s;
+  }
+}

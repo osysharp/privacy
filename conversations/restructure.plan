@@ -1,0 +1,192 @@
+# restructure.plan — Osysharp.Privacy.Conversations
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins";
+#   a narrower member: add `private <Name>` or `internal <Name>` under "pins" (the tool never narrows by itself).
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 38 declarations: 30 given a home (0 as instance members, 0 beside their type), 0 tied, 0 with no home, 8 stay.
+# names: 3 renamed, 0 need a name, 27 keep theirs.
+
+## dependents — 1 project uses the package: read for what they name, rewritten by --apply, checked and tested with it
+../../Apps/harbour      app
+
+## docs — 1 page read, 1 osy sample: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+README.md
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.Conversations.osy:12: ExportHeld
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.Conversations.osy:13: ExportHeld
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.Conversations.osy:15: ExportHeld
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.Conversations.osy:17: ExportHeld
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.Conversations.osy:19: ExportHeld
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.Conversations.osy:21: ExportHeld
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.Conversations.osy:23: ExportHeld
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.Conversations.osy:25: ExportHeld
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.Conversations.osy:28: MaskedAddress
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.Conversations.osy:29: MaskedAddress
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.Conversations.osy:30: MaskedAddress
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.Conversations.osy:7: ConversationForAClaim
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.Conversations.osy:8: ConversationForAClaim
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.Conversations.osy:12: ExportHeld
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.Conversations.osy:13: ExportHeld
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.Conversations.osy:15: ExportHeld
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.Conversations.osy:17: ExportHeld
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.Conversations.osy:19: ExportHeld
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.Conversations.osy:21: ExportHeld
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.Conversations.osy:23: ExportHeld
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.Conversations.osy:25: ExportHeld
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.Conversations.osy:28: MaskedAddress
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.Conversations.osy:29: MaskedAddress
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.Conversations.osy:30: MaskedAddress
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.Conversations.osy:7: ConversationForAClaim
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.Conversations.osy:8: ConversationForAClaim
+
+## homes — name, kind, home, as; why; how many references name it
+AnalysisCategory           function  -> ConversationsPersonalData static              # its users · 3 references in 1 file
+CanonicalCopy              class     -> ConversationsPersonalData nested class        # its users · 2 references in 1 file
+ClaimEntry                 class     -> ClaimTranscript     nested class        # pinned · 2 references in 1 file
+ClaimantLine               function  -> ClaimTranscript     static              # pinned · 2 references in 1 file
+ClaimsCategory             function  -> ConversationsPersonalData static              # its users · 23 references in 3 files
+ClaimsKeptUntil            function  -> ConversationsPersonalData static              # its users · 2 references in 1 file
+ClaimsOf                   function  -> ConversationsPersonalData static              # its users · 7 references in 1 file
+ConversationForAClaim      function  -> ClaimTranscript     static              # pinned · 7 references in 3 files
+ConversationsOf            function  -> ConversationsPersonalData static              # its users · 2 references in 1 file
+CountHeld                  function  -> ConversationsPersonalData static              # its one caller · 1 reference in 1 file
+ExportHeld                 function  -> ConversationsPersonalData static              # its one caller · 1 reference in 1 file
+HeldAsACase                function  -> ConversationsPersonalData static              # its users · 2 references in 1 file
+HoldClaims                 function  -> ConversationsPersonalData static              # its one caller · 1 reference in 1 file
+IsConversationHeld         function  -> ConversationsPersonalData static              # its users · 3 references in 1 file
+KeepRestricted             function  -> ConversationsPersonalData static              # its one caller · 1 reference in 1 file
+LastOf                     function  -> ConversationsPersonalData static              # its users · 7 references in 1 file
+LiftConversation           function  -> ConversationsPersonalData static              # its one caller · 1 reference in 1 file
+LiftParty                  function  -> ConversationsPersonalData static              # its one caller · 1 reference in 1 file
+MaskedAddress              function  -> ConversationsAddressProof static              # its users · 1 reference in 1 file
+PartiesOf                  function  -> ConversationsPersonalData static              # pinned · 8 references in 1 file
+PeopleOf                   function  -> ConversationsPersonalData static              # its users · 2 references in 1 file
+PointsCategory             function  -> ConversationsPersonalData static              # its users · 6 references in 1 file
+PointsKeptWith             function  -> ConversationsPersonalData static              # its one caller · 1 reference in 1 file
+PurgeClaims                function  -> ConversationsPersonalData static              # its one caller · 1 reference in 1 file
+RestrictedClaimant         function  -> ClaimTranscript     static              # pinned · 1 reference in 1 file
+ServiceCategory            function  -> ConversationsPersonalData static              # its users · 9 references in 1 file
+ServiceOf                  function  -> ConversationsPersonalData static              # its users · 5 references in 1 file
+StampConversation          function  -> ConversationsPersonalData static              # its users · 4 references in 1 file
+StampParty                 function  -> ConversationsPersonalData static              # its users · 2 references in 1 file
+SubjectOfParty             function  -> ConversationsPersonalData static              # its users · 1 reference in 1 file
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+ConversationsPersonalData  class     -> model/ConversationsPersonalData.osy # from model/Holder.osy
+ClaimTranscript            class     -> model/ClaimTranscript.osy # from model/Holder.osy
+PartiesOfASubject          class     -> model/PartiesOfASubject.osy # from model/Holder.osy
+AddressProofSpent          entity    -> model/AddressProofSpent.osy # from model/Proof.osy
+ConversationsAddressProof  class     -> model/ConversationsAddressProof.osy # from model/Proof.osy
+HandlesClaims              policy    -> model/HandlesClaims.osy # from model/Setup.osy
+ConversationsPrivacySetup  class     -> model/ConversationsPrivacySetup.osy # from model/Setup.osy
+ConversationPrivacyRules   class     -> model/ConversationPrivacyRules.osy # from model/Setup.osy
+
+## stays
+AddressProofSpent          entity    # a type of its own
+ClaimTranscript            class     # a class the plan gives members stays its own type
+ConversationPrivacyRules   class     # a class with behaviour stays its own type
+ConversationsAddressProof  class     # a class with behaviour stays its own type
+ConversationsPersonalData  class     # a class with behaviour stays its own type
+ConversationsPrivacySetup  class     # its full name is a stored key — `Osysharp.Privacy.Conversations.ConversationsPrivacySetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+HandlesClaims              policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+PartiesOfASubject          class     # a class with behaviour stays its own type
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads or a caller passes null, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may (`private <Name>` under "pins")
+AnalysisCategory
+ClaimantLine
+ClaimsKeptUntil
+ClaimsOf
+ConversationsOf
+CountHeld
+ExportHeld
+HeldAsACase
+HoldClaims
+IsConversationHeld
+KeepRestricted
+LastOf
+LiftConversation
+LiftParty
+MaskedAddress
+PeopleOf
+PointsCategory
+PointsKeptWith
+PurgeClaims
+RestrictedClaimant
+ServiceCategory
+ServiceOf
+StampConversation
+StampParty
+SubjectOfParty
+
+## pins
+pin ClaimEntry -> ClaimTranscript
+pin ClaimantLine -> ClaimTranscript
+pin ConversationForAClaim -> ClaimTranscript
+pin PartiesOf -> ConversationsPersonalData
+pin RestrictedClaimant -> ClaimTranscript
+private ClaimantLine
+private ClaimsKeptUntil
+private ClaimsOf
+private ConversationsOf
+private CountHeld
+private ExportHeld
+private HeldAsACase
+private HoldClaims
+private IsConversationHeld
+private KeepRestricted
+private LastOf
+private LiftConversation
+private LiftParty
+private MaskedAddress
+private PeopleOf
+private PointsKeptWith
+private PurgeClaims
+internal RestrictedClaimant
+private ServiceOf
+private StampConversation
+private StampParty
+private SubjectOfParty
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+AnalysisCategory           ConversationsPersonalData.AnalysisCategory    ConversationsPersonalData.AnalysisCategory
+CanonicalCopy              ConversationsPersonalData.CanonicalCopy       ConversationsPersonalData.CanonicalCopy
+ClaimEntry                 ClaimTranscript.ClaimEntry                    ClaimTranscript.Entry                         # needs a name: one word (candidate `Entry`); yours
+ClaimantLine               ClaimTranscript.ClaimantLine                  ClaimTranscript.ClaimantLine
+ClaimsCategory             ConversationsPersonalData.ClaimsCategory      ConversationsPersonalData.ClaimsCategory
+ClaimsKeptUntil            ConversationsPersonalData.ClaimsKeptUntil     ConversationsPersonalData.ClaimsKeptUntil
+ClaimsOf                   ConversationsPersonalData.ClaimsOf            ConversationsPersonalData.ClaimsOf
+ConversationForAClaim      ClaimTranscript.ConversationForAClaim         ClaimTranscript.Read                          # yours
+ConversationsOf            ConversationsPersonalData.ConversationsOf     ConversationsPersonalData.ConversationsOfParties # needs a name: a lone preposition (`Of`); yours
+CountHeld                  ConversationsPersonalData.CountHeld           ConversationsPersonalData.CountHeld
+ExportHeld                 ConversationsPersonalData.ExportHeld          ConversationsPersonalData.ExportHeld
+HeldAsACase                ConversationsPersonalData.HeldAsACase         ConversationsPersonalData.HeldAsACase
+HoldClaims                 ConversationsPersonalData.HoldClaims          ConversationsPersonalData.HoldClaims
+IsConversationHeld         ConversationsPersonalData.IsConversationHeld  ConversationsPersonalData.IsConversationHeld
+KeepRestricted             ConversationsPersonalData.KeepRestricted      ConversationsPersonalData.KeepRestricted
+LastOf                     ConversationsPersonalData.LastOf              ConversationsPersonalData.LastOf
+LiftConversation           ConversationsPersonalData.LiftConversation    ConversationsPersonalData.LiftConversation
+LiftParty                  ConversationsPersonalData.LiftParty           ConversationsPersonalData.LiftParty
+MaskedAddress              ConversationsAddressProof.MaskedAddress       ConversationsAddressProof.MaskedAddress
+PartiesOf                  ConversationsPersonalData.PartiesOf           ConversationsPersonalData.PartiesOf
+PeopleOf                   ConversationsPersonalData.PeopleOf            ConversationsPersonalData.PeopleOf
+PointsCategory             ConversationsPersonalData.PointsCategory      ConversationsPersonalData.PointsCategory
+PointsKeptWith             ConversationsPersonalData.PointsKeptWith      ConversationsPersonalData.PointsKeptWith
+PurgeClaims                ConversationsPersonalData.PurgeClaims         ConversationsPersonalData.PurgeClaims
+RestrictedClaimant         ClaimTranscript.RestrictedClaimant            ClaimTranscript.RestrictedClaimant
+ServiceCategory            ConversationsPersonalData.ServiceCategory     ConversationsPersonalData.ServiceCategory
+ServiceOf                  ConversationsPersonalData.ServiceOf           ConversationsPersonalData.ServiceOf
+StampConversation          ConversationsPersonalData.StampConversation   ConversationsPersonalData.StampConversation
+StampParty                 ConversationsPersonalData.StampParty          ConversationsPersonalData.StampParty
+SubjectOfParty             ConversationsPersonalData.SubjectOfParty      ConversationsPersonalData.SubjectOfParty

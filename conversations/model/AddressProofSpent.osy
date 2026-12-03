@@ -1,0 +1,16 @@
+namespace Osysharp.Privacy.Conversations;
+
+/// A proof a request has spent — once, and never again. Written by a request's intake (a run); nobody reads or writes
+/// it otherwise. `[Authority(Owned)]`: the rules are this package's to state (no one, by any request), so an app that
+/// uses it is not asked for a posture it has no reason to give.
+[Authority(Owned)]
+public entity AddressProofSpent {
+  Guid Check;
+  DateTime At;
+  security {
+    deny read;
+    deny create;
+    deny update;
+    deny delete;
+  }
+}

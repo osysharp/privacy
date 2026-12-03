@@ -1,0 +1,20 @@
+namespace Osysharp.Privacy.Conversations;
+
+using Osysharp.Conversations;
+using Osysharp.Privacy;
+
+/// How a request finds a party — so an app's own row that names one (`[DataSubject] Customer Customer;` on a ticket, where
+/// `Customer : Party`) is found from what the request proved, with no holder written for it: the parties
+/// `ConversationsPersonalData.PartiesOf` reaches, and every party merged into one of them (a ticket names the party it was opened by, which a merge
+/// may since have folded into another).
+[FindsDataSubject]
+public class PartiesOfASubject {
+  public List<Party> Find(DataSubject s) {
+    var found = ConversationsPersonalData.PartiesOf(s);
+    var ids = found.Select(p => p.Id).ToList();
+    foreach (var merged in Party.Where(x => x.MergedInto != null && ids.Contains(x.MergedInto.Id)).ToList()) {
+      if (!ids.Contains(merged.Id)) { found.Add(merged); ids.Add(merged.Id); }
+    }
+    return found;
+  }
+}

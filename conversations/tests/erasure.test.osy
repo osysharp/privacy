@@ -105,7 +105,7 @@ void whoever_handles_claims_reads_the_kept_complaint_and_nobody_else_does() {
   var complaint = AnaWithAComplaint("IBIS40");
   runas (Ada) { ErasureOfAna(); }
   runas (Lou) {
-    var t = ConversationForAClaim(complaint);
+    var t = ClaimTranscript.Read(complaint);
     Assert.Equal("Klagomål IBIS40", t.Subject);
     Assert.True(t.Entries.Any(e => e.Text.Contains("klagomal IBIS40")));
     Assert.True(t.Entries.Any(e => e.Text == "Thank you — we are looking at it."));
@@ -114,7 +114,7 @@ void whoever_handles_claims_reads_the_kept_complaint_and_nobody_else_does() {
     Assert.Equal(0, Message.Count(m => m.Text.Contains("klagomal IBIS40")));
   }
   // Managing privacy is not handling claims.
-  runas (Ada) { Assert.Denied(() => ConversationForAClaim(complaint)); }
+  runas (Ada) { Assert.Denied(() => ClaimTranscript.Read(complaint)); }
 }
 
 [Test(Desk)]
@@ -152,7 +152,7 @@ void a_hold_on_her_keeps_the_complaint_past_its_period_until_it_is_lifted() {
   runas (Ada) { PurgeNow(); }
   // Past its period, and still kept — the hold stands.
   runas (Lou) {
-    Assert.True(ConversationForAClaim(complaint).Entries.Any(e => e.Text.Contains("klagomal TAPIR5")));
+    Assert.True(ClaimTranscript.Read(complaint).Entries.Any(e => e.Text.Contains("klagomal TAPIR5")));
     Assert.True(Restriction.Count("conversations.claims") > 0);
     Assert.Null(KeptMark.Single(k => k.Conversation == complaint).Until);
     LiftHold(LegalHold.Single(h => h.Id == holdId), "The dispute was settled.");
@@ -347,7 +347,7 @@ void a_restriction_keeps_all_her_conversations_out_of_use_until_she_lifts_it() {
   }
   // The complaint is still there for a claim — and so is who made it (a claim names the claimant, Art. 18(2)).
   runas (Lou) {
-    var claim = ConversationForAClaim(complaint);
+    var claim = ClaimTranscript.Read(complaint);
     Assert.True(claim.Entries.Any(e => e.Text.Contains("klagomal HERON8")));
     Assert.True(claim.People.Any(p => p.Contains("ana@example.test")), $"the claimant: {string.Join(" | ", claim.People)}");
   }

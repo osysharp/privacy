@@ -1,0 +1,5 @@
+namespace Osysharp.Privacy.Conversations;
+
+/// Who reads a conversation kept for legal claims (`ClaimTranscript.Read`) — by default whoever places legal holds: the
+/// people who answer for the company's claims. An app says otherwise with `policy HandlesClaims => …;`.
+virtual policy HandlesClaims => PlacesLegalHolds;

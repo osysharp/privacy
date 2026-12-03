@@ -46,7 +46,7 @@ app = new() { Classifications = [ new Classification(Personal.Contact) { Open = 
   marks one with `MarkFileAbout`. A conversation that reaches the end of its period takes all of its files.
 - **Nobody erases any other way.** The Conversations kit records an erasure only from a run (`PartyErasure` is `deny
   create` for every person), so every erasure follows a request's plan or a period's end.
-- **A kept complaint is read only for the claim.** `ConversationForAClaim(id)` — a `[PurposeRead("conversations.claims")]`
+- **A kept complaint is read only for the claim.** `ClaimTranscript.Read(id)` — a `[PurposeRead("conversations.claims")]`
   for whoever `HandlesClaims` (by default whoever `PlacesLegalHolds`; an app says otherwise with `policy HandlesClaims =>
   …;`) — answers the transcript and who the customers in it are; every read is written to the access trail. Nothing else
   on the desk reads it: the conversation, its messages and the person are absent from every ordinary read.
@@ -107,7 +107,7 @@ void whoever_handles_claims_reads_the_kept_complaint_and_nobody_else_does() {
   var complaint = AnaWithAComplaint("IBIS40");
   runas (Ada) { ErasureOfAna(); }
   runas (Lou) {
-    var t = ConversationForAClaim(complaint);
+    var t = ClaimTranscript.Read(complaint);
     Assert.Equal("Klagomål IBIS40", t.Subject);
     Assert.True(t.Entries.Any(e => e.Text.Contains("klagomal IBIS40")));
     Assert.True(t.Entries.Any(e => e.Text == "Thank you — we are looking at it."));
@@ -116,7 +116,7 @@ void whoever_handles_claims_reads_the_kept_complaint_and_nobody_else_does() {
     Assert.Equal(0, Message.Count(m => m.Text.Contains("klagomal IBIS40")));
   }
   // Managing privacy is not handling claims.
-  runas (Ada) { Assert.Denied(() => ConversationForAClaim(complaint)); }
+  runas (Ada) { Assert.Denied(() => ClaimTranscript.Read(complaint)); }
 }
 ```
 

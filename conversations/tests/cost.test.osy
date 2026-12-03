@@ -55,12 +55,12 @@ void a_kept_complaint_reads_the_same_for_a_claim_however_long_it_is() {
   ErasureOf("bea@example.test");
   runas (Lou) {
     var mark = Cost.Mark();
-    var two = ConversationForAClaim(small);
+    var two = ClaimTranscript.Read(small);
     var shortCost = Cost.StatementsSince(mark);
     mark = Cost.Mark();
-    var sixteen = ConversationForAClaim(large);
+    var sixteen = ClaimTranscript.Read(large);
     var longCost = Cost.StatementsSince(mark);
-    Log.Information("ConversationForAClaim: " + shortCost + " statements for " + two.Entries.Count + " entries, " + longCost + " for " + sixteen.Entries.Count);
+    Log.Information("ClaimTranscript.Read: " + shortCost + " statements for " + two.Entries.Count + " entries, " + longCost + " for " + sixteen.Entries.Count);
     Assert.True(sixteen.Entries.Any(e => e.Text == "Reply 16 about LONG17."));
     Assert.Equal(shortCost, longCost);
   }

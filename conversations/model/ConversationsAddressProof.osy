@@ -11,21 +11,6 @@ using Osysharp.Privacy;
 // the code (`PointCheck.Visit`): only that visit can spend it, once, within Privacy's window — so a code read in someone
 // else's inbox, or a proof id seen over someone's shoulder, files nothing.
 
-/// A proof a request has spent — once, and never again. Written by a request's intake (a run); nobody reads or writes
-/// it otherwise. `[Authority(Owned)]`: the rules are this package's to state (no one, by any request), so an app that
-/// uses it is not asked for a posture it has no reason to give.
-[Authority(Owned)]
-public entity AddressProofSpent {
-  Guid Check;
-  DateTime At;
-  security {
-    deny read;
-    deny create;
-    deny update;
-    deny delete;
-  }
-}
-
 /// Proves an address for Osysharp.Privacy with the Conversations kit's code — discovered by Privacy.
 public class ConversationsAddressProof : IAddressProof {
   public string Key() => "Osysharp.Conversations";
@@ -61,11 +46,11 @@ public class ConversationsAddressProof : IAddressProof {
     new AddressProofSpent { Check = proof, At = DateTime.UtcNow };
     return check.Point.Value;
   }
-}
 
-/// "a•••@example.com" — where a code went, said without saying the whole address.
-public string MaskedAddress(string email) {
-  var at = email.IndexOf("@");
-  if (at <= 0) { return "your address"; }
-  return email.Substring(0, 1) + "•••" + email.Substring(at);
+  /// "a•••@example.com" — where a code went, said without saying the whole address.
+  private static string MaskedAddress(string email) {
+    var at = email.IndexOf("@");
+    if (at <= 0) { return "your address"; }
+    return email.Substring(0, 1) + "•••" + email.Substring(at);
+  }
 }

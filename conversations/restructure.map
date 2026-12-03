@@ -1,0 +1,32 @@
+# restructure.map — written by `osy restructure --apply`: old key -> new key, one line per moved declaration.
+# Read by the deploy and by repository checks that key by name. Keep it until the deployed move has passed them.
+Osysharp.Privacy.Conversations.AnalysisCategory -> Osysharp.Privacy.Conversations.ConversationsPersonalData.AnalysisCategory
+Osysharp.Privacy.Conversations.CanonicalCopy -> Osysharp.Privacy.Conversations.ConversationsPersonalData.CanonicalCopy
+Osysharp.Privacy.Conversations.ClaimEntry -> Osysharp.Privacy.Conversations.ClaimTranscript.Entry
+Osysharp.Privacy.Conversations.ClaimantLine -> Osysharp.Privacy.Conversations.ClaimTranscript.ClaimantLine
+Osysharp.Privacy.Conversations.ClaimsCategory -> Osysharp.Privacy.Conversations.ConversationsPersonalData.ClaimsCategory
+Osysharp.Privacy.Conversations.ClaimsKeptUntil -> Osysharp.Privacy.Conversations.ConversationsPersonalData.ClaimsKeptUntil
+Osysharp.Privacy.Conversations.ClaimsOf -> Osysharp.Privacy.Conversations.ConversationsPersonalData.ClaimsOf
+Osysharp.Privacy.Conversations.ConversationForAClaim -> Osysharp.Privacy.Conversations.ClaimTranscript.Read
+Osysharp.Privacy.Conversations.ConversationsOf -> Osysharp.Privacy.Conversations.ConversationsPersonalData.ConversationsOfParties
+Osysharp.Privacy.Conversations.CountHeld -> Osysharp.Privacy.Conversations.ConversationsPersonalData.CountHeld
+Osysharp.Privacy.Conversations.ExportHeld -> Osysharp.Privacy.Conversations.ConversationsPersonalData.ExportHeld
+Osysharp.Privacy.Conversations.HeldAsACase -> Osysharp.Privacy.Conversations.ConversationsPersonalData.HeldAsACase
+Osysharp.Privacy.Conversations.HoldClaims -> Osysharp.Privacy.Conversations.ConversationsPersonalData.HoldClaims
+Osysharp.Privacy.Conversations.IsConversationHeld -> Osysharp.Privacy.Conversations.ConversationsPersonalData.IsConversationHeld
+Osysharp.Privacy.Conversations.KeepRestricted -> Osysharp.Privacy.Conversations.ConversationsPersonalData.KeepRestricted
+Osysharp.Privacy.Conversations.LastOf -> Osysharp.Privacy.Conversations.ConversationsPersonalData.LastOf
+Osysharp.Privacy.Conversations.LiftConversation -> Osysharp.Privacy.Conversations.ConversationsPersonalData.LiftConversation
+Osysharp.Privacy.Conversations.LiftParty -> Osysharp.Privacy.Conversations.ConversationsPersonalData.LiftParty
+Osysharp.Privacy.Conversations.MaskedAddress -> Osysharp.Privacy.Conversations.ConversationsAddressProof.MaskedAddress
+Osysharp.Privacy.Conversations.PartiesOf -> Osysharp.Privacy.Conversations.ConversationsPersonalData.PartiesOf
+Osysharp.Privacy.Conversations.PeopleOf -> Osysharp.Privacy.Conversations.ConversationsPersonalData.PeopleOf
+Osysharp.Privacy.Conversations.PointsCategory -> Osysharp.Privacy.Conversations.ConversationsPersonalData.PointsCategory
+Osysharp.Privacy.Conversations.PointsKeptWith -> Osysharp.Privacy.Conversations.ConversationsPersonalData.PointsKeptWith
+Osysharp.Privacy.Conversations.PurgeClaims -> Osysharp.Privacy.Conversations.ConversationsPersonalData.PurgeClaims
+Osysharp.Privacy.Conversations.RestrictedClaimant -> Osysharp.Privacy.Conversations.ClaimTranscript.RestrictedClaimant
+Osysharp.Privacy.Conversations.ServiceCategory -> Osysharp.Privacy.Conversations.ConversationsPersonalData.ServiceCategory
+Osysharp.Privacy.Conversations.ServiceOf -> Osysharp.Privacy.Conversations.ConversationsPersonalData.ServiceOf
+Osysharp.Privacy.Conversations.StampConversation -> Osysharp.Privacy.Conversations.ConversationsPersonalData.StampConversation
+Osysharp.Privacy.Conversations.StampParty -> Osysharp.Privacy.Conversations.ConversationsPersonalData.StampParty
+Osysharp.Privacy.Conversations.SubjectOfParty -> Osysharp.Privacy.Conversations.ConversationsPersonalData.SubjectOfParty

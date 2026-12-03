@@ -1,0 +1,71 @@
+namespace Osysharp.Privacy.Conversations;
+
+using Osysharp.Conversations;
+
+/// What a kept conversation says, for a claim.
+public class ClaimTranscript {
+  public Guid Conversation;
+  public string Subject = "";
+  public DateTime StartedAt;
+  /// Each customer in it — their name and the addresses and numbers they are reached at.
+  public List<string> People = [];
+  public List<Entry> Entries = [];
+
+  /// A person in a conversation kept for a claim, restricted at their own request (their contact-points category): who
+  /// they are, as the claim reads them. ⚑ THE SPECIFIC READ A CLAIM NEEDS — a purpose read
+  /// of that one category, by id, so the person is never handed across as a row the caller cannot read (which the
+  /// platform refuses).
+  [PurposeRead("conversations.contact-points")]
+  [Authorize(HandlesClaims)]
+  internal static string RestrictedClaimant(Guid party) {
+    var p = Party.FirstOrDefault(x => x.Id == party);
+    return p == null ? "" : ClaimantLine(Survivor(p!));
+  }
+
+  /// A claimant as a claim lists them: their name, and the addresses and numbers they wrote from.
+  private static string ClaimantLine(Party p) {
+    var points = ContactPoint.Where(x => x.Party == p && x.Kind != ContactPointKind.Visitor).Select(x => x.Value).ToList();
+    return points.Count == 0 ? p.DisplayName : $"{p.DisplayName} — {string.Join(", ", points)}";
+  }
+
+  /// A conversation kept for a legal claim, as whoever handles claims reads it — every entry, notes included, and who the
+  /// customers in it are. The ONE way the desk reads a kept conversation; each read is written to the access trail.
+  /// Answers what the claim needs, never the rows.
+  [PurposeRead("conversations.claims")]
+  [Authorize(HandlesClaims)]
+  [SuppressWarning("cost-unbounded-read")]   // one kept conversation, every entry — what a claim reads
+  public static ClaimTranscript Read(Guid conversation) {
+    var c = Osysharp.Conversations.Conversation.FirstOrDefault(x => x.Id == conversation);
+    if (c == null) { throw new ValidationException("No conversation is kept under that id."); }
+    var t = new ClaimTranscript { Conversation = c!.Id, Subject = c!.Subject ?? "", StartedAt = c!.StartedAt };
+    // Who the customers are. An erasure keeps them WITH the claim (this purpose reads them); a restriction at their own
+    // request keeps them under their contact-points category instead, which a claim may still read (Art. 18(2)) — through
+    // `RestrictedClaimant`, the one read of that category this holder makes for a claim, written to the trail as well.
+    var seats = Participant.Where(x => x.Conversation == c && x.Party != null).Select(x => x.Party!.Id).ToList();
+    foreach (var id in seats) {
+      var held = Party.FirstOrDefault(x => x.Id == id);
+      t.People.Add(held != null ? ClaimantLine(Survivor(held!)) : RestrictedClaimant(id));
+    }
+    // Its messages and events read once each, and matched to the entries in memory — not two reads per entry.
+    var messages = Message.Where(x => x.Conversation == c).ToList();
+    var events = ConversationEvent.Where(x => x.Conversation == c).ToList();
+    foreach (var e in ConversationEntry.Where(x => x.Conversation == c).OrderBy(x => x.Sequence).ToList()) {
+      var m = messages.FirstOrDefault(x => x.Id == e.Id);
+      var ev = m == null ? events.FirstOrDefault(x => x.Id == e.Id) : null;
+      t.Entries.Add(new Entry {
+        At = e.At, By = e.ByName, Visibility = e.Visibility.Label,
+        // An event is said from its facts, in the language of whoever reads the claim.
+        Text = m != null ? m!.Text : (ev != null ? EventWords(ev!) : "") });
+    }
+    return t;
+  }
+
+  /// One entry of a kept conversation.
+  public class Entry {
+    public DateTime At;
+    public string By = "";
+    /// Who could see it — the customer, or the desk alone.
+    public string Visibility = "";
+    public string Text = "";
+  }
+}
