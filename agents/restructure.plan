@@ -1,0 +1,163 @@
+# restructure.plan — Osysharp.Privacy.Agents
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins";
+#   a narrower member: add `private <Name>` or `internal <Name>` under "pins" (the tool never narrows by itself).
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 36 declarations: 32 given a home (0 as instance members, 0 beside their type), 0 tied, 0 with no home, 4 stay.
+# names: 13 renamed, 0 need a name, 19 keep theirs.
+
+## dependents — 2 projects use the package: read for what they name, rewritten by --apply, checked and tested with it
+../../Apps/harbour                 app
+../human-requests-processes/tests  app
+
+## docs — 2 pages read, 7 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/agent/privacy.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:37
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:43
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:47
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:51
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:59
+# left untouched, does not parse as Osy#: README.md:9
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# ../../Docs/reference/agent/privacy.md:15: AgentWorkOf
+# ../../Docs/reference/agent/privacy.md:15: MarkAgentWorkAbout
+# model/Holder.osy:40: MarkAgentWorkAbout
+# package.osy:6: MarkAgentWorkAbout
+
+## homes — name, kind, home, as; why; how many references name it
+AddRoot                     function  -> AgentsPersonalData  static              # pinned · 2 references in 1 file
+AgentContentCategory        function  -> AgentsPersonalData  static              # its users · 12 references in 3 files
+AgentContextRow             class     -> AgentsPersonalData  nested class        # its users · 3 references in 1 file
+AgentCorrectionsCategory    function  -> AgentTeachingPersonalData static              # its users · 9 references in 2 files
+AgentInstructionKind        function  -> AgentTeachingPersonalData static              # its users · 3 references in 1 file
+AgentOversightCategory      function  -> AgentOversightPersonalData static              # its users · 2 references in 1 file
+AgentRecordCategory         function  -> AgentsPersonalData  static              # its users · 2 references in 1 file
+AgentStepRow                class     -> AgentsPersonalData  nested class        # its users · 5 references in 1 file
+AgentTeachingCategory       function  -> AgentTeachingPersonalData static              # its users · 2 references in 1 file
+AgentWorkKind               function  -> AgentsPersonalData  static              # its users · 5 references in 1 file
+AgentWorkOf                 function  -> AgentsPersonalData  static              # pinned · 8 references in 3 files
+AgentWorkRow                class     -> AgentsPersonalData  nested class        # its users · 2 references in 1 file
+CorrectionsAbout            function  -> AgentTeachingPersonalData static              # its users · 4 references in 1 file
+ExportAgentContent          function  -> AgentsPersonalData  static              # its users · 1 reference in 1 file
+ExportAgentRecord           function  -> AgentsPersonalData  static              # its users · 1 reference in 1 file
+ExportCorrections           function  -> AgentTeachingPersonalData static              # its users · 1 reference in 1 file
+ExportTaught                function  -> AgentTeachingPersonalData static              # its users · 1 reference in 1 file
+HelpItem                    function  -> AgentsPersonalData  static              # its users · 2 references in 1 file
+HelpRow                     function  -> AgentsPersonalData  static              # returns its type · 2 references in 1 file
+InstructionsAbout           function  -> AgentTeachingPersonalData static              # its users · 4 references in 1 file
+IsAgentWorkHeld             function  -> AgentsPersonalData  static              # pinned · 2 references in 2 files
+LooseHelpOf                 function  -> AgentsPersonalData  static              # its users · 4 references in 1 file
+MarkAgentInstructionAbout   function  -> AgentTeachingPersonalData static              # pinned · no references
+MarkAgentWorkAbout          function  -> AgentsPersonalData  static              # pinned · 2 references in 2 files
+OversawBy                   function  -> AgentOversightPersonalData static              # returns its type · 2 references in 1 file
+OversawRow                  class     -> AgentOversightPersonalData nested class        # its users · 10 references in 1 file
+PersonOf                    function  -> AgentOversightPersonalData static              # pinned · 5 references in 2 files
+StandingRulesFor            function  -> AgentTeachingPersonalData static              # its users · 3 references in 1 file
+SubjectOfAccounts           function  -> AgentsPersonalData  static              # its users · 1 reference in 1 file
+TaughtBy                    function  -> AgentTeachingPersonalData static              # returns its type · 2 references in 1 file
+TaughtRow                   class     -> AgentTeachingPersonalData nested class        # its users · 6 references in 1 file
+TeachingRow                 class     -> AgentTeachingPersonalData nested class        # its users · 4 references in 1 file
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+AgentsPrivacySetup          class     -> model/AgentsPrivacySetup.osy # from model/Holder.osy
+AgentsPersonalData          class     -> model/AgentsPersonalData.osy # from model/Holder.osy
+AgentOversightPersonalData  class     -> model/AgentOversightPersonalData.osy # from model/Oversight.osy
+AgentTeachingPersonalData   class     -> model/AgentTeachingPersonalData.osy # from model/Teaching.osy
+
+## stays
+AgentOversightPersonalData  class     # a class with behaviour stays its own type
+AgentTeachingPersonalData   class     # a class with behaviour stays its own type
+AgentsPersonalData          class     # a class with behaviour stays its own type
+AgentsPrivacySetup          class     # its full name is a stored key — `Osysharp.Privacy.Agents.AgentsPrivacySetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads or a caller passes null, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may (`private <Name>` under "pins")
+AddRoot
+AgentInstructionKind
+AgentOversightCategory
+AgentRecordCategory
+AgentTeachingCategory
+AgentWorkKind
+CorrectionsAbout
+ExportAgentContent
+ExportAgentRecord
+ExportCorrections
+ExportTaught
+HelpItem
+HelpRow
+InstructionsAbout
+LooseHelpOf
+OversawBy
+StandingRulesFor
+SubjectOfAccounts
+TaughtBy
+
+## pins
+pin AddRoot -> AgentsPersonalData
+pin AgentWorkOf -> AgentsPersonalData
+pin IsAgentWorkHeld -> AgentsPersonalData
+pin MarkAgentInstructionAbout -> AgentTeachingPersonalData
+pin MarkAgentWorkAbout -> AgentsPersonalData
+pin PersonOf -> AgentOversightPersonalData
+private AddRoot
+private CorrectionsAbout
+private ExportAgentContent
+private ExportAgentRecord
+private ExportCorrections
+private ExportTaught
+private HelpItem
+private HelpRow
+private InstructionsAbout
+internal IsAgentWorkHeld
+private LooseHelpOf
+private OversawBy
+internal PersonOf
+private StandingRulesFor
+private SubjectOfAccounts
+private TaughtBy
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+AddRoot                     AgentsPersonalData.AddRoot                           AgentsPersonalData.CollectRootOf                     # yours
+AgentContentCategory        AgentsPersonalData.AgentContentCategory              AgentsPersonalData.ContentCategory                   # yours
+AgentContextRow             AgentsPersonalData.AgentContextRow                   AgentsPersonalData.ContextRow                        # yours
+AgentCorrectionsCategory    AgentTeachingPersonalData.CorrectionsCategory        AgentTeachingPersonalData.CorrectionsCategory
+AgentInstructionKind        AgentTeachingPersonalData.InstructionKind            AgentTeachingPersonalData.InstructionKind
+AgentOversightCategory      AgentOversightPersonalData.AgentOversightCategory    AgentOversightPersonalData.OversightCategory         # needs a name: one word (candidate `Category`); yours
+AgentRecordCategory         AgentsPersonalData.AgentRecordCategory               AgentsPersonalData.RecordCategory                    # yours
+AgentStepRow                AgentsPersonalData.AgentStepRow                      AgentsPersonalData.StepRow                           # yours
+AgentTeachingCategory       AgentTeachingPersonalData.AgentTeachingCategory      AgentTeachingPersonalData.TeachingCategory           # needs a name: one word (candidate `Category`); yours
+AgentWorkKind               AgentsPersonalData.AgentWorkKind                     AgentsPersonalData.WorkKind                          # yours
+AgentWorkOf                 AgentsPersonalData.AgentWorkOf                       AgentsPersonalData.WorkOf                            # yours
+AgentWorkRow                AgentsPersonalData.AgentWorkRow                      AgentsPersonalData.WorkRow                           # yours
+CorrectionsAbout            AgentTeachingPersonalData.CorrectionsAbout           AgentTeachingPersonalData.CorrectionsAbout
+ExportAgentContent          AgentsPersonalData.ExportAgentContent                AgentsPersonalData.ExportAgentContent
+ExportAgentRecord           AgentsPersonalData.ExportAgentRecord                 AgentsPersonalData.ExportAgentRecord
+ExportCorrections           AgentTeachingPersonalData.ExportCorrections          AgentTeachingPersonalData.ExportCorrections
+ExportTaught                AgentTeachingPersonalData.ExportTaught               AgentTeachingPersonalData.ExportTaught
+HelpItem                    AgentsPersonalData.HelpItem                          AgentsPersonalData.HelpItem
+HelpRow                     AgentsPersonalData.HelpRow                           AgentsPersonalData.HelpRow
+InstructionsAbout           AgentTeachingPersonalData.InstructionsAbout          AgentTeachingPersonalData.InstructionsAbout
+IsAgentWorkHeld             AgentsPersonalData.IsAgentWorkHeld                   AgentsPersonalData.IsWorkHeld                        # yours
+LooseHelpOf                 AgentsPersonalData.LooseHelpOf                       AgentsPersonalData.LooseHelpOf
+MarkAgentInstructionAbout   AgentTeachingPersonalData.MarkAgentInstructionAbout  AgentTeachingPersonalData.MarkAgentInstructionAbout
+MarkAgentWorkAbout          AgentsPersonalData.MarkAgentWorkAbout                AgentsPersonalData.MarkAgentWorkAbout
+OversawBy                   AgentOversightPersonalData.OversawBy                 AgentOversightPersonalData.OversawBy
+OversawRow                  AgentOversightPersonalData.OversawRow                AgentOversightPersonalData.OversawRow
+PersonOf                    AgentOversightPersonalData.PersonOf                  AgentOversightPersonalData.PersonOf
+StandingRulesFor            AgentTeachingPersonalData.StandingRulesFor           AgentTeachingPersonalData.StandingRulesFor
+SubjectOfAccounts           AgentsPersonalData.SubjectOfAccounts                 AgentsPersonalData.SubjectOfAccounts
+TaughtBy                    AgentTeachingPersonalData.TaughtBy                   AgentTeachingPersonalData.TaughtBy
+TaughtRow                   AgentTeachingPersonalData.TaughtRow                  AgentTeachingPersonalData.TaughtRow
+TeachingRow                 AgentTeachingPersonalData.TeachingRow                AgentTeachingPersonalData.TeachingRow

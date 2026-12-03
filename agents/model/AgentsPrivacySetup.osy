@@ -1,0 +1,14 @@
+namespace Osysharp.Privacy.Agents;
+
+/// How long this app keeps what its agents did — `app.AgentsPrivacy = new AgentsPrivacySetup { KeepContentMonths = 3 };`.
+/// The tenant's own periods, set on the retention page, win.
+[AppSetting("AgentsPrivacy")]
+public class AgentsPrivacySetup {
+  /// How many months what a piece of work SAID is kept after it ended. 0: until somebody asks.
+  public int KeepContentMonths = 1;
+  /// How many months the record THAT it happened is kept after it ended. 0: until somebody asks.
+  public int KeepRecordMonths = 7;
+  /// How many months what a CORRECTION of an agent's work said is kept after it was written. 0: until somebody asks —
+  /// or until the record of the work it corrects is deleted, which takes its words too.
+  public int KeepCorrectionsMonths = 7;
+}

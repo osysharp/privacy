@@ -228,8 +228,8 @@ void what_a_correction_said_goes_at_the_end_of_its_time_for_everybody() {
 void a_correction_kept_for_less_time_than_the_work_goes_by_its_own_purge() {
   TestClock.Set(new DateTime(2026, 3, 2, 10, 0, 0));
   runas (Ada) {
-    SetRetention(AgentContentCategory(), 3, RetentionStart.Collected);
-    SetRetention(AgentCorrectionsCategory(), 1, RetentionStart.Collected);
+    SetRetention(AgentsPersonalData.ContentCategory(), 3, RetentionStart.Collected);
+    SetRetention(AgentTeachingPersonalData.CorrectionsCategory(), 1, RetentionStart.Collected);
   }
   var mias = MiaRenews();
   SolTeachesTheDesk(mias);
@@ -253,8 +253,8 @@ void a_correction_kept_for_less_time_than_the_work_goes_by_its_own_purge() {
 void a_legal_hold_keeps_a_correction_through_its_own_purge() {
   TestClock.Set(new DateTime(2026, 3, 2, 10, 0, 0));
   runas (Ada) {
-    SetRetention(AgentContentCategory(), 3, RetentionStart.Collected);
-    SetRetention(AgentCorrectionsCategory(), 1, RetentionStart.Collected);
+    SetRetention(AgentsPersonalData.ContentCategory(), 3, RetentionStart.Collected);
+    SetRetention(AgentTeachingPersonalData.CorrectionsCategory(), 1, RetentionStart.Collected);
   }
   var mias = MiaRenews();
   SolTeachesTheDesk(mias);

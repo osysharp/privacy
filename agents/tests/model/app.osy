@@ -145,7 +145,7 @@ public AgentOutcome<Renewed> AskTheDesk(string wish) {
 /// A librarian has the desk draft a reminder about a late loan — work ABOUT the borrower, which the library says.
 public AgentOutcome<Reminder> RemindAbout(Loan loan) {
   var outcome = await Agents.Of<DeskAgent>().Do(new DraftReminder(), loan, about: "Reminder to " + loan.BorrowerName);
-  MarkAgentWorkAbout(outcome.Task, new DataSubject { Emails = [loan.BorrowerEmail] });
+  AgentsPersonalData.MarkAgentWorkAbout(outcome.Task, new DataSubject { Emails = [loan.BorrowerEmail] });
   return outcome;
 }
 
@@ -161,9 +161,9 @@ public List<string> AskAndWatchWhatWaits(string question) {
   var me = new DataSubject { Account = Session.CurrentUser!.Id };
   var holder = new AgentsPersonalData();
   await foreach (var s in Agents.Of<DeskAgent>().Stream(question)) {
-    waits.Add(holder.BlockedBy(me, CategoryOf(AgentContentCategory())));
+    waits.Add(holder.BlockedBy(me, CategoryOf(AgentsPersonalData.ContentCategory())));
   }
-  waits.Add("after: " + holder.BlockedBy(me, CategoryOf(AgentContentCategory())));
+  waits.Add("after: " + holder.BlockedBy(me, CategoryOf(AgentsPersonalData.ContentCategory())));
   return waits;
 }
 

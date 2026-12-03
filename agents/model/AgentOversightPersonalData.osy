@@ -1,8 +1,8 @@
 namespace Osysharp.Privacy.Agents;
 
-using Osysharp.Identity;
 using Osysharp.Agents;
 using Osysharp.Privacy;
+using Osysharp.Identity;
 
 // ── who oversaw the agents ────────────────────────────────────────────────────────────────────────────────────────
 //
@@ -15,14 +15,12 @@ using Osysharp.Privacy;
 // ⚑ IT WAITS FOR WHAT WAITS ON THEM. A question or a proposal still waiting on the person, or an agent they sponsor
 //   now, is theirs to answer or hand on: the request waits (`BlockedBy`) and runs when it clears.
 
-public string AgentOversightCategory() { return "agents.oversight"; }
-
 public class AgentOversightPersonalData : IPersonalDataHolder {
   public string Key() => "Osysharp.Agents.Oversight";
 
   public List<DataCategory> Categories() => [
     new DataCategory {
-      Key = AgentOversightCategory(),
+      Key = OversightCategory(),
       Label = "That you let an AI agent act alone or took that back, paused, resumed or sponsored an agent, were asked something by one, or decided what one proposed",
       Purpose = Translate("Accounting for who decided how our AI agents work, and why"),
       SubjectKind = "people who oversee the agents",
@@ -58,61 +56,63 @@ public class AgentOversightPersonalData : IPersonalDataHolder {
     foreach (var r in rows) {
       items.Add(new ExportItem { At = r.At, Title = r.Did, Body = r.About, Fields = [new ExportField { Name = Translate("Agent"), Value = r.Agent }] });
     }
-    return new ExportSection { Category = AgentOversightCategory(), Json = JsonSerializer.Serialize(rows), Items = items };
+    return new ExportSection { Category = OversightCategory(), Json = JsonSerializer.Serialize(rows), Items = items };
   }
 
   /// Nothing goes by time: it is kept for as long as what was decided is on record.
   public int Purge(DataCategory c, DateTime now) { return 0; }
-}
 
-Principal? PersonOf(DataSubject s) {
-  if (s.Account == null) { return null; }
-  var id = s.Account.Value;
-  return Principal.FirstOrDefault(p => p.Id == id);
-}
+  public static string OversightCategory() { return "agents.oversight"; }
 
-/// One thing a person did in overseeing the agents, or one thing an agent asked of them.
-public class OversawRow {
-  public DateTime At;
-  public string Agent = "";
-  /// "Let it act alone", "Took back letting it act alone", "Paused it", "Resumed it", "Named its sponsor", "Was named
-  /// its sponsor", "Was asked by it", "Answered it", "Was sent its proposal", "Decided its proposal".
-  public string Did = "";
-  /// What it was about: the tool, the reason, the question, the proposal.
-  public string About = "";
-}
+  internal static Principal? PersonOf(DataSubject s) {
+    if (s.Account == null) { return null; }
+    var id = s.Account.Value;
+    return Principal.FirstOrDefault(p => p.Id == id);
+  }
 
-/// Everything an account did in overseeing the agents, oldest first.
-[SuppressWarning("cost-unbounded-read")]   // one person's decisions about the agents
-public List<OversawRow> OversawBy(DataSubject s) {
-  List<OversawRow> rows = [];
-  var person = PersonOf(s);
-  if (person == null) { return rows; }
-  var p = person!;
-  foreach (var r in AgentStandingRule.Where(x => x.GrantedBy == p).ToList()) {
-    rows.Add(new OversawRow { At = r.At, Agent = BareName(r.Agent), Did = "Let it act alone", About = BareName(r.Action) });
+  /// One thing a person did in overseeing the agents, or one thing an agent asked of them.
+  public class OversawRow {
+    public DateTime At;
+    public string Agent = "";
+    /// "Let it act alone", "Took back letting it act alone", "Paused it", "Resumed it", "Named its sponsor", "Was named
+    /// its sponsor", "Was asked by it", "Answered it", "Was sent its proposal", "Decided its proposal".
+    public string Did = "";
+    /// What it was about: the tool, the reason, the question, the proposal.
+    public string About = "";
   }
-  foreach (var r in AgentStandingRule.Where(x => x.RevokedBy == p).ToList()) {
-    rows.Add(new OversawRow { At = r.RevokedAt ?? r.At, Agent = BareName(r.Agent), Did = "Took back letting it act alone", About = r.RevokedWhy });
+
+  /// Everything an account did in overseeing the agents, oldest first.
+  [SuppressWarning("cost-unbounded-read")]   // one person's decisions about the agents
+  private static List<OversawRow> OversawBy(DataSubject s) {
+    List<OversawRow> rows = [];
+    var person = PersonOf(s);
+    if (person == null) { return rows; }
+    var p = person!;
+    foreach (var r in AgentStandingRule.Where(x => x.GrantedBy == p).ToList()) {
+      rows.Add(new OversawRow { At = r.At, Agent = BareName(r.Agent), Did = "Let it act alone", About = BareName(r.Action) });
+    }
+    foreach (var r in AgentStandingRule.Where(x => x.RevokedBy == p).ToList()) {
+      rows.Add(new OversawRow { At = r.RevokedAt ?? r.At, Agent = BareName(r.Agent), Did = "Took back letting it act alone", About = r.RevokedWhy });
+    }
+    foreach (var ch in AgentSeatChange.Where(x => x.By == p).ToList()) {
+      var did = ch.What == AgentSeatChangeKind.Paused ? "Paused it" : (ch.What == AgentSeatChangeKind.Resumed ? "Resumed it" : "Named its sponsor");
+      rows.Add(new OversawRow { At = ch.At, Agent = BareName(ch.Agent), Did = did, About = ch.Why });
+    }
+    foreach (var ch in AgentSeatChange.Where(x => x.Sponsor == p).ToList()) {
+      rows.Add(new OversawRow { At = ch.At, Agent = BareName(ch.Agent), Did = "Was named its sponsor", About = ch.Why });
+    }
+    foreach (var h in AgentHelp.Where(x => x.AskedPerson == p).ToList()) {
+      rows.Add(new OversawRow { At = h.At, Agent = BareName(h.Agent), Did = "Was asked by it", About = h.Question });
+    }
+    foreach (var h in AgentHelp.Where(x => x.AnsweredBy == p).ToList()) {
+      rows.Add(new OversawRow { At = h.AnsweredAt ?? h.At, Agent = BareName(h.Agent), Did = "Answered it", About = h.Answer });
+    }
+    foreach (var proposal in AgentProposal.Where(x => x.DecideBy == p).ToList()) {
+      rows.Add(new OversawRow { At = proposal.At, Agent = BareName(proposal.Agent), Did = "Was sent its proposal", About = proposal.Label });
+    }
+    foreach (var proposal in AgentProposal.Where(x => x.DecidedBy == p).ToList()) {
+      rows.Add(new OversawRow { At = proposal.DecidedAt ?? proposal.At, Agent = BareName(proposal.Agent), Did = "Decided its proposal", About = proposal.Label });
+    }
+    return rows.OrderBy(r => r.At).ToList();
   }
-  foreach (var ch in AgentSeatChange.Where(x => x.By == p).ToList()) {
-    var did = ch.What == AgentSeatChangeKind.Paused ? "Paused it" : (ch.What == AgentSeatChangeKind.Resumed ? "Resumed it" : "Named its sponsor");
-    rows.Add(new OversawRow { At = ch.At, Agent = BareName(ch.Agent), Did = did, About = ch.Why });
-  }
-  foreach (var ch in AgentSeatChange.Where(x => x.Sponsor == p).ToList()) {
-    rows.Add(new OversawRow { At = ch.At, Agent = BareName(ch.Agent), Did = "Was named its sponsor", About = ch.Why });
-  }
-  foreach (var h in AgentHelp.Where(x => x.AskedPerson == p).ToList()) {
-    rows.Add(new OversawRow { At = h.At, Agent = BareName(h.Agent), Did = "Was asked by it", About = h.Question });
-  }
-  foreach (var h in AgentHelp.Where(x => x.AnsweredBy == p).ToList()) {
-    rows.Add(new OversawRow { At = h.AnsweredAt ?? h.At, Agent = BareName(h.Agent), Did = "Answered it", About = h.Answer });
-  }
-  foreach (var proposal in AgentProposal.Where(x => x.DecideBy == p).ToList()) {
-    rows.Add(new OversawRow { At = proposal.At, Agent = BareName(proposal.Agent), Did = "Was sent its proposal", About = proposal.Label });
-  }
-  foreach (var proposal in AgentProposal.Where(x => x.DecidedBy == p).ToList()) {
-    rows.Add(new OversawRow { At = proposal.DecidedAt ?? proposal.At, Agent = BareName(proposal.Agent), Did = "Decided its proposal", About = proposal.Label });
-  }
-  return rows.OrderBy(r => r.At).ToList();
 }

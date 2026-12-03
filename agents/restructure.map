@@ -1,0 +1,34 @@
+# restructure.map — written by `osy restructure --apply`: old key -> new key, one line per moved declaration.
+# Read by the deploy and by repository checks that key by name. Keep it until the deployed move has passed them.
+Osysharp.Privacy.Agents.AddRoot -> Osysharp.Privacy.Agents.AgentsPersonalData.CollectRootOf
+Osysharp.Privacy.Agents.AgentContentCategory -> Osysharp.Privacy.Agents.AgentsPersonalData.ContentCategory
+Osysharp.Privacy.Agents.AgentContextRow -> Osysharp.Privacy.Agents.AgentsPersonalData.ContextRow
+Osysharp.Privacy.Agents.AgentCorrectionsCategory -> Osysharp.Privacy.Agents.AgentTeachingPersonalData.CorrectionsCategory
+Osysharp.Privacy.Agents.AgentInstructionKind -> Osysharp.Privacy.Agents.AgentTeachingPersonalData.InstructionKind
+Osysharp.Privacy.Agents.AgentOversightCategory -> Osysharp.Privacy.Agents.AgentOversightPersonalData.OversightCategory
+Osysharp.Privacy.Agents.AgentRecordCategory -> Osysharp.Privacy.Agents.AgentsPersonalData.RecordCategory
+Osysharp.Privacy.Agents.AgentStepRow -> Osysharp.Privacy.Agents.AgentsPersonalData.StepRow
+Osysharp.Privacy.Agents.AgentTeachingCategory -> Osysharp.Privacy.Agents.AgentTeachingPersonalData.TeachingCategory
+Osysharp.Privacy.Agents.AgentWorkKind -> Osysharp.Privacy.Agents.AgentsPersonalData.WorkKind
+Osysharp.Privacy.Agents.AgentWorkOf -> Osysharp.Privacy.Agents.AgentsPersonalData.WorkOf
+Osysharp.Privacy.Agents.AgentWorkRow -> Osysharp.Privacy.Agents.AgentsPersonalData.WorkRow
+Osysharp.Privacy.Agents.CorrectionsAbout -> Osysharp.Privacy.Agents.AgentTeachingPersonalData.CorrectionsAbout
+Osysharp.Privacy.Agents.ExportAgentContent -> Osysharp.Privacy.Agents.AgentsPersonalData.ExportAgentContent
+Osysharp.Privacy.Agents.ExportAgentRecord -> Osysharp.Privacy.Agents.AgentsPersonalData.ExportAgentRecord
+Osysharp.Privacy.Agents.ExportCorrections -> Osysharp.Privacy.Agents.AgentTeachingPersonalData.ExportCorrections
+Osysharp.Privacy.Agents.ExportTaught -> Osysharp.Privacy.Agents.AgentTeachingPersonalData.ExportTaught
+Osysharp.Privacy.Agents.HelpItem -> Osysharp.Privacy.Agents.AgentsPersonalData.HelpItem
+Osysharp.Privacy.Agents.HelpRow -> Osysharp.Privacy.Agents.AgentsPersonalData.HelpRow
+Osysharp.Privacy.Agents.InstructionsAbout -> Osysharp.Privacy.Agents.AgentTeachingPersonalData.InstructionsAbout
+Osysharp.Privacy.Agents.IsAgentWorkHeld -> Osysharp.Privacy.Agents.AgentsPersonalData.IsWorkHeld
+Osysharp.Privacy.Agents.LooseHelpOf -> Osysharp.Privacy.Agents.AgentsPersonalData.LooseHelpOf
+Osysharp.Privacy.Agents.MarkAgentInstructionAbout -> Osysharp.Privacy.Agents.AgentTeachingPersonalData.MarkAgentInstructionAbout
+Osysharp.Privacy.Agents.MarkAgentWorkAbout -> Osysharp.Privacy.Agents.AgentsPersonalData.MarkAgentWorkAbout
+Osysharp.Privacy.Agents.OversawBy -> Osysharp.Privacy.Agents.AgentOversightPersonalData.OversawBy
+Osysharp.Privacy.Agents.OversawRow -> Osysharp.Privacy.Agents.AgentOversightPersonalData.OversawRow
+Osysharp.Privacy.Agents.PersonOf -> Osysharp.Privacy.Agents.AgentOversightPersonalData.PersonOf
+Osysharp.Privacy.Agents.StandingRulesFor -> Osysharp.Privacy.Agents.AgentTeachingPersonalData.StandingRulesFor
+Osysharp.Privacy.Agents.SubjectOfAccounts -> Osysharp.Privacy.Agents.AgentsPersonalData.SubjectOfAccounts
+Osysharp.Privacy.Agents.TaughtBy -> Osysharp.Privacy.Agents.AgentTeachingPersonalData.TaughtBy
+Osysharp.Privacy.Agents.TaughtRow -> Osysharp.Privacy.Agents.AgentTeachingPersonalData.TaughtRow
+Osysharp.Privacy.Agents.TeachingRow -> Osysharp.Privacy.Agents.AgentTeachingPersonalData.TeachingRow

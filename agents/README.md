@@ -39,12 +39,12 @@ CheckChain(lines).Problem;               // "Line 2 is not as it was written."
 | | |
 |---|---|
 | **Done FOR a person** | They asked, or somebody asked on their behalf (`AgentTask.Requester`, `StartedBy`). Found by the **account** a request proved. Nothing to write. |
-| **ABOUT a person** | Only your app knows. Say it once, where the work is given: `MarkAgentWorkAbout(outcome.Task, new DataSubject { Emails = [loan.BorrowerEmail] });` — by an account, an address or a number. The note keeps a fingerprint of the address, never the address, and only the privacy desk reads it back. |
+| **ABOUT a person** | Only your app knows. Say it once, where the work is given: `AgentsPersonalData.MarkAgentWorkAbout(outcome.Task, new DataSubject { Emails = [loan.BorrowerEmail] });` — by an account, an address or a number. The note keeps a fingerprint of the address, never the address, and only the privacy desk reads it back. |
 
 ```osy
 public AgentOutcome<Reminder> RemindAbout(Loan loan) {
   var outcome = await Agents.Of<DeskAgent>().Do(new DraftReminder(), loan, about: "Reminder to " + loan.BorrowerName);
-  MarkAgentWorkAbout(outcome.Task, new DataSubject { Emails = [loan.BorrowerEmail] });
+  AgentsPersonalData.MarkAgentWorkAbout(outcome.Task, new DataSubject { Emails = [loan.BorrowerEmail] });
   return outcome;
 }
 ```
@@ -80,7 +80,7 @@ Whether it applies is yours to establish; the record's period has no upper limit
 | **A copy** (access) | Every step of their work with its content, in order; each piece of work with its agent, skill, what it was about, how it ended and what it cost; whether it was for them, given by them, or about them. |
 | **Erasure** | `agents.trace`: the content of every line, the help asked and the result are emptied. `agents.record`: they are taken off — who it was for, what it was about and how it ended in words are blanked, and every line's sentence becomes `Erased.` The receipt, each step's kind, model, tool and cost, and the chain stay. |
 | **Restriction** | Their work leaves every ordinary read — theirs, a supervisor's, an auditor's — until it is lifted. |
-| **What an agent was taught** | A copy carries the corrections of their work and the instructions for it. An erasure takes each correction's words and erases an instruction that is for them — retired first: the agent's next instruction set, made by nobody. A restriction withholds it. A member of staff who asks is taken off what they taught; what was decided stays, and the agent goes on being told it. `MarkAgentInstructionAbout(instruction, subject)` says an instruction names somebody the agent does not work for. |
+| **What an agent was taught** | A copy carries the corrections of their work and the instructions for it. An erasure takes each correction's words and erases an instruction that is for them — retired first: the agent's next instruction set, made by nobody. A restriction withholds it. A member of staff who asks is taken off what they taught; what was decided stays, and the agent goes on being told it. `AgentTeachingPersonalData.MarkAgentInstructionAbout(instruction, subject)` says an instruction names somebody the agent does not work for. |
 | **Work still running** | The request waits ("an AI agent is still working on something for you or about you") and is asked again each day. |
 | **A legal hold** | A held person's work is neither erased nor purged while the hold stands — found by their account, or by the address the work was marked with. |
 
@@ -125,7 +125,7 @@ osy test kits/privacy-agents/tests
 ## Source and package
 
 - Package: `Osysharp.Privacy.Agents` — it completes `Osysharp.Privacy` and `Osysharp.Agents`, and arrives by itself.
-- Source: [`kits/privacy-agents`](.) — `model/Holder.osy` (the holder, `MarkAgentWorkAbout`, `AgentWorkOf`, the copy).
+- Source: [`kits/privacy-agents`](.) — `model/AgentsPrivacySetup.osy`, `model/AgentsPersonalData.osy` (the holder, `AgentsPersonalData.MarkAgentWorkAbout`, `AgentsPersonalData.WorkOf`, the copy).
 - Builds on [`Osysharp.Agents`](../agents) (`EraseAgentWorkContent`, `AnonymiseAgentWork`, `ForgetAgentWork`,
   `VerifyTrace`) and [`Osysharp.Privacy`](../privacy) (the holder contract, `MarkAbout`, requests, the purge, holds).
 - The model calls an agent made are on `Osysharp.Llm`'s meter, which [`Osysharp.Privacy.Llm`](../privacy-llm) holds.
@@ -152,7 +152,7 @@ void a_borrower_without_an_account_is_found_by_the_address_the_library_marked() 
     var leo = new DataSubject { Emails = ["leo@reader.example"] };
     Assert.Equal(1, holder.Count(leo, CategoryOf("agents.trace")));
     Assert.Equal(1, holder.Count(leo, CategoryOf("agents.record")));
-    Assert.Equal(reminder, AgentWorkOf(leo).Single().Id);
+    Assert.Equal(reminder, AgentsPersonalData.WorkOf(leo).Single().Id);
 
     var said = holder.Export(leo, CategoryOf("agents.trace"));
     Assert.Contains("Dear Leo Lind, Roadside Picnic was due on 1 March.", said.Json);
