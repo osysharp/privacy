@@ -22,9 +22,9 @@ principal Ada => User.Single(u => u.Email == "ada@clay.test");
 
 /// Ann holds a pack of wheel sessions and used one; Bo holds a pack of his own.
 void PacksSold() {
-  GrantCredits(Ann, 6, "Six wheel sessions", reason: "Bought at the counter");
-  GrantCredits(Bo, 3, "Three glaze evenings");
-  SpendCredit(Ann, "Wheel, Tuesday", "visit-1");
+  CreditLedger.Grant(Ann, 6, "Six wheel sessions", reason: "Bought at the counter");
+  CreditLedger.Grant(Bo, 3, "Three glaze evenings");
+  CreditLedger.SpendOne(Ann, "Wheel, Tuesday", "visit-1");
 }
 
 [Test(Studio)]
@@ -50,9 +50,9 @@ void an_erasure_takes_her_credits_and_leaves_his() {
   Assert.Equal(2, PlanLine.Single(l => l.Request == r && l.Category == "credits.ledger").Items);
   ApproveRequest(r);
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
-  Assert.Equal(0, CreditPacksOf(Ann).Count);
-  Assert.Equal(0, CreditStatementOf(Ann).Count);
-  Assert.Equal(0, CreditSpendsOf(Ann).Count);
-  Assert.Equal(3, CreditsLeft(Bo));
+  Assert.Equal(0, CreditLedger.PacksOf(Ann).Count);
+  Assert.Equal(0, CreditLedger.StatementOf(Ann).Count);
+  Assert.Equal(0, CreditLedger.SpendsOf(Ann).Count);
+  Assert.Equal(3, CreditLedger.Left(Bo));
   Assert.NoTraceOf("Wheel, Tuesday");
 }

@@ -11,7 +11,7 @@ Nothing to write. In an app that uses both Osysharp.Privacy and Osysharp.Prepaid
 
 ```osy
 use Osysharp.Privacy@0;
-use Osysharp.PrepaidCredits@0;
+use Osysharp.PrepaidCredits@1;
 ```
 
 Its category is `credits.ledger` — *Your prepaid credits and what you used them for* — held under the contract, and
@@ -66,10 +66,10 @@ void an_erasure_takes_her_credits_and_leaves_his() {
   Assert.Equal(2, PlanLine.Single(l => l.Request == r && l.Category == "credits.ledger").Items);
   ApproveRequest(r);
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
-  Assert.Equal(0, CreditPacksOf(Ann).Count);
-  Assert.Equal(0, CreditStatementOf(Ann).Count);
-  Assert.Equal(0, CreditSpendsOf(Ann).Count);
-  Assert.Equal(3, CreditsLeft(Bo));
+  Assert.Equal(0, CreditLedger.PacksOf(Ann).Count);
+  Assert.Equal(0, CreditLedger.StatementOf(Ann).Count);
+  Assert.Equal(0, CreditLedger.SpendsOf(Ann).Count);
+  Assert.Equal(3, CreditLedger.Left(Bo));
   Assert.NoTraceOf("Wheel, Tuesday");
 }
 ```

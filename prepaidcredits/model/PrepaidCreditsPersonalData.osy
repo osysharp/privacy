@@ -30,7 +30,7 @@ public class PrepaidCreditsPersonalData : IPersonalDataHolder {
     if (s.Account == null) { return; }
     var id = s.Account.Value;
     var holder = Principal.FirstOrDefault(p => p.Id == id);
-    if (holder != null) { EraseCreditsOf(holder!); }
+    if (holder != null) { CreditLedger.Erase(holder!); }
   }
 
   public ExportSection Export(DataSubject s, DataCategory c) {
