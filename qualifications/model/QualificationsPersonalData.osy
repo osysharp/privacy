@@ -31,7 +31,7 @@ public class QualificationsPersonalData : IPersonalDataHolder {
     if (s.Account == null) { return; }
     var id = s.Account.Value;
     var person = Principal.FirstOrDefault(p => p.Id == id);
-    if (person != null) { EraseQualificationsOf(person!); }
+    if (person != null) { QualificationRecords.EraseOf(person!); }
   }
 
   public ExportSection Export(DataSubject s, DataCategory c) {

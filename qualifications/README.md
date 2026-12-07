@@ -11,7 +11,7 @@ includes it and says so); to keep it out, `without Osysharp.Privacy.Qualificatio
 
 ```osy
 use Osysharp.Privacy@0;
-use Osysharp.Qualifications@0;
+use Osysharp.Qualifications@1;
 ```
 
 Its category is `qualifications` — *Your qualifications and what you signed* — held under the contract, and portable. A signed
@@ -68,9 +68,9 @@ void an_erasure_takes_her_qualifications_and_files_and_leaves_his() {
   Assert.Equal(3, PlanLine.Single(l => l.Request == r && l.Category == "qualifications").Items);
   ApproveRequest(r);
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
-  Assert.Equal(0, QualificationsOf(Ann).Count);
+  Assert.Equal(0, QualificationRecords.QualificationsOf(Ann).Count);
   Assert.Equal(0, QualificationEvidence.Count());
-  Assert.True(HasValidQualification(Bo, "laser-induction"));
+  Assert.True(QualificationRecords.HasValid(Bo, "laser-induction"));
   Assert.NoTraceOf("LC-118");
 }
 ```
