@@ -7,8 +7,8 @@
 //   below, and `osy lock` says so — the holder is DISCOVERED, nothing is wired. The visits on a counted membership are
 //   Osysharp.PrepaidCredits', whose own holder (Osysharp.Privacy.PrepaidCredits) arrives the same way.
 package Osysharp.Privacy.Memberships {
-  version     "1.1.0";
-  minPlatform "0.28.1";
+  version     "1.2.0";
+  minPlatform "0.28.0";
   summary     "Osysharp.Privacy's holder for Osysharp.Memberships — a person's memberships, who else they let in, every change and every visit, in their copy of their data and erased when they ask.";
   completes   Osysharp.Privacy@0, Osysharp.Memberships@1;
   layout "Osysharp.Privacy.Memberships" members;
