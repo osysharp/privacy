@@ -79,8 +79,8 @@ TheHire HireUnderWay() {
 void CloseTheHire(Guid id) {
   runas (Rut) {
     var a = Hire(id);
-    foreach (var c in a.Criteria.ToList()) { MeetCriterion(c, "Done"); }
-    CompleteAssignment(a, "The offer was accepted.");
+    foreach (var c in a.Criteria.ToList()) { c.Meet("Done"); }
+    a.Complete("The offer was accepted.");
   }
   Background.Settle();
 }

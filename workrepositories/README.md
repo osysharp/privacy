@@ -166,14 +166,14 @@ void an_item_of_an_assignment_marked_as_about_somebody_is_found_without_a_mark_o
   Guid check = Guid.Empty;
   Guid note = Guid.Empty;
   runas (Hanna) {
-    var a = OpenAssignment(new NewAssignment { Title = "Check a reference", Goal = "We know what the last studio thought.", Criteria = ["The reference is on file"], Owner = Rut });
+    var a = Assignment.Open(new NewAssignment { Title = "Check a reference", Goal = "We know what the last studio thought.", Criteria = ["The reference is on file"], Owner = Rut });
     MarkAbout(a.Id, "Assignment", new DataSubject { Emails = ["sven@candidate.example"] });
     check = a.Id;
   }
   runas (Rut) {
     note = AddItem(Hire(check), new NewItem { Kind = ItemKind.Evidence, Title = "Call with the last studio", Content = "They would hire Sven again." }).Id;
-    MeetCriterion(Hire(check).Criteria.Single(), "On file.");
-    CompleteAssignment(Hire(check), "A good reference.");
+    Hire(check).Criteria.Single().Meet("On file.");
+    Hire(check).Complete("A good reference.");
   }
 
   var request = Ask(RequestKind.Erasure, null, "sven@candidate.example", "He wrote from the address on his application.");

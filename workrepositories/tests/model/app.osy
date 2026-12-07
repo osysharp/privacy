@@ -45,11 +45,11 @@ entity Person : Principal {
 
 /// Open the hire: the recruiter owns it, the interviewers are on it, and the brief is its first item.
 public Assignment OpenHire(Person recruiter, List<Person> interviewers) {
-  var hire = OpenAssignment(new NewAssignment {
+  var hire = Assignment.Open(new NewAssignment {
     Title = "Hire an illustrator", Goal = "An illustrator has accepted our offer.",
     Criteria = ["Two candidates have been interviewed", "The decision is recorded"], Owner = recruiter,
   });
-  foreach (var who in interviewers) { AddParticipant(hire, who, ParticipantRole.Contributor); }
+  foreach (var who in interviewers) { hire.Involve(who, ParticipantRole.Contributor); }
   AddItem(hire, new NewItem { Kind = ItemKind.Input, Key = "brief", Title = "The brief", Content = "Children's books; two days a week." });
   return hire;
 }
