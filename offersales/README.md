@@ -58,7 +58,7 @@ From [`tests/purchases.test.osy`](tests/purchases.test.osy).
 app Cafe {
   use Osysharp.Identity@0;
   use Osysharp.Payments@0;
-  use Osysharp.Csv@0;
+  use Osysharp.Csv@1;
   use Osysharp.OfferSales@1;
   use Osysharp.Storage;
   use Osysharp.Ui;
