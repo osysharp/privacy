@@ -16,7 +16,7 @@ app LostProperty {
   use Osysharp.Organizations@0;
   use Osysharp.Organizations.ServicePlans@1;
   use Osysharp.Presence@1;
-  use Osysharp.Mail@0;
+  use Osysharp.Mail@1;
   use Osysharp.Observability;
   use Osysharp.Workflow;
   use Osysharp.ServiceHours;
