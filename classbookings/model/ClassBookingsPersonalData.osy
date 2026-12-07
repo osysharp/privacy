@@ -3,7 +3,7 @@ namespace Osysharp.Privacy.ClassBookings;
 using Osysharp.ClassBookings;
 using Osysharp.Privacy;
 
-/// The bookings a person holds or held — found by their account. Erasing them is the kit's own `ForgetBookingsOf`, so a
+/// The bookings a person holds or held — found by their account. Erasing them is the kit's own `Booking.ForgetOf`, so a
 /// place they still hold is offered to the next person waiting, exactly as a cancellation would.
 public class ClassBookingsPersonalData : IPersonalDataHolder {
   public string Key() => "Osysharp.ClassBookings";
@@ -25,7 +25,7 @@ public class ClassBookingsPersonalData : IPersonalDataHolder {
     if (s.Account == null) { return; }
     var id = s.Account.Value;
     var one = Booking.FirstOrDefault(b => b.Person.Id == id);
-    if (one != null) { ForgetBookingsOf(one.Person); }
+    if (one != null) { Booking.ForgetOf(one.Person); }
   }
 
   public ExportSection Export(DataSubject s, DataCategory c) {
