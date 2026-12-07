@@ -151,6 +151,10 @@ public partial class ConversationsPersonalData {
   /// beside as a side conversation (and so on back): a message split out of a held conversation, and what the desk asked
   /// a supplier about it, are still evidence in that matter — neither is a way out of the hold.
   private static bool HeldAsACase(Conversation c) {
+    // SECURITY-INVARIANT(a-split-is-no-way-out-of-a-hold): the walk goes back through every conversation this one was
+    // split off or started beside, so a message split out of a held conversation is still kept by the hold — from the
+    // daily purge and from the customer's erasure alike. Guarded by tests/erasure.test.osy
+    // `a_message_split_off_a_held_conversation_is_still_kept_by_the_hold`.
     Conversation? at = c;
     while (at != null) {
       if (IsCaseHeld(at.Id)) { return true; }
