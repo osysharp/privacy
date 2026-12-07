@@ -56,7 +56,7 @@ public class NotificationsPersonalData : IPersonalDataHolder {
     if (s.Account != null) {
       var id = s.Account.Value;
       foreach (var n in Notification.Where(n => n.Recipient.Id == id).OrderBy(n => n.At).ToList()) {
-        var said = SaidOf(n);
+        var said = n.Sentence();
         rows.Add(new ToldRow { At = n.At, Kind = n.Kind, Said = said, ReadAt = n.ReadAt, MailedAt = n.MailedAt });
         items.Add(new ExportItem { At = n.At, Title = Translate("Something we told you"), Body = said });
       }

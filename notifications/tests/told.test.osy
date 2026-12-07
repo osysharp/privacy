@@ -42,10 +42,10 @@ const string LeosPhone = "https://fcm.googleapis.com/fcm/send/leo-phone-1";
 /// Mia allowed her phone and her laptop to notify her; Leo his phone.
 void AllowTheirBrowsers() {
   runas (Mia) {
-    SubscribeToPush(MiasPhone, "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", "tBHItJI5svbpez7KI4CCXg");
-    SubscribeToPush(MiasLaptop);
+    PushSubscription.Subscribe(MiasPhone, "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM", "tBHItJI5svbpez7KI4CCXg");
+    PushSubscription.Subscribe(MiasLaptop);
   }
-  runas (Leo) { SubscribeToPush(LeosPhone); }
+  runas (Leo) { PushSubscription.Subscribe(LeosPhone); }
 }
 
 Guid MiasAccount() {

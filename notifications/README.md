@@ -11,7 +11,7 @@ shown), so a customer's erasure needs nothing from here.
 
 ```osy
 use Osysharp.Privacy@0;
-use Osysharp.Notifications@1;
+use Osysharp.Notifications@2;
 // Osysharp.Privacy.Notifications is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 
 // The privacy desk reads them to answer a request:

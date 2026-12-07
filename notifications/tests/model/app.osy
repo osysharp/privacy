@@ -48,7 +48,7 @@ public sealed class TaskAssigned {
 
 /// Give `to` a task, and tell them.
 public void GiveTask(Task t, Person to) {
-  Notify(to, new TaskAssigned { Task = t }, by: Session.CurrentUser);
+  Notifier.Notify(to, new TaskAssigned { Task = t }, by: Session.CurrentUser);
   UnitOfWork.Commit();
 }
 
