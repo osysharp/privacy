@@ -34,7 +34,7 @@ public class IncidentReportsPersonalData : IPersonalDataHolder {
     if (s.Account == null) { return; }
     var id = s.Account.Value;
     var person = Principal.FirstOrDefault(p => p.Id == id);
-    if (person != null) { EraseIncidentDataOf(person!); }
+    if (person != null) { IncidentRecords.EraseOf(person!); }
   }
 
   public ExportSection Export(DataSubject s, DataCategory c) {

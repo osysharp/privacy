@@ -12,7 +12,7 @@ lock` includes it and says so); to keep it out, `without Osysharp.Privacy.Incide
 
 ```osy
 use Osysharp.Privacy@0;
-use Osysharp.IncidentReports@0;
+use Osysharp.IncidentReports@1;
 ```
 
 Its category is `incidents` — *Incidents you reported or were part of* — **health data** (special category), kept on a
