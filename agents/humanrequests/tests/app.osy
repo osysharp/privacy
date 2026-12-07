@@ -4,9 +4,9 @@
 app LostProperty {
   model "model/**/*.osy";
   tests "**/*.test.osy";
-  use Osysharp.Agents@3;
+  use Osysharp.Agents@4;
   use Osysharp.Agents.Testing@2;
-  use Osysharp.Agents.HumanRequests@2;
+  use Osysharp.Agents.HumanRequests@5;
   use Osysharp.Privacy.Agents.HumanRequests@3;
   use Osysharp.HumanRequests@1;
   use Osysharp.Privacy@0;
@@ -14,8 +14,8 @@ app LostProperty {
   use Osysharp.Llm@4;
   use Osysharp.Identity@0;
   use Osysharp.Organizations@0;
-  use Osysharp.Organizations.ServicePlans@0;
-  use Osysharp.Presence@0;
+  use Osysharp.Organizations.ServicePlans@1;
+  use Osysharp.Presence@1;
   use Osysharp.Mail@0;
   use Osysharp.Observability;
   use Osysharp.Workflow;

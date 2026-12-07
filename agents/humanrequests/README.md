@@ -4,7 +4,7 @@ Who handed an inbox item to an AI agent — under their privacy request.
 
 ```osy
 use Osysharp.Privacy@0;
-use Osysharp.Agents.HumanRequests@2;     // …and this bridge is there: nothing to wire.
+use Osysharp.Agents.HumanRequests@5;     // …and this bridge is there: nothing to wire.
 
 // A person hands an item of their inbox to an agent. The handover says who.
 await AgentDesk.Hand(claim, Agents.Of<Matcher>(), new MatchClaim(), claim.Described);
@@ -22,7 +22,7 @@ back. A clerk leaves and asks to be erased.
 - **An item an agent still holds waits for the erasure**: it comes back to whoever handed it over, so it is let come
   back, or taken back, first.
 - **Nobody takes a person off by hand** — only a privacy request's own run does (`ErasesAgentRecords`, nobody by
-  default), through `ForgetWhoHandedWorkToAgents` in `Osysharp.Agents.HumanRequests`.
+  default), through `AgentHandover.ForgetWhoHandedWorkToAgents` in `Osysharp.Agents.HumanRequests`.
 
 ## What it adds
 
@@ -34,7 +34,7 @@ Tests: `tests/handovers.test.osy`.
 
 ## Source and package
 
-- Package: `Osysharp.Privacy.Agents.HumanRequests` — `use Osysharp.Privacy.Agents.HumanRequests@2;` (an app that uses
+- Package: `Osysharp.Privacy.Agents.HumanRequests` — `use Osysharp.Privacy.Agents.HumanRequests@3;` (an app that uses
   both kits gets it without saying so)
 - Source: [`kits/privacy-agents-human-requests`](.) — `model/AgentHandoverPersonalData.osy`
 - Uses [`Osysharp.Privacy`](../privacy) and [`Osysharp.Agents.HumanRequests`](../agents-human-requests).

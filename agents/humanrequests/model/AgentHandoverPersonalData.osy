@@ -28,12 +28,12 @@ public class AgentHandoverPersonalData : IPersonalDataHolder {
 
   public int Count(DataSubject s, DataCategory c) {
     var person = HandedBy(s);
-    return person == null ? 0 : HandoversBy(person!).Count;
+    return person == null ? 0 : AgentHandover.Count(h => h.By == person);
   }
 
   public string BlockedBy(DataSubject s, DataCategory c) {
     var person = HandedBy(s);
-    if (person == null || HandoversWaitingOn(person!) == 0) { return ""; }
+    if (person == null || AgentHandover.WaitingOn(person!) == 0) { return ""; }
     return Translate("an AI agent still holds an item you handed over");
   }
 
@@ -42,7 +42,7 @@ public class AgentHandoverPersonalData : IPersonalDataHolder {
   // proved. Guarded by tests/handovers.test.osy `who_handed_an_item_to_an_agent_is_taken_off_it_and_nobody_else`.
   public void Erase(DataSubject s, DataCategory c) {
     var person = HandedBy(s);
-    if (person != null) { ForgetWhoHandedWorkToAgents(person!); }
+    if (person != null) { AgentHandover.ForgetWhoHandedWorkToAgents(person!); }
   }
 
   /// Not kept out of use: a handover is the inbox's record of where an item went. An erasure takes the person off it.
@@ -53,8 +53,8 @@ public class AgentHandoverPersonalData : IPersonalDataHolder {
     List<ExportItem> items = [];
     var person = HandedBy(s);
     if (person != null) {
-      foreach (var h in HandoversBy(person!)) {
-        var row = new HandoverRow { At = h.At, Agent = BareName(h.Agent), Item = h.Item.Title ?? "", CameBack = h.State.Label, Note = h.Note };
+      foreach (var h in AgentHandover.HandedBy(person!)) {
+        var row = new HandoverRow { At = h.At, Agent = AgentLoop.BareName(h.Agent), Item = h.Item.Title ?? "", CameBack = h.State.Label, Note = h.Note };
         rows.Add(row);
         items.Add(new ExportItem { At = h.At, Title = Translate("You handed an item to an AI agent"), Body = row.Item,
                                    Fields = [new ExportField { Name = Translate("Agent"), Value = row.Agent },
