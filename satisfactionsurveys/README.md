@@ -5,7 +5,7 @@ What a person answered when you asked how it went, in their privacy requests. Ad
 of use, or have erased. Nothing is wired: the holder is found by itself.
 
 ```osy
-use Osysharp.SatisfactionSurveys@0;
+use Osysharp.SatisfactionSurveys@1;
 use Osysharp.Privacy@0;
 // Osysharp.Privacy.SatisfactionSurveys is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 

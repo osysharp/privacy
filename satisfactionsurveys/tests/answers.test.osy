@@ -36,14 +36,14 @@ void AskedAndAnswered() {
   runas (Ola) {
     var morning = Crossing.Single(c => c.Route.StartsWith("Harbour"));
     var evening = Crossing.Single(c => c.Route.StartsWith("Island"));
-    AskForFeedback(morning, "Harbour to Island, 08:15", person: Person.Single(p => p.Email == "mia@sea.test"));
-    var leo = AskForFeedback(evening, "Island to Harbour, 17:40", address: "leo@sea.test");
+    FeedbackAsk.AskHowItWent(morning, "Harbour to Island, 08:15", person: Person.Single(p => p.Email == "mia@sea.test"));
+    var leo = FeedbackAsk.AskHowItWent(evening, "Island to Harbour, 17:40", address: "leo@sea.test");
     UnitOfWork.Commit();
     leos = FeedbackLink.For(leo!);
   }
   Background.Settle();
-  runas (Mia) { AnswerMyFeedback(MyFeedback(MorningId())!.Ask, FeedbackRating.Good, "Calm sea, kind crew."); }
-  AnswerFeedbackByLink(leos!, FeedbackRating.Bad, "The café was closed.");
+  runas (Mia) { FeedbackAsk.AnswerMine(FeedbackAsk.Mine(MorningId())!.Ask, FeedbackRating.Good, "Calm sea, kind crew."); }
+  FeedbackAsk.AnswerByLink(leos!, FeedbackRating.Bad, "The café was closed.");
   Background.Settle();
 }
 
@@ -97,7 +97,7 @@ void a_restriction_keeps_her_answers_out_of_the_results() {
     ApproveRequest(r);
   }
   runas (Ola) {
-    var s = SummariseFeedback();
+    var s = FeedbackSummary.LastWeeks();
     Assert.Equal(1, s.Answered);
     Assert.Equal(1, s.Bad);
   }
