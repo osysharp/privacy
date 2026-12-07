@@ -20,7 +20,7 @@ public class ReceivedMailPersonalData : IPersonalDataHolder {
   }
 
   public void Erase(DataSubject s, DataCategory c) {
-    foreach (var e in s.Emails) { EraseMailFrom(e); }
+    foreach (var e in s.Emails) { ReceivedMail.EraseFrom(e); }
   }
 
   public ExportSection Export(DataSubject s, DataCategory c) {

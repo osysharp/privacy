@@ -5,13 +5,13 @@ arrived (`ReceivedMail` and its original), in their copy of their data, and eras
 
 ```osy
 app Desk {
-  use Osysharp.Mail.Receiving@0;
+  use Osysharp.Mail.Receiving@1;
   use Osysharp.Privacy@0;
   // Osysharp.Privacy.MailReceiving is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 }
 ```
 
-- One category, `mail.received` (contract, portable), found by the exact sender address (`EraseMailFrom`).
+- One category, `mail.received` (contract, portable), found by the exact sender address (`ReceivedMail.EraseFrom`).
 - An adapter, so neither kit forces the other on an app.
 
 Its test app (`tests/app.osy`) and `tests/received.test.osy` show a request reaching received mail.
