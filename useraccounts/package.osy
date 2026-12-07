@@ -8,8 +8,8 @@
 //   `completes` below, and `osy lock` says so — the implementation is DISCOVERED, nothing is wired. Without it, the privacy page
 //   says a person cannot ask for themselves here yet, and how to ask.
 package Osysharp.Privacy.UserAccounts {
-  version     "1.1.0";
-  minPlatform "0.28.1";
+  version     "1.2.0";
+  minPlatform "0.28.0";
   summary     "Osysharp.Privacy's part for Osysharp.UserAccounts — the step-up for self-service requests (a code to the account's own address, typed back, spent once by the request's run), and accounts made for somebody who never signs in: in their guardian's copy of their data, and erased with the person they were made for.";
   completes   Osysharp.Privacy@0, Osysharp.UserAccounts@3;
   layout "Osysharp.Privacy.UserAccounts" members;
