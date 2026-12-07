@@ -16,21 +16,21 @@ public class SmsPersonalData : IPersonalDataHolder {
   public int Count(DataSubject s, DataCategory c) {
     var n = 0;
     foreach (var p in s.Phones) {
-      var number = NormalisedPhone(p);
+      var number = PhoneNumber.Normalised(p);
       if (number != "") { n = n + OutgoingSms.Count(m => m.To == number); }
     }
     return n;
   }
 
   public void Erase(DataSubject s, DataCategory c) {
-    foreach (var p in s.Phones) { EraseSmsTo(p); }
+    foreach (var p in s.Phones) { OutgoingSms.EraseTo(p); }
   }
 
   public ExportSection Export(DataSubject s, DataCategory c) {
     List<SentTextRow> rows = [];
     List<ExportItem> items = [];
     foreach (var p in s.Phones) {
-      var number = NormalisedPhone(p);
+      var number = PhoneNumber.Normalised(p);
       if (number == "") { continue; }
       foreach (var m in OutgoingSms.Where(m => m.To == number).OrderBy(m => m.CreatedAt).ToList()) {
         rows.Add(new SentTextRow { At = m.SentAt ?? m.CreatedAt, Text = m.Text });

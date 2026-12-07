@@ -5,7 +5,7 @@ ask.
 
 ```osy
 app Desk {
-  use Osysharp.Sms@0;
+  use Osysharp.Sms@1;
   use Osysharp.Privacy@0;
   // Osysharp.Privacy.Sms is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 }
