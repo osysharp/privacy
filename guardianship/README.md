@@ -5,7 +5,7 @@ erased when they ask.
 
 ```osy
 app School {
-  use Osysharp.Guardianship@0;
+  use Osysharp.Guardianship@1;
   use Osysharp.Privacy@0;
   // Osysharp.Privacy.Guardianship is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 }
