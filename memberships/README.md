@@ -11,11 +11,11 @@ includes it and says so); to keep it out, `without Osysharp.Privacy.Memberships;
 
 ```osy
 use Osysharp.Privacy@0;
-use Osysharp.Memberships@0;
+use Osysharp.Memberships@1;
 ```
 
 Its category is `memberships` — *Your memberships and your visits* — held under the contract, and portable. Erasing
-ends what the person holds (what was paid and not used — `UnusedValueOf` — is settled with them first); somebody else's
+ends what the person holds (what was paid and not used — `m.UnusedValue()` — is settled with them first); somebody else's
 membership they were on goes on without them. A card's visits are erased with Osysharp.Privacy.PrepaidCredits, which
 arrives beside it.
 
@@ -69,12 +69,12 @@ void an_erasure_takes_her_memberships_visits_and_credits_and_leaves_his() {
   Assert.Equal(3, PlanLine.Single(l => l.Request == r && l.Category == "memberships").Items);
   ApproveRequest(r);
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
-  Assert.Equal(0, MembershipsOf(Ann).Count);
-  Assert.Equal(0, AdmissionsOf(Ann).Count);
-  Assert.Equal(0, CreditPacksOf(Ann).Count);
-  Assert.Equal(1, MembershipsOf(Bo).Count);
-  Assert.Equal(0, MembersOf(MembershipsOf(Bo)[0]).Count);
-  Assert.Equal(1, AdmissionsOf(Bo).Count);
+  Assert.Equal(0, MembershipRecords.MembershipsOf(Ann).Count);
+  Assert.Equal(0, MembershipRecords.AdmissionsOf(Ann).Count);
+  Assert.Equal(0, CreditLedger.PacksOf(Ann).Count);
+  Assert.Equal(1, MembershipRecords.MembershipsOf(Bo).Count);
+  Assert.Equal(0, MembershipRecords.MembershipsOf(Bo)[0].People().Count);
+  Assert.Equal(1, MembershipRecords.AdmissionsOf(Bo).Count);
   Assert.NoTraceOf("Spa entrance");
 }
 ```

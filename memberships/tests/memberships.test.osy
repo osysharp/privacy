@@ -26,11 +26,11 @@ principal Ada => User.Single(u => u.Email == "ada@leisure.test");
 
 /// Ann holds a gym card she used once, and is on Bo's couple year; Bo came in once too.
 void Sold() {
-  SellMembership(Ann, MembershipPlan.Single(p => p.Name == "Gym card"));
-  var couple = SellMembership(Bo, MembershipPlan.Single(p => p.Name == "Couple year"));
-  AddToMembership(couple, Ann);
-  CheckIn(Ann, "Spa entrance");
-  CheckIn(Bo, "Pool");
+  Membership.Sell(Ann, MembershipPlan.Single(p => p.Name == "Gym card"));
+  var couple = Membership.Sell(Bo, MembershipPlan.Single(p => p.Name == "Couple year"));
+  MembershipMember.Enrol(couple, Ann);
+  Admission.CheckIn(Ann, "Spa entrance");
+  Admission.CheckIn(Bo, "Pool");
 }
 
 [Test(Centre)]
@@ -56,11 +56,11 @@ void an_erasure_takes_her_memberships_visits_and_credits_and_leaves_his() {
   Assert.Equal(3, PlanLine.Single(l => l.Request == r && l.Category == "memberships").Items);
   ApproveRequest(r);
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
-  Assert.Equal(0, MembershipsOf(Ann).Count);
-  Assert.Equal(0, AdmissionsOf(Ann).Count);
-  Assert.Equal(0, CreditPacksOf(Ann).Count);
-  Assert.Equal(1, MembershipsOf(Bo).Count);
-  Assert.Equal(0, MembersOf(MembershipsOf(Bo)[0]).Count);
-  Assert.Equal(1, AdmissionsOf(Bo).Count);
+  Assert.Equal(0, MembershipRecords.MembershipsOf(Ann).Count);
+  Assert.Equal(0, MembershipRecords.AdmissionsOf(Ann).Count);
+  Assert.Equal(0, CreditLedger.PacksOf(Ann).Count);
+  Assert.Equal(1, MembershipRecords.MembershipsOf(Bo).Count);
+  Assert.Equal(0, MembershipRecords.MembershipsOf(Bo)[0].People().Count);
+  Assert.Equal(1, MembershipRecords.AdmissionsOf(Bo).Count);
   Assert.NoTraceOf("Spa entrance");
 }

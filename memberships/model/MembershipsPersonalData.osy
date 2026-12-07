@@ -9,7 +9,7 @@ using Osysharp.Privacy;
 /// out and erases it.
 ///
 /// ⚑ ERASING ENDS WHAT THEY HOLD. A person who asks to be erased has no membership here afterwards; what was paid and not
-///   used is the business's to settle with them in money first (`UnusedValueOf` says how much). Somebody else's
+///   used is the business's to settle with them in money first (`m.UnusedValue()` says how much). Somebody else's
 ///   membership they were on goes on without them.
 public class MembershipsPersonalData : IPersonalDataHolder {
   public string Key() => "Osysharp.Memberships";
@@ -31,7 +31,7 @@ public class MembershipsPersonalData : IPersonalDataHolder {
     if (s.Account == null) { return; }
     var id = s.Account.Value;
     var person = Principal.FirstOrDefault(p => p.Id == id);
-    if (person != null) { EraseMembershipsOf(person!); }
+    if (person != null) { MembershipRecords.EraseOf(person!); }
   }
 
   public ExportSection Export(DataSubject s, DataCategory c) {
@@ -40,8 +40,8 @@ public class MembershipsPersonalData : IPersonalDataHolder {
     if (s.Account != null) {
       var id = s.Account.Value;
       foreach (var m in Membership.Include(m => m.Plan).Where(m => m.Holder.Id == id).OrderBy(m => m.SoldAt).Take(500).ToList()) {
-        rows.Add(new MembershipRow { At = m.SoldAt, What = "Membership", Detail = m.Plan.Name + " — " + MembershipStanding(m) });
-        items.Add(new ExportItem { At = m.SoldAt, Title = "Your membership: " + m.Plan.Name, Body = MembershipStanding(m) });
+        rows.Add(new MembershipRow { At = m.SoldAt, What = "Membership", Detail = m.Plan.Name + " — " + m.Standing() });
+        items.Add(new ExportItem { At = m.SoldAt, Title = "Your membership: " + m.Plan.Name, Body = m.Standing() });
       }
       foreach (var x in MembershipMember.Include(x => x.Membership.Plan).Where(x => x.Member.Id == id).Take(100).ToList()) {
         rows.Add(new MembershipRow { At = x.AddedAt, What = "On a membership", Detail = x.Membership.Plan.Name });
