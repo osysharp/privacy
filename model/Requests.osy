@@ -229,7 +229,7 @@ internal void ExtendDeadline(PrivacyRequest r, int months, string reason) {
   if (r.DeliverTo != "") {
     var mail = App.Setting<PrivacySetup>().Mails.Extended(r, due, reason.Trim());
     mail.To = [r.DeliverTo];
-    SendMail(mail, "privacy-extended-" + r.Id.ToString());
+    OutgoingMail.Send(mail, "privacy-extended-" + r.Id.ToString());
   }
 }
 

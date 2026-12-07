@@ -7,7 +7,7 @@ using Osysharp.Mail;
 // Every app that answers privacy requests sends mail (Privacy uses Osysharp.Mail for its answers), so the outbox's
 // holder lives here rather than in the Mail kit — which must not depend on Privacy, Privacy being one of its senders.
 // The outbox keeps who a message went to and what it said; a person's erasure reaches it by exact address
-// (`EraseMailTo`: `ann@x.com` never reaches mail to `joann@x.com`). A conversation's mail is ALSO reached by the
+// (`OutgoingMail.EraseTo`: `ann@x.com` never reaches mail to `joann@x.com`). A conversation's mail is ALSO reached by the
 // Conversations holder through its channel; both are the same erasure, and either finding nothing is fine.
 
 public class MailPersonalData : IPersonalDataHolder {
@@ -26,7 +26,7 @@ public class MailPersonalData : IPersonalDataHolder {
   }
 
   public void Erase(DataSubject s, DataCategory c) {
-    foreach (var e in s.Emails) { EraseMailTo(e); }
+    foreach (var e in s.Emails) { OutgoingMail.EraseTo(e); }
   }
 
   public ExportSection Export(DataSubject s, DataCategory c) {
@@ -34,7 +34,7 @@ public class MailPersonalData : IPersonalDataHolder {
     List<ExportItem> items = [];
     foreach (var e in s.Emails) {
       foreach (var m in OutgoingMail.Where(m => m.To.ToLower().Contains(e)).ToList()) {
-        if (!Addresses(m.To).Any(t => t.Trim().ToLower() == e)) { continue; }
+        if (!Mailboxes.AddressesIn(m.To).Any(t => t.Trim().ToLower() == e)) { continue; }
         rows.Add(new SentMailRow { At = m.SentAt ?? m.CreatedAt, Subject = m.Subject });
         items.Add(new ExportItem { At = m.SentAt ?? m.CreatedAt, Title = Translate("Mail we sent you"),
                                    Fields = [new ExportField { Name = Translate("Subject"), Value = m.Subject }] });
@@ -55,5 +55,5 @@ public class SentMailRow {
 int MailToCount(string address) {
   var a = address.Trim().ToLower();
   if (a == "") { return 0; }
-  return OutgoingMail.Where(m => m.To.ToLower().Contains(a)).ToList().Count(m => Addresses(m.To).Any(t => t.Trim().ToLower() == a));
+  return OutgoingMail.Where(m => m.To.ToLower().Contains(a)).ToList().Count(m => Mailboxes.AddressesIn(m.To).Any(t => t.Trim().ToLower() == a));
 }

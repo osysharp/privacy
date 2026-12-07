@@ -387,7 +387,7 @@ internal void Deliver(PrivacyRequest r) {
   var mail = App.Setting<PrivacySetup>().Mails.Answer(r, text);
   mail.To = [r.DeliverTo];
   mail.ForgetOnceSent = r.Right == RequestKind.Erasure && !IsWaiting(r);
-  SendMail(mail, "privacy-answer-" + r.Id.ToString());
+  OutgoingMail.Send(mail, "privacy-answer-" + r.Id.ToString());
   r.DeliveredAt = now;
   if (r.Right == RequestKind.Erasure && !IsWaiting(r)) { r.DeliverTo = ""; }
 }
