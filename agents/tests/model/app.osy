@@ -171,7 +171,7 @@ public List<string> AskAndWatchWhatWaits(string question) {
 /// case — with the desk on it, drafting the reminder as work attached to the case. What the desk hands back is kept
 /// in the case's repository. Answers the case's id.
 public Guid ChaseLateLoan(Loan loan) {
-  var chase = OpenAssignment(new NewAssignment {
+  var chase = Assignment.Open(new NewAssignment {
     Title = "Chase " + loan.BorrowerName + " for “" + loan.Title + "”",
     Goal = loan.BorrowerName + " has brought the book back.",
     Criteria = ["A reminder has gone out"], Assignees = [Agents.Of<DeskAgent>().Actor],

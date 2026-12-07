@@ -260,8 +260,8 @@ public class AgentsPersonalData : IPersonalDataHolder {
       foreach (var line in TraceEvent.Where(e => e.Root == root).OrderBy(e => e.Seq).ToList()) {
         var content = line.Payload ?? "";
         if (content == "" && line.ErasedAt != null) { continue; }
-        var agent = BareName(line.Task.Agent);
-        var skill = BareName(line.Task.Skill);
+        var agent = AgentLoop.BareName(line.Task.Agent);
+        var skill = AgentLoop.BareName(line.Task.Skill);
         List<ContextRow> given = [];
         if (line.Kind == TraceKind.ModelCall) {
           foreach (var part in AgentContextPart.Where(p => p.Root == root && p.Line == line.Seq).OrderBy(p => p.Order).ToList()) {
@@ -280,8 +280,8 @@ public class AgentsPersonalData : IPersonalDataHolder {
         // What the work fixed for its tools (`Skill.Pinned`) is what it was given: it goes in her copy with the rest.
         var pinned = piece.Pinned ?? "";
         if (pinned != "") {
-          var by = BareName(piece.Agent);
-          rows.Add(new StepRow { At = piece.StartedAt, Agent = by, Skill = BareName(piece.Skill), Step = "Fixed",
+          var by = AgentLoop.BareName(piece.Agent);
+          rows.Add(new StepRow { At = piece.StartedAt, Agent = by, Skill = AgentLoop.BareName(piece.Skill), Step = "Fixed",
                                       Said = Translate("What the work fixed for its tools"), Content = pinned });
           items.Add(new ExportItem { At = piece.StartedAt, Title = Translate("What the work fixed for its tools"), Body = pinned,
                                      Fields = [new ExportField { Name = Translate("Agent"), Value = by }] });
@@ -300,7 +300,7 @@ public class AgentsPersonalData : IPersonalDataHolder {
   }
 
   private static StepRow HelpRow(AgentHelp help) {
-    return new StepRow { At = help.At, Agent = BareName(help.Agent), Step = "AskedForHelp", Said = help.Question,
+    return new StepRow { At = help.At, Agent = AgentLoop.BareName(help.Agent), Step = "AskedForHelp", Said = help.Question,
                               Content = help.Context == "" ? help.Answer : help.Context + "\n\n" + help.Answer };
   }
 
@@ -322,7 +322,7 @@ public class AgentsPersonalData : IPersonalDataHolder {
       foreach (var piece in AgentTask.Where(t => t.Id == root.Id || t.Root == root).OrderBy(t => t.StartedAt).ThenBy(t => t.Depth).ThenBy(t => t.Sequence).ToList()) {
         if (piece.AnonymisedAt != null) { continue; }
         var row = new WorkRow {
-          StartedAt = piece.StartedAt, EndedAt = piece.EndedAt, Agent = BareName(piece.Agent), Skill = BareName(piece.Skill),
+          StartedAt = piece.StartedAt, EndedAt = piece.EndedAt, Agent = AgentLoop.BareName(piece.Agent), Skill = AgentLoop.BareName(piece.Skill),
           About = piece.About, Status = piece.Status.Name, Outcome = piece.Outcome, Cost = piece.SpentMicros / 1000000m,
           Steps = TraceEvent.Count(e => e.Task == piece),
           ForYou = s.Account != null && piece.Requester != null && piece.Requester!.Id == s.Account,

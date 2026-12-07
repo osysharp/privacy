@@ -185,18 +185,18 @@ public class AgentTeachingPersonalData : IPersonalDataHolder {
     if (s.Account == null) { return rows; }
     var id = s.Account.Value;
     foreach (var c in AgentCorrection.Where(x => x.By != null && x.By.Id == id).ToList()) {
-      rows.Add(new TaughtRow { At = c.At, Agent = BareName(c.Agent), Did = "Corrected its work", About = c.Right });
+      rows.Add(new TaughtRow { At = c.At, Agent = AgentLoop.BareName(c.Agent), Did = "Corrected its work", About = c.Right });
     }
     foreach (var i in AgentInstruction.Where(x => x.ProposedBy != null && x.ProposedBy.Id == id).ToList()) {
-      rows.Add(new TaughtRow { At = i.ProposedAt, Agent = BareName(i.Agent), Did = "Proposed an instruction", About = i.Guidance });
+      rows.Add(new TaughtRow { At = i.ProposedAt, Agent = AgentLoop.BareName(i.Agent), Did = "Proposed an instruction", About = i.Guidance });
     }
     foreach (var i in AgentInstruction.Where(x => x.ReviewedBy != null && x.ReviewedBy.Id == id).ToList()) {
-      rows.Add(new TaughtRow { At = i.ReviewedAt ?? i.ProposedAt, Agent = BareName(i.Agent),
+      rows.Add(new TaughtRow { At = i.ReviewedAt ?? i.ProposedAt, Agent = AgentLoop.BareName(i.Agent),
                                Did = i.State == InstructionState.Rejected ? "Rejected an instruction" : "Made an instruction active", About = i.Guidance });
     }
     foreach (var set in AgentInstructionSet.Where(x => x.By != null && x.By.Id == id).ToList()) {
       if (set.Change == InstructionChange.Activated) { continue; }      // said above, by the instruction itself
-      rows.Add(new TaughtRow { At = set.At, Agent = BareName(set.Agent),
+      rows.Add(new TaughtRow { At = set.At, Agent = AgentLoop.BareName(set.Agent),
                                Did = set.Change == InstructionChange.RolledBack ? "Put it back to an earlier instruction set" : "Retired an instruction",
                                About = set.Why });
     }
@@ -223,24 +223,24 @@ public class AgentTeachingPersonalData : IPersonalDataHolder {
     List<TeachingRow> rows = [];
     List<ExportItem> items = [];
     foreach (var c in CorrectionsAbout(s)) {
-      rows.Add(new TeachingRow { At = c.At, Agent = BareName(c.Agent), Kind = "Correction", Wrong = c.Wrong, Right = c.Right, Why = c.Because });
+      rows.Add(new TeachingRow { At = c.At, Agent = AgentLoop.BareName(c.Agent), Kind = "Correction", Wrong = c.Wrong, Right = c.Right, Why = c.Because });
       items.Add(new ExportItem { At = c.At, Title = Translate("A correction of what an agent did"), Body = c.Wrong,
                                  Fields = [new ExportField { Name = Translate("What it should have been"), Value = c.Right },
                                            new ExportField { Name = Translate("Why"), Value = c.Because },
-                                           new ExportField { Name = Translate("Agent"), Value = BareName(c.Agent) }] });
+                                           new ExportField { Name = Translate("Agent"), Value = AgentLoop.BareName(c.Agent) }] });
     }
     foreach (var i in InstructionsAbout(s)) {
-      rows.Add(new TeachingRow { At = i.ProposedAt, Agent = BareName(i.Agent), Kind = "Instruction", Right = i.Guidance, Why = i.Why, State = i.State.Label });
+      rows.Add(new TeachingRow { At = i.ProposedAt, Agent = AgentLoop.BareName(i.Agent), Kind = "Instruction", Right = i.Guidance, Why = i.Why, State = i.State.Label });
       items.Add(new ExportItem { At = i.ProposedAt, Title = Translate("What an agent is told for your work"), Body = i.Guidance,
                                  Fields = [new ExportField { Name = Translate("Why"), Value = i.Why },
-                                           new ExportField { Name = Translate("Agent"), Value = BareName(i.Agent) },
+                                           new ExportField { Name = Translate("Agent"), Value = AgentLoop.BareName(i.Agent) },
                                            new ExportField { Name = Translate("Now"), Value = i.State.Label }] });
     }
     foreach (var r in StandingRulesFor(s)) {
       var state = r.RevokedAt == null ? "Stands" : "Taken back";
-      rows.Add(new TeachingRow { At = r.At, Agent = BareName(r.Agent), Kind = "Standing rule", Right = $"It may {BareName(r.Action)} without asking first, in work for you.", State = state });
-      items.Add(new ExportItem { At = r.At, Title = Translate("What an agent may do alone in your work"), Body = BareName(r.Action),
-                                 Fields = [new ExportField { Name = Translate("Agent"), Value = BareName(r.Agent) },
+      rows.Add(new TeachingRow { At = r.At, Agent = AgentLoop.BareName(r.Agent), Kind = "Standing rule", Right = $"It may {AgentLoop.BareName(r.Action)} without asking first, in work for you.", State = state });
+      items.Add(new ExportItem { At = r.At, Title = Translate("What an agent may do alone in your work"), Body = AgentLoop.BareName(r.Action),
+                                 Fields = [new ExportField { Name = Translate("Agent"), Value = AgentLoop.BareName(r.Agent) },
                                            new ExportField { Name = Translate("Now"), Value = state }] });
     }
     return new ExportSection { Category = CorrectionsCategory(), Json = JsonSerializer.Serialize(rows), Items = items };

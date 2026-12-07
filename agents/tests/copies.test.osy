@@ -113,7 +113,7 @@ void erasing_the_borrower_takes_the_reminder_about_him_and_leaves_the_others() {
   runas (Ada) {
     Assert.Equal(9, LinesWithContent(mias));
     // The reminder's record still checks, with its six lines erased; and the note of whose it was went last.
-    var check = VerifyTrace(AgentTask.Single(t => t.Id == reminder));
+    var check = AgentTask.Single(t => t.Id == reminder).VerifyTrace();
     Assert.True(check.Intact);
     Assert.Equal(6, check.Erased);
     Assert.Equal(0, SubjectMark.Count());
@@ -155,7 +155,7 @@ void after_an_erasure_nothing_of_hers_is_left_in_anything_the_desk_recorded() {
     Assert.Equal(0, ModelCall.Count(m => m.Requester == mia));
     Assert.Equal(0, ModelCall.Count(m => m.Scopes.Contains(mia.ToString())));
     // What a record handed out as values says nothing either.
-    foreach (var line in TraceOf(AgentTask.Single(t => t.Id == mias))) {
+    foreach (var line in TraceEvent.ChainOf(AgentTask.Single(t => t.Id == mias))) {
       Assert.Equal("Erased.", line.Summary);
       Assert.True(line.Payload == null || line.Payload == "");
     }

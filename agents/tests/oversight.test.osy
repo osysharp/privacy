@@ -27,10 +27,10 @@ principal Ivo => Person.Single(p => p.Email == "ivo@library.example");
 /// yes to the renewal it proposes. Mia says "from now on, alone" for her own renewals.
 void SolRunsTheAgents() {
   runas (Sol) {
-    PauseAgent("Library.DeskAgent", "The catalogue is being moved.");
-    ResumeAgent("Library.DeskAgent", "The catalogue is back.");
-    var everybody = AllowAlone(Clerk, Actions.Of(RenewLoan), forEverybody: true);
-    RevokeStandingRule(everybody, "Renewals are checked again for now.");
+    AgentSeat.Pause("Library.DeskAgent", "The catalogue is being moved.");
+    AgentSeat.Resume("Library.DeskAgent", "The catalogue is back.");
+    var everybody = AgentStandingRule.AllowAlone(Clerk, Actions.Of(RenewLoan), forEverybody: true);
+    everybody.Revoke("Renewals are checked again for now.");
     UnitOfWork.Commit();
   }
   // The clerk, renewing Sol's own loan for the display, asks him a question, then proposes the renewal.
@@ -53,7 +53,7 @@ void SolRunsTheAgents() {
   }
   LetItGoOnHere();
   runas (Mia) {
-    AllowAlone(Clerk, Actions.Of(RenewLoan));
+    AgentStandingRule.AllowAlone(Clerk, Actions.Of(RenewLoan));
     UnitOfWork.Commit();
   }
 }
@@ -86,8 +86,8 @@ void erasing_a_lead_takes_her_off_how_she_ran_the_agents_and_nobody_else() {
     Assert.Contains("they sponsor", holder.BlockedBy(sol, CategoryOf("agents.oversight")));
   }
   runas (Sol) {
-    SponsorAgent("Library.DeskAgent", Ivo);
-    SponsorAgent(Clerk, Ivo);
+    AgentSeat.NameSponsor("Library.DeskAgent", Ivo);
+    AgentSeat.NameSponsor(Clerk, Ivo);
     UnitOfWork.Commit();
   }
   runas (Ada) {
@@ -128,7 +128,7 @@ void erasing_a_lead_takes_her_off_how_she_ran_the_agents_and_nobody_else() {
 void erasing_a_member_takes_back_what_an_agent_may_do_alone_in_her_work() {
   SolRunsTheAgents();
   runas (Noor) {
-    AllowAlone(Clerk, Actions.Of(RenewLoan));
+    AgentStandingRule.AllowAlone(Clerk, Actions.Of(RenewLoan));
     UnitOfWork.Commit();
   }
   var mia = new DataSubject { Account = AccountOf("mia@reader.example") };

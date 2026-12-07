@@ -242,7 +242,7 @@ void a_legal_hold_keeps_a_persons_agent_work_through_the_purge() {
     Assert.Equal(9, LinesWithContent(mias));
     Assert.Equal(6, LinesWithContent(reminder));
     Assert.Equal("Renewals for Mia Berg", AgentTask.Single(t => t.Id == mias).About);
-    Assert.True(VerifyTrace(AgentTask.Single(t => t.Id == reminder)).Intact);
+    Assert.True(AgentTask.Single(t => t.Id == reminder).VerifyTrace().Intact);
     Assert.False(PurgeRecord.Any(p => p.Failed || p.Deferred));
   }
 }

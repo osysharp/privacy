@@ -124,7 +124,7 @@ void erasing_her_takes_what_her_corrections_said_and_the_instruction_for_her_and
     Assert.Equal("Say the date.", AgentCorrection.Single(c => c.ErasedAt == null).Right);
 
     // ⭐ The record of the corrected work still verifies, every line of it erased.
-    var check = VerifyTrace(AgentTask.Single(t => t.Id == mias));
+    var check = AgentTask.Single(t => t.Id == mias).VerifyTrace();
     Assert.True(check.Intact);
     Assert.Equal(9, check.Erased);
     // Not a word about her is left in anything the agents kit holds.

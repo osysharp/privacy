@@ -34,7 +34,7 @@ void what_the_work_said_goes_after_a_month_and_the_record_after_seven() {
     Assert.Equal(AccountOf("mia@reader.example"), receipt.Requester!.Id);
     Assert.Equal("Renewals for Mia Berg", receipt.About);
     Assert.Equal("DeskAgent was given renew loans: Renewals for Mia Berg.", TraceEvent.Single(e => e.Task.Id == mias && e.Seq == 1).Summary);
-    var check = VerifyTrace(receipt);
+    var check = receipt.VerifyTrace();
     Assert.True(check.Intact);
     Assert.Equal(0, check.Erased);
     var content = PurgeRecord.Where(p => p.Category == "agents.trace").OrderByDescending(p => p.At).First();
@@ -80,7 +80,7 @@ void a_legal_hold_keeps_a_persons_agent_work_through_the_purge() {
     Assert.Equal(9, LinesWithContent(mias));
     Assert.Equal(6, LinesWithContent(reminder));
     Assert.Equal("Renewals for Mia Berg", AgentTask.Single(t => t.Id == mias).About);
-    Assert.True(VerifyTrace(AgentTask.Single(t => t.Id == reminder)).Intact);
+    Assert.True(AgentTask.Single(t => t.Id == reminder).VerifyTrace().Intact);
     Assert.False(PurgeRecord.Any(p => p.Failed || p.Deferred));
   }
 }

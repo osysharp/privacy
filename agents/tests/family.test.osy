@@ -31,8 +31,8 @@ void one_erasure_reaches_the_case_the_agents_record_and_what_it_found() {
     task = a.Work.Single().Subject!.Value;
     Assert.Equal(1, RepositoryItem.Count(i => i.Assignment.Id == chase));
     Assert.Contains("Dear Leo Lind", CurrentOf(RepositoryItem.Single(i => i.Assignment.Id == chase)).Content);
-    MeetCriterion(a.Criteria.Single(), "Sent to Leo on Monday.");
-    CompleteAssignment(a, "Leo Lind brought Roadside Picnic back.");
+    a.Criteria.Single().Meet("Sent to Leo on Monday.");
+    a.Complete("Leo Lind brought Roadside Picnic back.");
   }
   // Nobody marked the agent's work or the item: only the case.
   runas (Ada) { Assert.Equal(1, SubjectMark.Count()); Assert.Equal("Assignment", SubjectMark.Single().Kind); }
@@ -57,7 +57,7 @@ void one_erasure_reaches_the_case_the_agents_record_and_what_it_found() {
   runas (Ada) {
     var receipt = AgentTask.Single(t => t.Id == task);
     Assert.NotNull(receipt.AnonymisedAt);
-    var check = VerifyTrace(receipt);
+    var check = receipt.VerifyTrace();
     Assert.True(check.Intact);
     Assert.Equal(check.Lines, check.Erased);
     Assert.True(check.Lines >= 6);

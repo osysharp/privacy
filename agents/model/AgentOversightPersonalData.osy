@@ -89,29 +89,29 @@ public class AgentOversightPersonalData : IPersonalDataHolder {
     if (person == null) { return rows; }
     var p = person!;
     foreach (var r in AgentStandingRule.Where(x => x.GrantedBy == p).ToList()) {
-      rows.Add(new OversawRow { At = r.At, Agent = BareName(r.Agent), Did = "Let it act alone", About = BareName(r.Action) });
+      rows.Add(new OversawRow { At = r.At, Agent = AgentLoop.BareName(r.Agent), Did = "Let it act alone", About = AgentLoop.BareName(r.Action) });
     }
     foreach (var r in AgentStandingRule.Where(x => x.RevokedBy == p).ToList()) {
-      rows.Add(new OversawRow { At = r.RevokedAt ?? r.At, Agent = BareName(r.Agent), Did = "Took back letting it act alone", About = r.RevokedWhy });
+      rows.Add(new OversawRow { At = r.RevokedAt ?? r.At, Agent = AgentLoop.BareName(r.Agent), Did = "Took back letting it act alone", About = r.RevokedWhy });
     }
     foreach (var ch in AgentSeatChange.Where(x => x.By == p).ToList()) {
       var did = ch.What == AgentSeatChangeKind.Paused ? "Paused it" : (ch.What == AgentSeatChangeKind.Resumed ? "Resumed it" : "Named its sponsor");
-      rows.Add(new OversawRow { At = ch.At, Agent = BareName(ch.Agent), Did = did, About = ch.Why });
+      rows.Add(new OversawRow { At = ch.At, Agent = AgentLoop.BareName(ch.Agent), Did = did, About = ch.Why });
     }
     foreach (var ch in AgentSeatChange.Where(x => x.Sponsor == p).ToList()) {
-      rows.Add(new OversawRow { At = ch.At, Agent = BareName(ch.Agent), Did = "Was named its sponsor", About = ch.Why });
+      rows.Add(new OversawRow { At = ch.At, Agent = AgentLoop.BareName(ch.Agent), Did = "Was named its sponsor", About = ch.Why });
     }
     foreach (var h in AgentHelp.Where(x => x.AskedPerson == p).ToList()) {
-      rows.Add(new OversawRow { At = h.At, Agent = BareName(h.Agent), Did = "Was asked by it", About = h.Question });
+      rows.Add(new OversawRow { At = h.At, Agent = AgentLoop.BareName(h.Agent), Did = "Was asked by it", About = h.Question });
     }
     foreach (var h in AgentHelp.Where(x => x.AnsweredBy == p).ToList()) {
-      rows.Add(new OversawRow { At = h.AnsweredAt ?? h.At, Agent = BareName(h.Agent), Did = "Answered it", About = h.Answer });
+      rows.Add(new OversawRow { At = h.AnsweredAt ?? h.At, Agent = AgentLoop.BareName(h.Agent), Did = "Answered it", About = h.Answer });
     }
     foreach (var proposal in AgentProposal.Where(x => x.DecideBy == p).ToList()) {
-      rows.Add(new OversawRow { At = proposal.At, Agent = BareName(proposal.Agent), Did = "Was sent its proposal", About = proposal.Label });
+      rows.Add(new OversawRow { At = proposal.At, Agent = AgentLoop.BareName(proposal.Agent), Did = "Was sent its proposal", About = proposal.Label });
     }
     foreach (var proposal in AgentProposal.Where(x => x.DecidedBy == p).ToList()) {
-      rows.Add(new OversawRow { At = proposal.DecidedAt ?? proposal.At, Agent = BareName(proposal.Agent), Did = "Decided its proposal", About = proposal.Label });
+      rows.Add(new OversawRow { At = proposal.DecidedAt ?? proposal.At, Agent = AgentLoop.BareName(proposal.Agent), Did = "Decided its proposal", About = proposal.Label });
     }
     return rows.OrderBy(r => r.At).ToList();
   }
