@@ -95,19 +95,19 @@ void work_opened_under_a_repair_about_her_is_about_her_too() {
   runas (Lena) {
     var repair = OpenRepair(Fault.Single(f => f.Flat == "12"), Omar);
     ines = repair.Id;
-    part = OpenAssignment(new NewAssignment {
+    part = Assignment.Open(new NewAssignment {
       Title = "Order a cartridge for Ines Falk's tap", Goal = "The cartridge for Ines's tap is in the store.",
       Criteria = ["It has arrived"], Parent = repair }).Id;
   }
   runas (Lena) {
-    MeetCriterion(Repair(part).Criteria.Single(), "Delivered Thursday.");
-    CompleteAssignment(Repair(part), "In the store, labelled Ines Falk.");
+    Repair(part).Criteria.Single().Meet("Delivered Thursday.");
+    Repair(part).Complete("In the store, labelled Ines Falk.");
   }
   runas (Omar) {
     var a = Repair(ines);
-    MeetCriterion(a.Criteria.Single(c => c.Position == 1), "A new cartridge.");
-    MeetCriterion(a.Criteria.Single(c => c.Position == 2), "Told Ines by mail.");
-    CompleteAssignment(a, "A new cartridge; Ines Falk confirmed.");
+    a.Criteria.Single(c => c.Position == 1).Meet("A new cartridge.");
+    a.Criteria.Single(c => c.Position == 2).Meet("Told Ines by mail.");
+    a.Complete("A new cartridge; Ines Falk confirmed.");
   }
 
   var request = Ask(RequestKind.Erasure, null, "ines@tenant.example", "She wrote from the address on her lease and gave the flat.");
@@ -134,9 +134,9 @@ void with_nothing_to_say_who_they_were_every_sentence_goes_and_what_happened_sta
   runas (Lena) { job = OpenOddJob("Cy Rask wants the bike shed lock changed", "Cy has a key that fits.", "cy@tenant.example", Omar).Id; }
   runas (Omar) {
     var a = Repair(job);
-    NoteActivity(a, ActivityKind.Note, "Cy was in; new cylinder fitted.");
-    MeetCriterion(a.Criteria.Single(), "Cy tried the key.");
-    CompleteAssignment(a, "Done for Cy Rask.");
+    a.NoteActivity(ActivityKind.Note, "Cy was in; new cylinder fitted.");
+    a.Criteria.Single().Meet("Cy tried the key.");
+    a.Complete("Done for Cy Rask.");
   }
   var lines = 0;
   runas (Lena) { lines = Repair(job).Activity.Count(); }
@@ -231,9 +231,9 @@ void a_caretaker_who_leaves_is_taken_off_the_repairs_he_did_and_they_read_as_don
     Assert.Equal(lines, a.Activity.Count());
     Assert.Equal("A new washer; Ines saw it run dry.", a.Criteria.Single(c => c.Position == 1).MetBy);
     // A page says who did it as somebody no longer here — not as the app, and not as nobody.
-    var sheet = SheetOf(a.Id);
+    var sheet = AssignmentSheet.Load(a.Id);
     Assert.StartsWith("Somebody no longer here, ", sheet.Criteria.First().Settled);
-    Assert.True(ActivityOf(a).Any(l => l.By == "Somebody no longer here"));
+    Assert.True(a.RecentActivity().Any(l => l.By == "Somebody no longer here"));
     Assert.Equal("Lena Wik", sheet.Requester);
   }
   // He reads none of it any more.

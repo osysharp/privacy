@@ -69,13 +69,13 @@ void nobody_erases_an_assignment_by_hand_and_a_privacy_request_does() {
   var ines = InesRepairDone();
   // The co-operative named nobody to erase assignments. Lena asked for the repair and oversees every one: she may not…
   runas (Lena) {
-    Assert.Denied(() => AnonymiseAssignment(Repair(ines), new AssignmentScrub { Blank = true, Why = "Tidying up." }));
-    Assert.Denied(() => TakePersonOffAssignment(Repair(ines), Omar, "somebody", "Tidying up."));
+    Assert.Denied(() => Repair(ines).Anonymise(new AssignmentScrub { Blank = true, Why = "Tidying up." }));
+    Assert.Denied(() => Repair(ines).TakePersonOff(Omar, "somebody", "Tidying up."));
     Assert.Denied(() => { RewriteActivity(Repair(ines).Activity.OrderBy(l => l.Seq).First()); UnitOfWork.Commit(); });
     UnitOfWork.Discard();
   }
   // …nor may Omar, who owns it.
-  runas (Omar) { Assert.Denied(() => AnonymiseAssignment(Repair(ines), new AssignmentScrub { Blank = true, Why = "Tidying up." })); }
+  runas (Omar) { Assert.Denied(() => Repair(ines).Anonymise(new AssignmentScrub { Blank = true, Why = "Tidying up." })); }
   Assert.Contains("Ines Falk", Says(ines));
 
   // Positive control: her request, approved, erases it.
@@ -109,7 +109,7 @@ void what_others_read_is_the_same_before_and_after_somebody_is_erased() {
   runas (Ada)  { Assert.Equal(0, Assignment.Count()); Assert.Equal(0, AssignmentActivity.Count()); }
   // And Omar can still work on the repair he owns: it was scrubbed, not locked.
   runas (Omar) {
-    ReopenAssignment(Repair(ines), "It drips again.");
+    Repair(ines).Reopen("It drips again.");
     Assert.Equal(AssignmentState.Open, Repair(ines).State);
   }
 }

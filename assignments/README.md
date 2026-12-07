@@ -6,7 +6,7 @@
 person was, never a hole: the work your organisation did stays on its books.
 
 ```osy
-use Osysharp.Assignments@2;
+use Osysharp.Assignments@3;
 use Osysharp.Privacy@0;
 // Osysharp.Privacy.Assignments is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 ```
@@ -42,7 +42,7 @@ and not by nobody. The repair is still about Ines: she did not ask.
 
 ```osy
 public Assignment OpenRepair(Fault fault, Person caretaker) {
-  var repair = OpenAssignment(new NewAssignment { Title = fault.TenantName + "'s " + fault.What, … });
+  var repair = Assignment.Open(new NewAssignment { Title = fault.TenantName + "'s " + fault.What, … });
   AssignmentsPersonalData.MarkAssignmentAbout(repair, new DataSubject { Emails = [fault.TenantEmail] });   // once, where it is opened
   return repair;
 }
@@ -128,8 +128,8 @@ osy test kits/privacy-assignments/tests
 - Package: `Osysharp.Privacy.Assignments` — it completes `Osysharp.Privacy` and `Osysharp.Assignments`, and arrives by itself.
 - Source: [`kits/privacy-assignments`](.) — `model/AssignmentPrivacyRules.osy`, `model/AssignmentsPrivacySetup.osy`, `model/UnderAnAssignment.osy`, `model/AssignmentsPersonalData.osy` (the holder, `AssignmentsPersonalData.MarkAssignmentAbout`, `AssignmentsPersonalData.MarkedAbout`,
   `AssignmentPrivacyRules`, the copy).
-- Builds on [`Osysharp.Assignments`](../assignments) (`TakePersonOffAssignment`, `AnonymiseAssignment`,
-  `AssignmentsOf`) and [`Osysharp.Privacy`](../privacy) (the holder contract, `MarkAbout`, requests, the purge, holds).
+- Builds on [`Osysharp.Assignments`](../assignments) (`Assignment.TakePersonOff`, `Assignment.Anonymise`,
+  `Assignment.Involving`) and [`Osysharp.Privacy`](../privacy) (the holder contract, `MarkAbout`, requests, the purge, holds).
 - The items in an assignment's repository are held by [`Osysharp.Privacy.WorkRepositories`](../privacy-work-repositories);
   an agent's work on it by [`Osysharp.Privacy.Agents`](../privacy-agents).
 
@@ -220,13 +220,13 @@ void nobody_erases_an_assignment_by_hand_and_a_privacy_request_does() {
   var ines = InesRepairDone();
   // The co-operative named nobody to erase assignments. Lena asked for the repair and oversees every one: she may not…
   runas (Lena) {
-    Assert.Denied(() => AnonymiseAssignment(Repair(ines), new AssignmentScrub { Blank = true, Why = "Tidying up." }));
-    Assert.Denied(() => TakePersonOffAssignment(Repair(ines), Omar, "somebody", "Tidying up."));
+    Assert.Denied(() => Repair(ines).Anonymise(new AssignmentScrub { Blank = true, Why = "Tidying up." }));
+    Assert.Denied(() => Repair(ines).TakePersonOff(Omar, "somebody", "Tidying up."));
     Assert.Denied(() => { RewriteActivity(Repair(ines).Activity.OrderBy(l => l.Seq).First()); UnitOfWork.Commit(); });
     UnitOfWork.Discard();
   }
   // …nor may Omar, who owns it.
-  runas (Omar) { Assert.Denied(() => AnonymiseAssignment(Repair(ines), new AssignmentScrub { Blank = true, Why = "Tidying up." })); }
+  runas (Omar) { Assert.Denied(() => Repair(ines).Anonymise(new AssignmentScrub { Blank = true, Why = "Tidying up." })); }
   Assert.Contains("Ines Falk", Says(ines));
 
   // Positive control: her request, approved, erases it.

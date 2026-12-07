@@ -40,16 +40,16 @@ Guid InesRepairDone() {
   Guid id = Guid.Empty;
   runas (Lena) {
     var repair = OpenRepair(Fault.Single(f => f.Flat == "12"), Omar);
-    SetAssignmentOwner(repair, Omar);
+    repair.SetOwner(Omar);
     id = repair.Id;
   }
   runas (Omar) {
     var a = Repair(id);
-    AttachWork(a, new WorkAttachment { Kind = WorkKind.Other, Key = "visit", Title = "Visit Ines on Tuesday", WaitingFor = "Ines to be home" });
-    NoteActivity(a, ActivityKind.Note, "Ines Falk was not home at first; wrote to ines@tenant.example.");
-    MeetCriterion(a.Criteria.Single(c => c.Position == 1), "A new washer; Ines saw it run dry.");
-    MeetCriterion(a.Criteria.Single(c => c.Position == 2), "Told Ines by mail.");
-    CompleteAssignment(a, "Fixed for Ines Falk on the second visit.");
+    AssignmentWork.Attach(a, new WorkAttachment { Kind = WorkKind.Other, Key = "visit", Title = "Visit Ines on Tuesday", WaitingFor = "Ines to be home" });
+    a.NoteActivity(ActivityKind.Note, "Ines Falk was not home at first; wrote to ines@tenant.example.");
+    a.Criteria.Single(c => c.Position == 1).Meet("A new washer; Ines saw it run dry.");
+    a.Criteria.Single(c => c.Position == 2).Meet("Told Ines by mail.");
+    a.Complete("Fixed for Ines Falk on the second visit.");
   }
   return id;
 }
@@ -58,7 +58,7 @@ Guid InesRepairDone() {
 Guid BoRepairOpen() {
   Guid id = Guid.Empty;
   runas (Lena) { id = OpenRepair(Fault.Single(f => f.Flat == "3"), Pia).Id; }
-  runas (Pia) { NoteActivity(Repair(id), ActivityKind.Note, "Bo Ek says the fuse is fine."); }
+  runas (Pia) { Repair(id).NoteActivity(ActivityKind.Note, "Bo Ek says the fuse is fine."); }
   return id;
 }
 
@@ -66,9 +66,9 @@ Guid BoRepairOpen() {
 void FinishBoRepair(Guid id) {
   runas (Pia) {
     var a = Repair(id);
-    MeetCriterion(a.Criteria.Single(c => c.Position == 1), "A new bulb.");
-    MeetCriterion(a.Criteria.Single(c => c.Position == 2), "Told Bo in the stairwell.");
-    CompleteAssignment(a, "A new bulb for Bo Ek.");
+    a.Criteria.Single(c => c.Position == 1).Meet("A new bulb.");
+    a.Criteria.Single(c => c.Position == 2).Meet("Told Bo in the stairwell.");
+    a.Complete("A new bulb for Bo Ek.");
   }
 }
 

@@ -64,7 +64,7 @@ public class HousingPrivacy : AssignmentPrivacyRules {
 
 /// Open the repair for a fault, with a caretaker on it — and say whose data it is.
 public Assignment OpenRepair(Fault fault, Person caretaker) {
-  var repair = OpenAssignment(new NewAssignment {
+  var repair = Assignment.Open(new NewAssignment {
     Title = fault.TenantName + "'s " + fault.What,
     Goal = fault.TenantName + " in flat " + fault.Flat + " has it working again.",
     Scope = "Reach her at " + fault.TenantEmail + ".",
@@ -78,7 +78,7 @@ public Assignment OpenRepair(Fault fault, Person caretaker) {
 
 /// A piece of work with no record behind it that says whose it is: only the address it was marked with.
 public Assignment OpenOddJob(string title, string goal, string email, Person caretaker) {
-  var job = OpenAssignment(new NewAssignment { Title = title, Goal = goal, Criteria = ["Done"], Assignees = [caretaker] });
+  var job = Assignment.Open(new NewAssignment { Title = title, Goal = goal, Criteria = ["Done"], Assignees = [caretaker] });
   AssignmentsPersonalData.MarkAssignmentAbout(job, new DataSubject { Emails = [email] });
   return job;
 }

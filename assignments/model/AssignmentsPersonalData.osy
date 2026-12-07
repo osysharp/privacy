@@ -31,7 +31,7 @@ public class AssignmentsPersonalData : IPersonalDataHolder {
   public int Count(DataSubject s, DataCategory c) {
     if (c.Key == PeopleCategory()) {
       var person = PersonOf(s);
-      return person == null ? 0 : AssignmentsOf(person!).Count;
+      return person == null ? 0 : Assignment.Involving(person!).Count;
     }
     return MarkedAbout(s).Count(a => a.AnonymisedAt == null);
   }
@@ -48,7 +48,7 @@ public class AssignmentsPersonalData : IPersonalDataHolder {
 
   // SECURITY-INVARIANT(an-assignment-is-erased-by-a-privacy-request-not-by-hand): these calls run in the request's
   // own run, as the app itself — which is what lets them pass the assignments kit's `ErasesAssignments` (nobody, by
-  // default) — and reach only the assignments the person the request proved is ON (`AssignmentsOf`) or that were
+  // default) — and reach only the assignments the person the request proved is ON (`Assignment.Involving`) or that were
   // marked as ABOUT them (`AssignmentsPersonalData.MarkedAbout`). Widening either erases somebody else's record. Guarded by
   // tests/guards.test.osy `nobody_erases_an_assignment_by_hand_and_a_privacy_request_does` and
   // `what_others_read_is_the_same_before_and_after_somebody_is_erased`.
@@ -57,14 +57,14 @@ public class AssignmentsPersonalData : IPersonalDataHolder {
     if (c.Key == PeopleCategory()) {
       var person = PersonOf(s);
       if (person == null) { return; }
-      foreach (var a in AssignmentsOf(person!)) {
-        TakePersonOffAssignment(a, person!, setup.FormerColleague, "They asked to be erased.");
+      foreach (var a in Assignment.Involving(person!)) {
+        a.TakePersonOff(person!, setup.FormerColleague, "They asked to be erased.");
       }
       return;
     }
     foreach (var a in MarkedAbout(s)) {
       if (a.AnonymisedAt != null) { continue; }
-      AnonymiseAssignment(a, ScrubFor(a, s, "The person it was about asked to be erased."));
+      a.Anonymise(ScrubFor(a, s, "The person it was about asked to be erased."));
     }
   }
 
@@ -116,7 +116,7 @@ public class AssignmentsPersonalData : IPersonalDataHolder {
           if (a.AnonymisedAt != null || a.State == AssignmentState.Open || a.ClosedAt == null) { continue; }
           if (a.ClosedAt >= cutoff || KeepUntil(c, a.ClosedAt!.Value) > now) { continue; }
           if (held.Contains(a.Id) || held.Contains(top.Id) || IsMarkedHeld(top.Id, MarkKind())) { continue; }
-          AnonymiseAssignment(a, ScrubFor(a, SubjectOfMarks(top), "It was kept as long as an assignment about somebody is."));
+          a.Anonymise(ScrubFor(a, SubjectOfMarks(top), "It was kept as long as an assignment about somebody is."));
           gone = gone + 1;
         }
         // Once the whole of it is erased, nothing needs to say whose it was.
@@ -128,7 +128,7 @@ public class AssignmentsPersonalData : IPersonalDataHolder {
       if (a.State == AssignmentState.Open || KeepUntil(c, a.ClosedAt!.Value) > now || held.Contains(a.Id)) { continue; }
       foreach (var person in PeopleOn(a)) {
         if (IsHeld(new DataSubject { Account = person.Id })) { continue; }
-        TakePersonOffAssignment(a, person, setup.FormerColleague, "They were named on it as long as the people on an assignment are.");
+        a.TakePersonOff(person, setup.FormerColleague, "They were named on it as long as the people on an assignment are.");
         gone = gone + 1;
       }
     }
@@ -262,7 +262,7 @@ public class AssignmentsPersonalData : IPersonalDataHolder {
     List<ExportItem> items = [];
     var person = PersonOf(s);
     if (person != null) {
-      foreach (var a in AssignmentsOf(person!)) {
+      foreach (var a in Assignment.Involving(person!)) {
         var seat = AssignmentParticipant.FirstOrDefault(p => p.Assignment == a && p.Person == person);
         var role = seat != null ? seat!.Role.Name : a.Requester == person ? "Requester" : a.Owner == person ? "Owner" : "";
         var row = new RoleRow { OpenedAt = a.OpenedAt, Title = a.Title, Role = role, State = a.State.Name };
