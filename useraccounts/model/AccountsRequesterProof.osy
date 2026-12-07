@@ -9,19 +9,19 @@ public class AccountsRequesterProof : IRequesterProof {
 
   /// A code goes to the signed-in account's own address.
   public ProofStarted Start() {
-    var s = StartStepUp(CodePurpose.PrivacyRequest);
+    var s = StepUp.Start(CodePurpose.PrivacyRequest);
     var me = User.Single(u => u.Id == Session.CurrentUser!.Id);
-    return new ProofStarted { Id = s.Id, SentTo = MaskedEmail(me.Email) };
+    return new ProofStarted { Id = s.Id, SentTo = Accounts.MaskedEmail(me.Email) };
   }
 
   public string Prove(Guid proof, string code) {
     var s = StepUp.FirstOrDefault(x => x.Id == proof);
     if (s == null) { return "That code no longer works — ask for a new one."; }
-    return ProveStepUp(s!, code);
+    return s!.Prove(code);
   }
 
   public string Spend(Guid proof, Guid account, TimeSpan within) {
-    return SpendStepUp(proof, account, CodePurpose.PrivacyRequest, within);
+    return StepUp.Spend(proof, account, CodePurpose.PrivacyRequest, within);
   }
 
   /// The account's own address, once it has proven it (`EmailVerifiedAt`) — "" before, and for a principal that is not

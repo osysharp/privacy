@@ -3,13 +3,13 @@ namespace Osysharp.Privacy.UserAccounts;
 using Osysharp.UserAccounts;
 using Osysharp.Privacy;
 
-/// Accounts made for somebody who never signs in themselves (Osysharp.UserAccounts' `MakeManagedAccount`) — found by the
+/// Accounts made for somebody who never signs in themselves (Osysharp.UserAccounts' `ManagedAccountRequest.Make`) — found by the
 /// person they were made FOR (their account) and by the person who looks after them (the guardian). Discovered by
 /// Osysharp.Privacy, so a request names this data, copies it out and erases it like any other.
 ///
 /// ⚑ BOTH SIDES ARE PERSONAL DATA, of different people. The record says who a child is (their name, when the account was
 ///   made) — the child's; and that a parent looks after them — the parent's too. Erasing the CHILD erases their account
-///   (`EraseAccount`, which also clears the name the record kept); erasing the PARENT ends the link — the child's
+///   (`User.Erase`, which also clears the name the record kept); erasing the PARENT ends the link — the child's
 ///   account stays theirs, looked after by nobody until the app gives it a guardian again.
 public class ManagedAccountsPersonalData : IPersonalDataHolder {
   public string Key() => "Osysharp.UserAccounts.Managed";
@@ -33,7 +33,7 @@ public class ManagedAccountsPersonalData : IPersonalDataHolder {
     var id = s.Account.Value;
     foreach (var r in ManagedAccountRequest.Where(r => r.Guardian != null && r.Guardian.Id == id).ToList()) { r.Guardian = null; }
     foreach (var r in ManagedAccountRequest.Where(r => r.Account != null && r.Account.Id == id).ToList()) {
-      if (r.Account != null) { EraseAccount(r.Account!); }
+      if (r.Account != null) { r.Account!.Erase(); }
     }
   }
 

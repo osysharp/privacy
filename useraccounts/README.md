@@ -5,7 +5,7 @@ with `Osysharp.UserAccounts` and answers privacy requests with `Osysharp.Privacy
 
 ```osy
 app Club {
-  use Osysharp.UserAccounts@2;
+  use Osysharp.UserAccounts@3;
   use Osysharp.Privacy@0;
   // Osysharp.Privacy.UserAccounts is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 }
@@ -30,7 +30,7 @@ using Osysharp.Privacy.UserAccounts;
 
 [Test(Family)]
 void the_guardians_copy_lists_the_account_she_looks_after() {
-  runas (Ann) { MakeManagedAccount("Sam"); }
+  runas (Ann) { ManagedAccountRequest.Make("Sam"); }
   // The holder reads as the request's run does — as the system; the sign-in flow stands in for it here.
   runas (AuthBootstrap) {
     var ann = User.Single(u => u.Email == "ann@club.test");
@@ -72,7 +72,7 @@ using Osysharp.Privacy.UserAccounts;
 
 [Test(Family)]
 void erasing_the_person_it_was_made_for_erases_their_account_and_its_name() {
-  runas (Ann) { MakeManagedAccount("Sam"); }
+  runas (Ann) { ManagedAccountRequest.Make("Sam"); }
   var samId = Guid.Empty;
   runas (AuthBootstrap) { samId = ManagedAccountRequest.Single(r => r.Name == "Sam").Account!.Id; }
   runas (Ada) {
