@@ -16,7 +16,7 @@ void each_kind_is_erased_when_its_own_time_is_up_for_everybody_and_nothing_else_
   // Three weeks on, nothing has reached its time: the letter's thirty days are running, the others' clocks have not
   // started — the hire is open.
   TestClock.Set(new DateTime(2026, 3, 23, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   Assert.Equal("Dear Maja, could you come on Thursday at ten?", Says(h.LetterToMaja));
   runas (Otto) {
     // Each item says the day it will go — the same day the purge will take it.
@@ -28,7 +28,7 @@ void each_kind_is_erased_when_its_own_time_is_up_for_everybody_and_nothing_else_
   TestClock.Set(new DateTime(2026, 4, 1, 12, 0, 0));
   CloseTheHire(h.Id);
   TestClock.Set(new DateTime(2026, 4, 4, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   Assert.Equal("", Says(h.LetterToMaja));
   Assert.Equal("Ten years of picture books; portfolio enclosed.", Says(h.MajasApplication));
   Assert.Equal("Maja's line work is the strongest we have seen.", Says(h.IvoOnMaja));
@@ -42,7 +42,7 @@ void each_kind_is_erased_when_its_own_time_is_up_for_everybody_and_nothing_else_
 
   // Six months and a few days after the hire closed, both applications go — Sven's too, who never asked.
   TestClock.Set(new DateTime(2026, 10, 5, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   Assert.Equal("", Says(h.MajasApplication));
   Assert.Equal("", Says(h.SvensApplication));
   Assert.Equal("Maja's line work is the strongest we have seen.", Says(h.IvoOnMaja));
@@ -54,7 +54,7 @@ void each_kind_is_erased_when_its_own_time_is_up_for_everybody_and_nothing_else_
 
   // A year and a few days after it closed, the feedback goes. The brief — a kind with no time of its own — stays.
   TestClock.Set(new DateTime(2027, 4, 5, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   Assert.Equal("", Says(h.IvoOnMaja));
   Assert.Equal("", Says(h.LenaOnMaja));
   Assert.Equal("", Says(h.IvoOnSven));
@@ -72,15 +72,15 @@ void the_tenants_own_period_wins_over_the_apps_rule() {
   var h = HireUnderWay();
   CloseTheHire(h.Id);
   // The studio's rule says six months for applications; the tenant keeps them a year.
-  runas (Ada) { SetRetention("repositories.document", 12, RetentionStart.Collected); }
+  runas (Ada) { RetentionSetting.Set("repositories.document", 12, RetentionStart.Collected); }
 
   TestClock.Set(new DateTime(2026, 10, 5, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   Assert.Equal("Ten years of picture books; portfolio enclosed.", Says(h.MajasApplication));
   runas (Otto) { Assert.Equal(new DateTime(2027, 3, 3), Item(h.MajasApplication).RetainUntil); }
 
   TestClock.Set(new DateTime(2027, 3, 5, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   Assert.Equal("", Says(h.MajasApplication));
 }
 
@@ -89,11 +89,11 @@ void a_legal_hold_on_a_candidate_keeps_what_is_about_them_through_the_purge() {
   TestClock.Set(new DateTime(2026, 3, 2, 10, 0, 0));
   var h = HireUnderWay();
   CloseTheHire(h.Id);
-  runas (Ada) { PlaceHold("sven@candidate.example", null, "A discrimination complaint", "His application is part of it.", new DateTime(2028, 1, 1)); }
+  runas (Ada) { LegalHold.Place("sven@candidate.example", null, "A discrimination complaint", "His application is part of it.", new DateTime(2028, 1, 1)); }
   Background.Settle();
 
   TestClock.Set(new DateTime(2026, 10, 5, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   // Maja's application reached its time and went. Sven's is untouched: a hold covers him.
   Assert.Equal("", Says(h.MajasApplication));
   Assert.Equal("Editorial work for two dailies.", Says(h.SvensApplication));
@@ -167,5 +167,5 @@ void nobody_who_could_not_erase_an_item_before_can_now_and_a_privacy_request_doe
 [Test(Fjord)]
 void the_app_says_how_long_everything_else_in_a_repository_is_kept() {
   Assert.Equal(24, App.Setting<WorkRepositoriesPrivacySetup>().KeepOtherMonths);
-  Assert.Equal(24, CategoryOf(WorkRepositoriesPersonalData.ItemsCategory()).RetainedMonths);
+  Assert.Equal(24, PrivacyHolders.Category(WorkRepositoriesPersonalData.ItemsCategory()).RetainedMonths);
 }

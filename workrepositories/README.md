@@ -7,7 +7,7 @@ for everybody when its own period ends.
 
 ```osy
 use Osysharp.WorkRepositories@1;
-use Osysharp.Privacy@0;
+use Osysharp.Privacy@1;
 // Osysharp.Privacy.WorkRepositories is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 ```
 
@@ -52,7 +52,7 @@ public RepositoryItem ReceiveApplication(Assignment hire, string name, string em
 ```
 
 When everything in a repository is about one person — a reference check, a customer's case — say it once for the
-assignment instead (`MarkAbout(a.Id, "Assignment", subject)`, or `AssignmentsPersonalData.MarkAssignmentAbout` with
+assignment instead (`SubjectMark.Attach(a.Id, "Assignment", subject)`, or `AssignmentsPersonalData.MarkAssignmentAbout` with
 [`Osysharp.Privacy.Assignments`](../privacy-assignments)): every item of a marked assignment is found without a mark
 of its own. The piece of an agent's work a version was written in is about the same person too.
 
@@ -115,7 +115,7 @@ osy test kits/privacy-work-repositories/tests
 - Source: [`kits/privacy-work-repositories`](.) — `model/WorkRepositoriesPrivacySetup.osy`, `model/UnderARepository.osy`, `model/WorkRepositoriesPersonalData.osy` (the holder, `WorkRepositoriesPersonalData.MarkItemAbout`, `WorkRepositoriesPersonalData.ItemsAbout`, the copy).
 - Builds on [`Osysharp.WorkRepositories`](../work-repositories) (`EraseItem`, `KeepItemUntil`,
   `TakeContributorOffRepositories`), [`Osysharp.Assignments`](../assignments) and [`Osysharp.Privacy`](../privacy)
-  (the holder contract, `MarkAbout`, requests, the purge, holds).
+  (the holder contract, `SubjectMark.Attach`, requests, the purge, holds).
 - With the daily purge running you need not schedule the repositories kit's own `EraseExpiredItems`: the purge sets
   each item's date and takes it on that day.
 
@@ -137,15 +137,15 @@ void the_tenants_own_period_wins_over_the_apps_rule() {
   var h = HireUnderWay();
   CloseTheHire(h.Id);
   // The studio's rule says six months for applications; the tenant keeps them a year.
-  runas (Ada) { SetRetention("repositories.document", 12, RetentionStart.Collected); }
+  runas (Ada) { RetentionSetting.Set("repositories.document", 12, RetentionStart.Collected); }
 
   TestClock.Set(new DateTime(2026, 10, 5, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   Assert.Equal("Ten years of picture books; portfolio enclosed.", Says(h.MajasApplication));
   runas (Otto) { Assert.Equal(new DateTime(2027, 3, 3), Item(h.MajasApplication).RetainUntil); }
 
   TestClock.Set(new DateTime(2027, 3, 5, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   Assert.Equal("", Says(h.MajasApplication));
 }
 ```
@@ -167,7 +167,7 @@ void an_item_of_an_assignment_marked_as_about_somebody_is_found_without_a_mark_o
   Guid note = Guid.Empty;
   runas (Hanna) {
     var a = Assignment.Open(new NewAssignment { Title = "Check a reference", Goal = "We know what the last studio thought.", Criteria = ["The reference is on file"], Owner = Rut });
-    MarkAbout(a.Id, "Assignment", new DataSubject { Emails = ["sven@candidate.example"] });
+    SubjectMark.Attach(a.Id, "Assignment", new DataSubject { Emails = ["sven@candidate.example"] });
     check = a.Id;
   }
   runas (Rut) {
@@ -205,11 +205,11 @@ void a_legal_hold_on_a_candidate_keeps_what_is_about_them_through_the_purge() {
   TestClock.Set(new DateTime(2026, 3, 2, 10, 0, 0));
   var h = HireUnderWay();
   CloseTheHire(h.Id);
-  runas (Ada) { PlaceHold("sven@candidate.example", null, "A discrimination complaint", "His application is part of it.", new DateTime(2028, 1, 1)); }
+  runas (Ada) { LegalHold.Place("sven@candidate.example", null, "A discrimination complaint", "His application is part of it.", new DateTime(2028, 1, 1)); }
   Background.Settle();
 
   TestClock.Set(new DateTime(2026, 10, 5, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   // Maja's application reached its time and went. Sven's is untouched: a hold covers him.
   Assert.Equal("", Says(h.MajasApplication));
   Assert.Equal("Editorial work for two dailies.", Says(h.SvensApplication));

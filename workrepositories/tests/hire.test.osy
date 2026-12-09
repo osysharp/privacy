@@ -20,7 +20,7 @@ void a_candidates_copy_holds_her_application_the_letter_and_what_was_written_abo
     Assert.Equal(2, PlanLine.Single(l => l.Request == done && l.Category == "repositories.finding").Items);
     Assert.Equal(1, PlanLine.Single(l => l.Request == done && l.Category == "repositories.correspondence").Items);
     Assert.Equal(PlanOutcome.NotHeld, PlanLine.Single(l => l.Request == done && l.Category == "repositories.items").Outcome);
-    var export = ExportOf(done);
+    var export = done.ExportJson();
     Assert.Contains("Kept 6 months from when the work it belongs to was closed", export);
     Assert.Contains("Kept 12 months from when the work it belongs to was closed", export);
     Assert.Contains("Kept 1 months from when it was added", export);
@@ -92,7 +92,7 @@ void a_candidate_who_withdraws_is_erased_while_the_hire_goes_on() {
   }
   // A second request finds nothing held, and the notes of whose it was are gone — Sven's two stand.
   runas (Ada) {
-    var again = FileRequest(RequestKind.Access, null, "maja@candidate.example", IdentityCheck.KnownDetails, "She asked again.");
+    var again = PrivacyRequest.Open(RequestKind.Access, null, "maja@candidate.example", IdentityCheck.KnownDetails, "She asked again.");
     Assert.Equal(PlanOutcome.NotHeld, PlanLine.Single(l => l.Request == again && l.Category == "repositories.document").Outcome);
     Assert.Equal(PlanOutcome.NotHeld, PlanLine.Single(l => l.Request == again && l.Category == "repositories.finding").Outcome);
     Assert.Equal(2, SubjectMark.Count());
@@ -107,7 +107,7 @@ void an_interviewer_who_leaves_is_taken_off_what_she_wrote_and_the_feedback_stay
   // Her copy, first: what she added, with her own words.
   var copy = Ask(RequestKind.Access, lena, "", "She asked in the studio, on her last day.");
   runas (Ada) {
-    var export = ExportOf(PrivacyRequest.Single(r => r.Id == copy));
+    var export = PrivacyRequest.Single(r => r.Id == copy).ExportJson();
     Assert.Contains("\"category\":\"repositories.contributions\"", export);
     Assert.Contains("would need a quieter desk; hire her.", export);
     // What Ivo wrote is not hers, and she is the subject of nothing here.
@@ -146,7 +146,7 @@ void an_item_of_an_assignment_marked_as_about_somebody_is_found_without_a_mark_o
   Guid note = Guid.Empty;
   runas (Hanna) {
     var a = Assignment.Open(new NewAssignment { Title = "Check a reference", Goal = "We know what the last studio thought.", Criteria = ["The reference is on file"], Owner = Rut });
-    MarkAbout(a.Id, "Assignment", new DataSubject { Emails = ["sven@candidate.example"] });
+    SubjectMark.Attach(a.Id, "Assignment", new DataSubject { Emails = ["sven@candidate.example"] });
     check = a.Id;
   }
   runas (Rut) {

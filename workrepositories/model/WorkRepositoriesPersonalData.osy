@@ -80,14 +80,14 @@ public class WorkRepositoriesPersonalData : IPersonalDataHolder {
       var person = ContributorOf(s);
       if (person == null) { return null; }
       foreach (var v in RepositoryItemVersion.Where(v => v.By == person).ToList()) {
-        DateTime? until = untilLifted ? null : KeepUntil(c, v.At);
+        DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, v.At);
         Restriction.Restrict(v, c.Key, until);
         if (until != null && (latest == null || until > latest)) { latest = until; }
       }
       return untilLifted ? null : latest;
     }
     foreach (var item in ItemsAbout(s, c)) {
-      DateTime? until = untilLifted ? null : KeepUntil(c, item.AddedAt);
+      DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, item.AddedAt);
       foreach (var v in RepositoryItemVersion.Where(v => v.Item == item).ToList()) { Restriction.Restrict(v, c.Key, until); }
       Restriction.Restrict(item, c.Key, until);
       if (until != null && (latest == null || until > latest)) { latest = until; }
@@ -104,8 +104,8 @@ public class WorkRepositoriesPersonalData : IPersonalDataHolder {
   /// go, so the repository says the same thing the purge does. What a legal hold covers is left alone.
   public int Purge(DataCategory c, DateTime now) {
     if (c.Key == ContributionsCategory()) { return 0; }
-    var months = RetentionOf(c).RetainedMonths;
-    var held = HeldCaseRows();
+    var months = RetentionSetting.InForce(c).RetainedMonths;
+    var held = LegalHold.HeldCaseRows();
     var gone = 0;
     foreach (var item in RepositoryItem.Where(i => i.ErasedAt == null).ToList()) {
       if (CategoryOfKind(item.Kind) != c.Key) { continue; }
@@ -113,9 +113,9 @@ public class WorkRepositoriesPersonalData : IPersonalDataHolder {
       if (item.RetainUntil != until) { KeepItemUntil(item, until); }
       if (until == null || until > now) { continue; }
       if (held.Contains(item.Id) || held.Contains(item.Assignment.Id)) { continue; }
-      if (IsMarkedHeld(item.Id, ItemMarkKind()) || IsMarkedHeld(item.Assignment.Id, AssignmentMarkKind())) { continue; }
+      if (SubjectMark.IsMarkedHeld(item.Id, ItemMarkKind()) || SubjectMark.IsMarkedHeld(item.Assignment.Id, AssignmentMarkKind())) { continue; }
       EraseItem(item, "It was kept as long as its kind is.");
-      ForgetMarksOn(item.Id, ItemMarkKind());
+      SubjectMark.ForgetOn(item.Id, ItemMarkKind());
       gone = gone + 1;
     }
     return gone;
@@ -128,7 +128,7 @@ public class WorkRepositoriesPersonalData : IPersonalDataHolder {
   /// The category of one kind of item that the app keeps for a time of its own: "repositories.document".
   public static string KindCategory(ItemKind kind) { return "repositories." + kind.Name.ToLower(); }
 
-  /// What a mark on an item is called (`MarkAbout(id, WorkRepositoriesPersonalData.ItemMarkKind(), subject)`), and on an assignment.
+  /// What a mark on an item is called (`SubjectMark.Attach(id, WorkRepositoriesPersonalData.ItemMarkKind(), subject)`), and on an assignment.
   public static string ItemMarkKind() { return "RepositoryItem"; }
   public static 
 
@@ -140,7 +140,7 @@ public class WorkRepositoriesPersonalData : IPersonalDataHolder {
   ///     var cv = AddItem(hire, new NewItem { Kind = ItemKind.Document, Title = "Application: " + name, Content = text });
   ///     WorkRepositoriesPersonalData.MarkItemAbout(cv, new DataSubject { Emails = [email] });
   [Server, Authorize(IsAuthenticated)]
-  public static void MarkItemAbout(RepositoryItem item, DataSubject subject) { MarkAbout(item.Id, ItemMarkKind(), subject); }
+  public static void MarkItemAbout(RepositoryItem item, DataSubject subject) { SubjectMark.Attach(item.Id, ItemMarkKind(), subject); }
 
   /// Every kind of item there is.
   public static List<ItemKind> EveryItemKind() {
@@ -172,17 +172,17 @@ public class WorkRepositoriesPersonalData : IPersonalDataHolder {
   /// assignment closed — null while the assignment is open, because that clock has not started.
   public static DateTime? EndOf(DataCategory c, RepositoryItem item) {
     var rule = RuleFor(item.Kind);
-    if (rule.RetainFor != null && rule.From == RetainFrom.Added) { return KeepUntil(c, item.AddedAt); }
+    if (rule.RetainFor != null && rule.From == RetainFrom.Added) { return RetentionSetting.KeepUntil(c, item.AddedAt); }
     var a = item.Assignment;
     if (a.State == AssignmentState.Open || a.ClosedAt == null) { return null; }
-    return KeepUntil(c, a.ClosedAt!.Value);
+    return RetentionSetting.KeepUntil(c, a.ClosedAt!.Value);
   }
 
   /// ⭐ THE ITEMS OF ONE CATEGORY THAT ARE ABOUT A PERSON and still say something: the ones the app marked as about
   /// them, and every item of an assignment marked as about them. Oldest first.
   [SuppressWarning("cost-unbounded-read")]   // one person's items — what a request reaches
   public static List<RepositoryItem> ItemsAbout(DataSubject s, DataCategory c) {
-    var ids = RowsAbout(s, ItemMarkKind());
+    var ids = SubjectMark.RowsAbout(s, ItemMarkKind());
     if (ids.Count == 0) { return []; }
     return RepositoryItem.Where(i => ids.Contains(i.Id) && i.ErasedAt == null).OrderBy(i => i.AddedAt).ToList()
                          .Where(i => CategoryOfKind(i.Kind) == c.Key).ToList();

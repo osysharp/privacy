@@ -104,8 +104,8 @@ string EverythingSaid(Guid hire) {
 Guid Ask(RequestKind right, Guid? account, string email, string how) {
   Guid id = Guid.Empty;
   runas (Ada) {
-    var r = FileRequest(right, account, email, IdentityCheck.KnownDetails, how);
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(right, account, email, IdentityCheck.KnownDetails, how);
+    r.Approve();
     id = r.Id;
   }
   return id;
