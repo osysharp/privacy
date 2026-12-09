@@ -80,7 +80,7 @@ public HumanRequest AskTheSurveyor(Person holder, string boat) {
   ask.Context = boat + " belongs to " + holder.DisplayName + ".";
   ask.About = Subject.Of("Boat", Guid.NewGuid(), boat + ", " + holder.DisplayName + "'s boat");
   var r = PutRequest(ask);
-  MarkAbout(r.Id, RequestsPersonalData.AskedRowKind(), new DataSubject { Account = holder.Id });
+  SubjectMark.Attach(r.Id, RequestsPersonalData.AskedRowKind(), new DataSubject { Account = holder.Id });
   return r;
 }
 

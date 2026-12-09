@@ -56,8 +56,8 @@ Asked EverybodyAsked() {
 PrivacyRequest Ask(Osysharp.Privacy.RequestKind right, Guid? account, string email) {
   PrivacyRequest? done = null;
   runas (Petra) {
-    var r = FileRequest(right, account, email, IdentityCheck.KnownDetails, "Asked in person at the office.");
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(right, account, email, IdentityCheck.KnownDetails, "Asked in person at the office.");
+    r.Approve();
     done = r;
   }
   Background.Settle();
@@ -78,7 +78,7 @@ void a_persons_copy_holds_what_they_were_asked_and_answered_and_what_was_asked_a
   runas (Petra) {
     Assert.Equal("", done.Problem);
     Assert.Equal(2, PlanLine.Single(l => l.Request == done && l.Category == RequestsPersonalData.CategoryKey()).Items);
-    var export = ExportOf(done);
+    var export = done.ExportJson();
     // What he was asked and what he answered…
     Assert.Contains("Which week suits you for lifting Skarv out?", export);
     Assert.Contains("week 43, my brother helps", export);
@@ -164,5 +164,5 @@ void nobody_erases_a_request_by_hand() {
 [Test(Harbour)]
 void the_app_says_how_long_what_was_asked_is_kept() {
   Assert.Equal(18, App.Setting<RequestsPrivacySetup>().KeepMonths);
-  Assert.Equal(18, CategoryOf(RequestsPersonalData.CategoryKey()).RetainedMonths);
+  Assert.Equal(18, PrivacyHolders.Category(RequestsPersonalData.CategoryKey()).RetainedMonths);
 }

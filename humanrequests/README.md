@@ -3,13 +3,13 @@
 What was asked of a person — under their privacy request.
 
 ```osy
-use Osysharp.Privacy@0;
+use Osysharp.Privacy@1;
 use Osysharp.HumanRequests@1;     // …and this bridge is there: nothing to wire.
 
 // A request put to somebody is theirs by itself — by their account, or by the address its link went to.
 // A request ABOUT somebody, put to somebody else, is theirs when the app says so:
 var r = PutRequest(askTheSurveyor);
-MarkAbout(r.Id, RequestsPersonalData.AskedRowKind(), new DataSubject { Account = holder.Id });
+SubjectMark.Attach(r.Id, RequestsPersonalData.AskedRowKind(), new DataSubject { Account = holder.Id });
 ```
 
 ## Use case
@@ -65,7 +65,7 @@ withdrew, and asserts the request and the run's lines afterwards.
 
 ## Source and package
 
-- Package: `Osysharp.Privacy.HumanRequests` — arrives by itself in an app that uses both `Osysharp.Privacy@0` and
+- Package: `Osysharp.Privacy.HumanRequests` — arrives by itself in an app that uses both `Osysharp.Privacy@1` and
   `Osysharp.HumanRequests@1`
 - Source: [`kits/privacy-human-requests`](.) — `model/RequestsPrivacySetup.osy`, `model/RequestsPersonalData.osy`
 
@@ -90,7 +90,7 @@ void a_persons_copy_holds_what_they_were_asked_and_answered_and_what_was_asked_a
   runas (Petra) {
     Assert.Equal("", done.Problem);
     Assert.Equal(2, PlanLine.Single(l => l.Request == done && l.Category == RequestsPersonalData.CategoryKey()).Items);
-    var export = ExportOf(done);
+    var export = done.ExportJson();
     // What he was asked and what he answered…
     Assert.Contains("Which week suits you for lifting Skarv out?", export);
     Assert.Contains("week 43, my brother helps", export);

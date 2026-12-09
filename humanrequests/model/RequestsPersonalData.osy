@@ -36,14 +36,14 @@ public class RequestsPersonalData : IPersonalDataHolder {
   public void Erase(DataSubject s, DataCategory c) {
     foreach (var r in RequestsOf(s)) {
       EraseFromRequest(r, s.Account, "Erased at the request of the person it was put to, or about.");
-      ForgetMarksOn(r.Id, AskedRowKind());
+      SubjectMark.ForgetOn(r.Id, AskedRowKind());
     }
   }
 
   public DateTime? Restrict(DataSubject s, DataCategory c, bool untilLifted) {
     DateTime? latest = null;
     foreach (var r in RequestsOf(s)) {
-      DateTime? until = untilLifted ? null : KeepUntil(c, r.AnsweredAt ?? r.ArrivedAt);
+      DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, r.AnsweredAt ?? r.ArrivedAt);
       Restriction.Restrict(r, c.Key, until);
       if (until != null && (latest == null || until > latest)) { latest = until; }
     }
@@ -68,15 +68,15 @@ public class RequestsPersonalData : IPersonalDataHolder {
   /// A closed request older than the period loses who it was put to and what they said — for everybody. What a legal
   /// hold covers is left alone.
   public int Purge(DataCategory c, DateTime now) {
-    var months = RetentionOf(c).RetainedMonths;
+    var months = RetentionSetting.InForce(c).RetainedMonths;
     if (months <= 0) { return 0; }
     var cutoff = now.AddMonths(-months);
     var gone = 0;
     foreach (var r in HumanRequest.Where(r => r.ErasedAt == null && r.Status != RequestStatus.Open && r.ArrivedAt < cutoff).ToList()) {
-      if (KeepUntil(c, r.AnsweredAt ?? r.ArrivedAt) > now) { continue; }
-      if (IsMarkedHeld(r.Id, AskedRowKind())) { continue; }
-      if (r.To != null && IsHeld(new DataSubject { Account = r.To!.Id })) { continue; }
-      if (r.OutsideEmail != "" && IsHeld(new DataSubject { Emails = [r.OutsideEmail] })) { continue; }
+      if (RetentionSetting.KeepUntil(c, r.AnsweredAt ?? r.ArrivedAt) > now) { continue; }
+      if (SubjectMark.IsMarkedHeld(r.Id, AskedRowKind())) { continue; }
+      if (r.To != null && LegalHold.IsSubjectHeld(new DataSubject { Account = r.To!.Id })) { continue; }
+      if (r.OutsideEmail != "" && LegalHold.IsSubjectHeld(new DataSubject { Emails = [r.OutsideEmail] })) { continue; }
       EraseFromRequest(r, null, "It was kept as long as what a person answered is kept.");
       gone = gone + 1;
     }
@@ -85,7 +85,7 @@ public class RequestsPersonalData : IPersonalDataHolder {
 
   public static string CategoryKey() { return "requests.asked"; }
 
-  /// What a mark on a request is called (`MarkAbout(request.Id, RequestsPersonalData.AskedRowKind(), subject)`).
+  /// What a mark on a request is called (`SubjectMark.Attach(request.Id, RequestsPersonalData.AskedRowKind(), subject)`).
   public static string AskedRowKind() { return "HumanRequest"; }
 
   /// One request, in a person's copy of their data.
@@ -117,7 +117,7 @@ public class RequestsPersonalData : IPersonalDataHolder {
         if (!found.Any(f => f.Id == r.Id)) { found.Add(r); }
       }
     }
-    var marked = RowsAbout(s, AskedRowKind());
+    var marked = SubjectMark.RowsAbout(s, AskedRowKind());
     if (marked.Count > 0) {
       foreach (var r in HumanRequest.Where(r => r.ErasedAt == null && marked.Contains(r.Id)).ToList()) {
         if (!found.Any(f => f.Id == r.Id)) { found.Add(r); }
