@@ -11,7 +11,7 @@ Nothing to write. In an app that uses both Osysharp.Privacy and Osysharp.Inciden
 lock` includes it and says so); to keep it out, `without Osysharp.Privacy.IncidentReports;` in `app.osy`.
 
 ```osy
-use Osysharp.Privacy@0;
+use Osysharp.Privacy@1;
 use Osysharp.IncidentReports@1;
 ```
 
@@ -41,12 +41,12 @@ using Osysharp.Privacy.IncidentReports;
 void her_copy_holds_her_injury_and_her_statement_and_his_holds_only_his_line() {
   var holder = new IncidentReportsPersonalData();
   var una = new DataSubject { Account = Una.Id };
-  Assert.Equal(1, holder.Count(una, CategoryOf("incidents")));
-  var copy = holder.Export(una, CategoryOf("incidents"));
+  Assert.Equal(1, holder.Count(una, PrivacyHolders.Category("incidents")));
+  var copy = holder.Export(una, PrivacyHolders.Category("incidents"));
   Assert.Contains("Bruised wrist", copy.Json);
   Assert.Contains("The step was wet from umbrellas.", copy.Json);
   Assert.Equal(1, copy.Items.Count);
-  Assert.Equal(1, holder.Count(new DataSubject { Account = Kofi.Id }, CategoryOf("incidents")));
+  Assert.Equal(1, holder.Count(new DataSubject { Account = Kofi.Id }, PrivacyHolders.Category("incidents")));
 }
 ```
 
@@ -62,10 +62,10 @@ using Osysharp.Privacy.IncidentReports;
 [Test(Library)]
 [runas(Mo)]
 void the_category_is_special_and_kept_on_a_legal_obligation() {
-  var c = CategoryOf("incidents");
+  var c = PrivacyHolders.Category("incidents");
   Assert.True(c.Special);
   Assert.Equal(RetentionBasis.LegalObligation, c.Basis);
-  var r = FileRequest(RequestKind.Erasure, Una.Id, "", IdentityCheck.InPerson, "Asked at the desk.");
+  var r = PrivacyRequest.Open(RequestKind.Erasure, Una.Id, "", IdentityCheck.InPerson, "Asked at the desk.");
   Assert.Equal(1, PlanLine.Single(l => l.Request == r && l.Category == "incidents").Items);
 }
 ```
@@ -82,7 +82,7 @@ using Osysharp.Privacy.IncidentReports;
 [Test(Library)]
 [runas(Mo)]
 void erasing_her_blanks_her_lines_and_keeps_the_report_and_his() {
-  new IncidentReportsPersonalData().Erase(new DataSubject { Account = Una.Id }, CategoryOf("incidents"));
+  new IncidentReportsPersonalData().Erase(new DataSubject { Account = Una.Id }, PrivacyHolders.Category("incidents"));
   var line = IncidentPerson.Single(p => p.Person == Una);
   Assert.Equal("Erased", line.Name);
   Assert.Equal("", line.Injury);

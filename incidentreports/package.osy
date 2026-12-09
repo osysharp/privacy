@@ -10,14 +10,14 @@
 //   restricted for 36 months after a request unless the organisation confirms its own period (accident books and
 //   injury logs are kept three years or more in most places).
 package Osysharp.Privacy.IncidentReports {
-  version     "1.2.0";
-  minPlatform "0.28.0";
+  version     "1.3.0";
+  minPlatform "0.29.1";
   summary     "Osysharp.Privacy's holder for Osysharp.IncidentReports — the reports a person filed, the reports naming them with their injury, care and statement, and what they were told about an incident: special-category data kept on a legal obligation, counted, in their copy of their data, and erased from the record once its period ends.";
-  completes   Osysharp.Privacy@0, Osysharp.IncidentReports@1;
+  completes   Osysharp.Privacy@1, Osysharp.IncidentReports@1;
   layout "Osysharp.Privacy.IncidentReports" members;
   model "model/*.osy";
   use Osysharp.Identity@0;
   use Osysharp.IncidentReports@1;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   tests "tests";
 }
