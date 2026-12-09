@@ -6,14 +6,14 @@
 //   links families, and Privacy does not force families on its apps. An app using both gets it by itself — `completes`
 //   below, and `osy lock` says so — the holder is DISCOVERED, nothing is wired.
 package Osysharp.Privacy.Guardianship {
-  version     "1.2.0";
-  minPlatform "0.28.0";
+  version     "1.3.0";
+  minPlatform "0.29.1";
   summary     "Osysharp.Privacy's holder for Osysharp.Guardianship — who looks after a person and whom they look after, their date of birth and care notes (special-category data), the consents answered for them, their emergency contacts and the invitations to their address: counted, in their copy of their data, and erased when they ask.";
-  completes   Osysharp.Privacy@0, Osysharp.Guardianship@1;
+  completes   Osysharp.Privacy@1, Osysharp.Guardianship@1;
   layout "Osysharp.Privacy.Guardianship" members;
   model "model/*.osy";
   use Osysharp.Identity@0;
   use Osysharp.Guardianship@1;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   tests "tests";
 }

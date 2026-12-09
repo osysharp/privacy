@@ -14,7 +14,7 @@ app PrivacyGuardianshipKitTests {
   use Osysharp.Presence@1;
   use Osysharp.ServiceHours;
   use Osysharp.WorkQueues@1;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   use Osysharp.Guardianship@1;
   // Osysharp.Privacy.Guardianship, the package under test, is not written: it arrives by itself because this app uses
   // Privacy and Guardianship, which it completes (`osy lock` includes it and says so).

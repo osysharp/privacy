@@ -34,12 +34,12 @@ void the_childs_data_is_counted_in_every_category() {
   runas (Eva) {
     var holder = new GuardianshipPersonalData();
     var max = Subject("Max");
-    Assert.Equal(1, holder.Count(max, CategoryOf("guardianship.links")));
-    Assert.Equal(1, holder.Count(max, CategoryOf("guardianship.profile")));
-    Assert.Equal(1, holder.Count(max, CategoryOf("guardianship.consents")));
-    Assert.Equal(1, holder.Count(max, CategoryOf("guardianship.contacts")));
-    Assert.Equal(1, holder.Count(max, CategoryOf("guardianship.invitations")));
-    Assert.True(CategoryOf("guardianship.profile").Special);
+    Assert.Equal(1, holder.Count(max, PrivacyHolders.Category("guardianship.links")));
+    Assert.Equal(1, holder.Count(max, PrivacyHolders.Category("guardianship.profile")));
+    Assert.Equal(1, holder.Count(max, PrivacyHolders.Category("guardianship.consents")));
+    Assert.Equal(1, holder.Count(max, PrivacyHolders.Category("guardianship.contacts")));
+    Assert.Equal(1, holder.Count(max, PrivacyHolders.Category("guardianship.invitations")));
+    Assert.True(PrivacyHolders.Category("guardianship.profile").Special);
   }
 }
 
@@ -48,11 +48,11 @@ void the_parents_copy_names_the_child_she_looks_after_and_the_invitation_she_sen
   runas (Eva) {
     var holder = new GuardianshipPersonalData();
     var pia = Subject("Pia");
-    var links = holder.Export(pia, CategoryOf("guardianship.links"));
+    var links = holder.Export(pia, PrivacyHolders.Category("guardianship.links"));
     Assert.Contains("Max", links.Json);
     Assert.Equal("Someone you look after", links.Items[0].Title);
-    Assert.Contains("ola@choir.test", holder.Export(pia, CategoryOf("guardianship.invitations")).Json);
-    Assert.Equal(0, holder.Count(pia, CategoryOf("guardianship.profile")));
+    Assert.Contains("ola@choir.test", holder.Export(pia, PrivacyHolders.Category("guardianship.invitations")).Json);
+    Assert.Equal(0, holder.Count(pia, PrivacyHolders.Category("guardianship.profile")));
   }
 }
 
@@ -61,8 +61,8 @@ void an_invitation_is_found_by_the_address_it_went_to() {
   runas (Eva) {
     var holder = new GuardianshipPersonalData();
     var byAddress = new DataSubject { Emails = ["Ola@Choir.test"] };
-    Assert.Equal(1, holder.Count(byAddress, CategoryOf("guardianship.invitations")));
-    Assert.Contains("Max", holder.Export(byAddress, CategoryOf("guardianship.invitations")).Json);
+    Assert.Equal(1, holder.Count(byAddress, PrivacyHolders.Category("guardianship.invitations")));
+    Assert.Contains("Max", holder.Export(byAddress, PrivacyHolders.Category("guardianship.invitations")).Json);
   }
 }
 
@@ -71,9 +71,9 @@ void the_childs_copy_has_his_care_notes_contacts_and_consents() {
   runas (Eva) {
     var holder = new GuardianshipPersonalData();
     var max = Subject("Max");
-    Assert.Contains("Asthma", holder.Export(max, CategoryOf("guardianship.profile")).Json);
-    Assert.Contains("Uncle Bo", holder.Export(max, CategoryOf("guardianship.contacts")).Json);
-    Assert.Contains("travel with the choir", holder.Export(max, CategoryOf("guardianship.consents")).Json);
+    Assert.Contains("Asthma", holder.Export(max, PrivacyHolders.Category("guardianship.profile")).Json);
+    Assert.Contains("Uncle Bo", holder.Export(max, PrivacyHolders.Category("guardianship.contacts")).Json);
+    Assert.Contains("travel with the choir", holder.Export(max, PrivacyHolders.Category("guardianship.consents")).Json);
   }
 }
 
@@ -81,9 +81,9 @@ void the_childs_copy_has_his_care_notes_contacts_and_consents() {
 [runas(Eva)]
 void erasing_the_child_takes_all_of_his_and_nothing_of_anyone_elses() {
   var max = User.Single(u => u.DisplayName == "Max");
-  var r = FileRequest(RequestKind.Erasure, max.Id, "", IdentityCheck.InPerson, "His mother asked at the rehearsal; we know her.");
+  var r = PrivacyRequest.Open(RequestKind.Erasure, max.Id, "", IdentityCheck.InPerson, "His mother asked at the rehearsal; we know her.");
   Assert.Equal(1, PlanLine.Single(l => l.Request == r && l.Category == "guardianship.profile").Items);
-  ApproveRequest(r);
+  r.Approve();
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   runas (Eva) {
     Assert.Equal(0, Guardianship.Count());
@@ -100,8 +100,8 @@ void erasing_the_child_takes_all_of_his_and_nothing_of_anyone_elses() {
 [runas(Eva)]
 void erasing_the_parent_ends_the_link_and_keeps_the_childs_own_data() {
   var pia = User.Single(u => u.DisplayName == "Pia");
-  var r = FileRequest(RequestKind.Erasure, pia.Id, "", IdentityCheck.InPerson, "Asked in person.");
-  ApproveRequest(r);
+  var r = PrivacyRequest.Open(RequestKind.Erasure, pia.Id, "", IdentityCheck.InPerson, "Asked in person.");
+  r.Approve();
   runas (Eva) {
     Assert.Equal(0, Guardianship.Count());
     Assert.Equal(0, GuardianInvitation.Count());

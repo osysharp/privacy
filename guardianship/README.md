@@ -6,7 +6,7 @@ erased when they ask.
 ```osy
 app School {
   use Osysharp.Guardianship@1;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   // Osysharp.Privacy.Guardianship is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 }
 ```
@@ -38,12 +38,12 @@ void the_childs_data_is_counted_in_every_category() {
   runas (Eva) {
     var holder = new GuardianshipPersonalData();
     var max = Subject("Max");
-    Assert.Equal(1, holder.Count(max, CategoryOf("guardianship.links")));
-    Assert.Equal(1, holder.Count(max, CategoryOf("guardianship.profile")));
-    Assert.Equal(1, holder.Count(max, CategoryOf("guardianship.consents")));
-    Assert.Equal(1, holder.Count(max, CategoryOf("guardianship.contacts")));
-    Assert.Equal(1, holder.Count(max, CategoryOf("guardianship.invitations")));
-    Assert.True(CategoryOf("guardianship.profile").Special);
+    Assert.Equal(1, holder.Count(max, PrivacyHolders.Category("guardianship.links")));
+    Assert.Equal(1, holder.Count(max, PrivacyHolders.Category("guardianship.profile")));
+    Assert.Equal(1, holder.Count(max, PrivacyHolders.Category("guardianship.consents")));
+    Assert.Equal(1, holder.Count(max, PrivacyHolders.Category("guardianship.contacts")));
+    Assert.Equal(1, holder.Count(max, PrivacyHolders.Category("guardianship.invitations")));
+    Assert.True(PrivacyHolders.Category("guardianship.profile").Special);
   }
 }
 ```
@@ -62,11 +62,11 @@ void the_parents_copy_names_the_child_she_looks_after_and_the_invitation_she_sen
   runas (Eva) {
     var holder = new GuardianshipPersonalData();
     var pia = Subject("Pia");
-    var links = holder.Export(pia, CategoryOf("guardianship.links"));
+    var links = holder.Export(pia, PrivacyHolders.Category("guardianship.links"));
     Assert.Contains("Max", links.Json);
     Assert.Equal("Someone you look after", links.Items[0].Title);
-    Assert.Contains("ola@choir.test", holder.Export(pia, CategoryOf("guardianship.invitations")).Json);
-    Assert.Equal(0, holder.Count(pia, CategoryOf("guardianship.profile")));
+    Assert.Contains("ola@choir.test", holder.Export(pia, PrivacyHolders.Category("guardianship.invitations")).Json);
+    Assert.Equal(0, holder.Count(pia, PrivacyHolders.Category("guardianship.profile")));
   }
 }
 ```
@@ -85,8 +85,8 @@ void an_invitation_is_found_by_the_address_it_went_to() {
   runas (Eva) {
     var holder = new GuardianshipPersonalData();
     var byAddress = new DataSubject { Emails = ["Ola@Choir.test"] };
-    Assert.Equal(1, holder.Count(byAddress, CategoryOf("guardianship.invitations")));
-    Assert.Contains("Max", holder.Export(byAddress, CategoryOf("guardianship.invitations")).Json);
+    Assert.Equal(1, holder.Count(byAddress, PrivacyHolders.Category("guardianship.invitations")));
+    Assert.Contains("Max", holder.Export(byAddress, PrivacyHolders.Category("guardianship.invitations")).Json);
   }
 }
 ```
