@@ -15,7 +15,7 @@ app PrivacyKnowledgeKitTests {
   use Osysharp.KnowledgeBase@1;
   use Osysharp.MarkdownEditor@1;
   use Osysharp.Seo@1;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   // Osysharp.Privacy.KnowledgeBase, the package under test, is not written: it arrives by itself because this app uses
   // Privacy and Knowledge, which it completes (`osy lock` includes it and says so).
   use Osysharp.Observability;

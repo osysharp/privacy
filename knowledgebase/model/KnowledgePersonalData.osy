@@ -46,7 +46,7 @@ public class KnowledgePersonalData : IPersonalDataHolder {
     var id = s.Account.Value;
     DateTime? latest = null;
     foreach (var x in KnowledgeStep.Where(x => x.By != null && x.By.Id == id).ToList()) {
-      DateTime? until = untilLifted ? null : KeepUntil(c, x.At);
+      DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, x.At);
       Restriction.Restrict(x, c.Key, until);
       if (until != null && (latest == null || until > latest)) { latest = until; }
     }

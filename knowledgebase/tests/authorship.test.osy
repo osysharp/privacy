@@ -57,13 +57,13 @@ void her_copy_lists_what_she_wrote_and_said() {
   Written();
   runas (Ada) {
     var gil = new DataSubject { Account = AccountOf("gil@museum.test") };
-    var section = new KnowledgePersonalData().Export(gil, CategoryOf("knowledge.authorship"));
+    var section = new KnowledgePersonalData().Export(gil, PrivacyHolders.Category("knowledge.authorship"));
     Assert.Contains("Free entry on Sundays", section.Json);
     Assert.Contains("Checked with the front desk.", section.Json);
     Assert.DoesNotContain("Group tickets", section.Json);
-    Assert.Equal(3, new KnowledgePersonalData().Count(gil, CategoryOf("knowledge.authorship")));
+    Assert.Equal(3, new KnowledgePersonalData().Count(gil, PrivacyHolders.Category("knowledge.authorship")));
     // Nobody with only an address wrote anything.
-    Assert.Equal(0, new KnowledgePersonalData().Count(new DataSubject { Emails = ["gil@museum.test"] }, CategoryOf("knowledge.authorship")));
+    Assert.Equal(0, new KnowledgePersonalData().Count(new DataSubject { Emails = ["gil@museum.test"] }, PrivacyHolders.Category("knowledge.authorship")));
   }
 }
 
@@ -71,9 +71,9 @@ void her_copy_lists_what_she_wrote_and_said() {
 void an_erasure_takes_her_name_and_notes_and_leaves_the_articles() {
   Written();
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, AccountOf("gil@museum.test"), "", IdentityCheck.InPerson, "Gil left and asked in person.");
+    var r = PrivacyRequest.Open(RequestKind.Erasure, AccountOf("gil@museum.test"), "", IdentityCheck.InPerson, "Gil left and asked in person.");
     Assert.Equal(3, PlanLine.Single(l => l.Request == r && l.Category == "knowledge.authorship").Items);
-    ApproveRequest(r);
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   }
   runas (Ada) {
@@ -96,8 +96,8 @@ void an_erasure_takes_her_name_and_notes_and_leaves_the_articles() {
 void a_restriction_keeps_her_review_notes_out_of_use_and_the_article_readable() {
   Written();
   runas (Ada) {
-    var r = FileRequest(RequestKind.Restriction, AccountOf("ada@museum.test"), "", IdentityCheck.InPerson, "She asked us to stop using her data.");
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(RequestKind.Restriction, AccountOf("ada@museum.test"), "", IdentityCheck.InPerson, "She asked us to stop using her data.");
+    r.Approve();
   }
   runas (Sol) { Assert.Equal(0, KnowledgeStep.Count(x => x.Kind == KnowledgeStepKind.SendBack)); }
   Assert.True(KnowledgeArticleView("free-entry-on-sundays").Found);
