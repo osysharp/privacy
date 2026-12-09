@@ -29,7 +29,7 @@ public class FeedbackPersonalData : IPersonalDataHolder {
   public DateTime? Restrict(DataSubject s, DataCategory c, bool untilLifted) {
     DateTime? latest = null;
     foreach (var a in AsksOf(s)) {
-      DateTime? until = untilLifted ? null : KeepUntil(c, a.AskedAt);
+      DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, a.AskedAt);
       Restriction.Restrict(a, c.Key, until);
       foreach (var r in FeedbackReply.Where(r => r.Ask == a).ToList()) { Restriction.Restrict(r, c.Key, until); }
       if (until != null && (latest == null || until > latest)) { latest = until; }

@@ -6,7 +6,7 @@ of use, or have erased. Nothing is wired: the holder is found by itself.
 
 ```osy
 use Osysharp.SatisfactionSurveys@1;
-use Osysharp.Privacy@0;
+use Osysharp.Privacy@1;
 // Osysharp.Privacy.SatisfactionSurveys is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 
 // whoever answers privacy requests reads the questions to count, copy and erase them
@@ -42,7 +42,7 @@ using PrivacyFeedbackKitTests;
 void her_copy_lists_what_she_answered() {
   AskedAndAnswered();
   runas (Ada) {
-    var section = new FeedbackPersonalData().Export(new DataSubject { Account = MiasAccount() }, CategoryOf("feedback.answers"));
+    var section = new FeedbackPersonalData().Export(new DataSubject { Account = MiasAccount() }, PrivacyHolders.Category("feedback.answers"));
     Assert.Equal(1, section.Items.Count);
     Assert.Contains("Calm sea, kind crew.", section.Json);
     Assert.DoesNotContain("café", section.Json);
@@ -63,8 +63,8 @@ using PrivacyFeedbackKitTests;
 void a_request_that_proved_an_address_reaches_the_answers_mailed_there() {
   AskedAndAnswered();
   runas (Ada) {
-    Assert.Equal(1, new FeedbackPersonalData().Count(new DataSubject { Emails = ["leo@sea.test"] }, CategoryOf("feedback.answers")));
-    Assert.Equal(0, new FeedbackPersonalData().Count(new DataSubject { Emails = ["nobody@sea.test"] }, CategoryOf("feedback.answers")));
+    Assert.Equal(1, new FeedbackPersonalData().Count(new DataSubject { Emails = ["leo@sea.test"] }, PrivacyHolders.Category("feedback.answers")));
+    Assert.Equal(0, new FeedbackPersonalData().Count(new DataSubject { Emails = ["nobody@sea.test"] }, PrivacyHolders.Category("feedback.answers")));
   }
 }
 ```
@@ -82,9 +82,9 @@ using PrivacyFeedbackKitTests;
 void an_erasure_of_her_account_takes_her_answers_and_no_others() {
   AskedAndAnswered();
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, MiasAccount(), "", IdentityCheck.InPerson, "She asked at the ticket office with her ID card.");
+    var r = PrivacyRequest.Open(RequestKind.Erasure, MiasAccount(), "", IdentityCheck.InPerson, "She asked at the ticket office with her ID card.");
     Assert.Equal(1, PlanLine.Single(l => l.Request == r && l.Category == "feedback.answers").Items);
-    ApproveRequest(r);
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   }
   runas (Ola) {

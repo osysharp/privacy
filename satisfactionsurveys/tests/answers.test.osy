@@ -57,7 +57,7 @@ Guid MorningId() {
 void her_copy_lists_what_she_answered() {
   AskedAndAnswered();
   runas (Ada) {
-    var section = new FeedbackPersonalData().Export(new DataSubject { Account = MiasAccount() }, CategoryOf("feedback.answers"));
+    var section = new FeedbackPersonalData().Export(new DataSubject { Account = MiasAccount() }, PrivacyHolders.Category("feedback.answers"));
     Assert.Equal(1, section.Items.Count);
     Assert.Contains("Calm sea, kind crew.", section.Json);
     Assert.DoesNotContain("café", section.Json);
@@ -68,8 +68,8 @@ void her_copy_lists_what_she_answered() {
 void a_request_that_proved_an_address_reaches_the_answers_mailed_there() {
   AskedAndAnswered();
   runas (Ada) {
-    Assert.Equal(1, new FeedbackPersonalData().Count(new DataSubject { Emails = ["leo@sea.test"] }, CategoryOf("feedback.answers")));
-    Assert.Equal(0, new FeedbackPersonalData().Count(new DataSubject { Emails = ["nobody@sea.test"] }, CategoryOf("feedback.answers")));
+    Assert.Equal(1, new FeedbackPersonalData().Count(new DataSubject { Emails = ["leo@sea.test"] }, PrivacyHolders.Category("feedback.answers")));
+    Assert.Equal(0, new FeedbackPersonalData().Count(new DataSubject { Emails = ["nobody@sea.test"] }, PrivacyHolders.Category("feedback.answers")));
   }
 }
 
@@ -77,9 +77,9 @@ void a_request_that_proved_an_address_reaches_the_answers_mailed_there() {
 void an_erasure_of_her_account_takes_her_answers_and_no_others() {
   AskedAndAnswered();
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, MiasAccount(), "", IdentityCheck.InPerson, "She asked at the ticket office with her ID card.");
+    var r = PrivacyRequest.Open(RequestKind.Erasure, MiasAccount(), "", IdentityCheck.InPerson, "She asked at the ticket office with her ID card.");
     Assert.Equal(1, PlanLine.Single(l => l.Request == r && l.Category == "feedback.answers").Items);
-    ApproveRequest(r);
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   }
   runas (Ola) {
@@ -93,8 +93,8 @@ void an_erasure_of_her_account_takes_her_answers_and_no_others() {
 void a_restriction_keeps_her_answers_out_of_the_results() {
   AskedAndAnswered();
   runas (Ada) {
-    var r = FileRequest(RequestKind.Restriction, MiasAccount(), "", IdentityCheck.InPerson, "She asked us to stop using her data.");
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(RequestKind.Restriction, MiasAccount(), "", IdentityCheck.InPerson, "She asked us to stop using her data.");
+    r.Approve();
   }
   runas (Ola) {
     var s = FeedbackSummary.LastWeeks();
