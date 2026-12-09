@@ -1,0 +1,11 @@
+namespace Osysharp.Privacy;
+
+/// Who a request is about — the identifiers that were PROVEN to belong to them. A holder finds its rows by whichever it
+/// keys on; an identifier it finds through its own data is never added here (that is how one person's request could
+/// reach another's data).
+public class DataSubject {
+  /// The principal the person signs in as, when they have one.
+  public Guid? Account;
+  public List<string> Emails = [];
+  public List<string> Phones = [];
+}

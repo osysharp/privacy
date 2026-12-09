@@ -1,0 +1,9 @@
+namespace Osysharp.Privacy;
+
+/// Something that knows which rows hang under another: the work attached to an assignment, the items in its
+/// repository, the work a piece of work handed on. A row under a marked row is about the same person. Every
+/// implementation in the app is asked (`App.Implementations<ISubjectLinks>()`) — nothing is wired.
+public interface ISubjectLinks {
+  /// The rows directly under the row `row` of the kind `kind` — none, for a kind it does not know.
+  List<SubjectRow> Under(Guid row, string kind);
+}

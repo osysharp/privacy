@@ -1,0 +1,15 @@
+namespace Osysharp.Privacy;
+
+/// Where a hold stands — tracked by `LegalHoldRun`. ⚠ Appended, never inserted: stored by position.
+public enum HoldState {
+  /// In force.
+  [Label("Holding")] Holding,
+  /// In force, and past its review date: keep it (with the next date) or lift it.
+  [Label("Review due")] ReviewDue,
+  /// In force: a lift was asked for, and waits for a second person to confirm it.
+  [Label("Lift waiting for a second person")] LiftPending,
+  /// No longer in force. Its record is kept for `privacy.records`' period, then forgotten.
+  [Label("Lifted")] Lifted,
+  /// Lifted long enough ago that only the fact of it is kept — no person, no matter, no reasons.
+  [Label("Expired")] Expired,
+}

@@ -1,0 +1,5 @@
+namespace Osysharp.Privacy;
+
+/// The link an export is fetched by when the person has no account — mailed only to the address their proof reached,
+/// good for the export's days, and spent by the one fetch it allows.
+public grant ExportLink for PrivacyRequest { Expires = TimeSpan.FromDays(7); }

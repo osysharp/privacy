@@ -1,0 +1,19 @@
+namespace Osysharp.Privacy;
+
+//
+// A HOLD is placed on a PERSON (every category about them) or on a CASE (one row the app names — an order, a
+// conversation, a candidacy). While it stands:
+//   · an erasure plan does not erase what it covers — the line WAITS, "kept for the establishment, exercise or defence
+//     of legal claims" (the matter is never named to the person), and runs the day the hold is lifted;
+//   · the daily purge does not delete it — every holder is asked to keep the held rows out of the purge first
+//     (`IPersonalDataHolder.Hold`), and a category whose holder cannot say which rows the hold covers is not purged AT
+//     ALL while the hold stands, recorded every day (never a silent gap).
+// Lifting gives every row back its period: what was due is purged by the next run, and every waiting erasure finishes.
+//
+// ⚑ A HOLD IS NOT FOREVER. It has a review date (Art. 5(1)(e) — storage limitation): on that date it is marked for
+//   review, and somebody who places holds either keeps it, with the next date, or lifts it.
+// ⚑ ONLY THE PEOPLE WHO PLACE HOLDS PLACE OR LIFT ONE, and a lift needs a reason — both recorded. An organisation may
+//   require a SECOND person to confirm a lift (`PrivacySetup.HoldLiftNeedsSecondPerson`).
+
+/// Who may place and lift legal holds — the app's to say: `policy PlacesLegalHolds => IsAdmin;`.
+policy PlacesLegalHolds;

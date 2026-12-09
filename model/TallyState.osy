@@ -1,0 +1,7 @@
+namespace Osysharp.Privacy;
+
+/// Where a person's tally stands — tracked by `PrivacyTally`. ⚠ Appended, never inserted.
+public enum TallyState {
+  [Label("Counting")] Counting,
+  [Label("Counted")] Counted,
+}

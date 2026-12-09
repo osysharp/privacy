@@ -1,0 +1,9 @@
+namespace Osysharp.Privacy;
+
+/// Which privacy-request plans wait for a person's approval before they run.
+public enum PlanReview {
+  /// Every plan.
+  Always,
+  /// Only a plan with a judgement in it, or one staff filed.
+  WhenJudgement,
+}

@@ -1,0 +1,15 @@
+namespace Osysharp.Privacy;
+
+/// Proving an ADDRESS, for a person with no account — implemented by the kit that holds people by their address
+/// (`Osysharp.Privacy.Conversations`, a code mailed through the desk's own mail channel), DISCOVERED. The proof is the
+/// asking browser's: only that visit can spend it, so a code read in somebody else's inbox files nothing.
+public interface IAddressProof {
+  string Key();
+  /// Send a code to `address`, for the asking browser. Refused with the sentence to show when it cannot.
+  ProofStarted StartFor(string address);
+  /// The code they typed, for proof `proof`. Answers "" when it proved the address, or the sentence to show.
+  string Prove(Guid proof, string code);
+  /// Run as the system by a request's intake: when `proof` proved an address for the browser `visit` within `within`
+  /// and was never spent, spend it and answer the address it proved; "" otherwise.
+  string SpendForVisit(Guid proof, string visit, TimeSpan within);
+}

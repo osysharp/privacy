@@ -1,0 +1,1242 @@
+# restructure.plan — Osysharp.Privacy
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins";
+#   a narrower member: add `private <Name>` or `internal <Name>` under "pins" (the tool never narrows by itself).
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 234 declarations: 145 given a home (33 as instance members, 6 beside their type), 0 tied, 0 with no home, 89 stay.
+# names: 67 renamed, 0 need a name, 72 keep theirs.
+
+## dependents — 46 projects use the package: read for what they name, rewritten by --apply, checked and tested with it
+../../Apps/harbour                      app
+../../admin                             app
+../../demo/settings-area                app
+../human-requests-processes/tests       app
+../privacy-agents                       package
+../privacy-agents-human-requests        package
+../privacy-agents-human-requests/tests  app
+../privacy-agents/tests                 app
+../privacy-assignments                  package
+../privacy-assignments/tests            app
+../privacy-class-bookings               package
+../privacy-class-bookings/tests         app
+../privacy-conversations                package
+../privacy-conversations/tests          app
+../privacy-guardianship                 package
+../privacy-guardianship/tests           app
+../privacy-human-requests               package
+../privacy-human-requests/tests         app
+../privacy-incident-reports             package
+../privacy-incident-reports/tests       app
+../privacy-knowledge-base               package
+../privacy-knowledge-base/tests         app
+../privacy-llm                          package
+../privacy-llm/tests                    app
+../privacy-mail-receiving               package
+../privacy-mail-receiving/tests         app
+../privacy-memberships                  package
+../privacy-memberships/tests            app
+../privacy-notifications                package
+../privacy-notifications/tests          app
+../privacy-offer-sales                  package
+../privacy-offer-sales/tests            app
+../privacy-prepaid-credits              package
+../privacy-prepaid-credits/tests        app
+../privacy-qualifications               package
+../privacy-qualifications/tests         app
+../privacy-satisfaction-surveys         package
+../privacy-satisfaction-surveys/tests   app
+../privacy-shift-scheduling             package
+../privacy-shift-scheduling/tests       app
+../privacy-sms                          package
+../privacy-sms/tests                    app
+../privacy-user-accounts                package
+../privacy-user-accounts/tests          app
+../privacy-work-repositories            package
+../privacy-work-repositories/tests      app
+
+## docs — 6 pages read, 25 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/agent/privacy.md
+../../Docs/reference/security/declared-personal-data.md
+../../Docs/reference/security/legal-holds.md
+../../Docs/reference/security/privacy-kit.md
+../../Docs/reference/ui/routing.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:37
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:43
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:47
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:51
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:59
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/declared-personal-data.md:37
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/declared-personal-data.md:39
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/declared-personal-data.md:42
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/legal-holds.md:34
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/legal-holds.md:41
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/legal-holds.md:44
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/privacy-kit.md:38
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/privacy-kit.md:51
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/privacy-kit.md:57
+# left untouched, does not parse as Osy#: ../../Docs/reference/security/privacy-kit.md:70
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/routing.md:30
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/routing.md:513
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:1130: ProveItIsMe
+# ../../Apps/harbour/locales/ar.Osysharp.Accounts.osy:1131: AskAboutMe
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1049: RefuseLifted
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1050: RefuseLifted
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1054: RefusePastReview
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1055: RefusePastReview
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1157: RetentionLimitRefusal
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1158: RetentionLimitRefusal
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1160: RetentionLimitRefusal
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1162: RetentionLimitRefusal
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1163: RetentionLimitRefusal
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1166: RetentionSentence
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1167: RetentionSentence
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1170: StandsFor
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1171: StandsFor
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1172: StandsFor
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1174: StandsFor
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1175: StandsFor
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1178: TitleOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1179: TitleOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1180: TitleOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1182: TitleOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1183: TitleOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1185: TitleOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1186: TitleOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1188: TitleOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:1189: TitleOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:12: AskToLift
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:13: AskToLift
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:140: Deliver
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:141: Deliver
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:144: Deliver
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:158: ExtendDeadline
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:159: ExtendDeadline
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:162: ExtendDeadline
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:165: ExtendDeadline
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:168: ExtendDeadline
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:16: AskToLift
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:171: ExtendDeadline
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:174: ExtendDeadline
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:177: ExtendDeadline
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:182: FactsOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:183: FactsOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:186: FactsOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:190: FactsOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:194: FactsOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:198: FactsOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:199: PeriodWords
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:202: FactsOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:206: FactsOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:20: AskWithProof
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:210: FetchMyExport
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:211: FetchMyExport
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:213: FetchExportByLink
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:215: FetchMyExport
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:217: FetchExportByLink
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:219: FetchMyExport
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:21: AskWithProof
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:223: FileRequest
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:224: FileRequest
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:227: FileRequest
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:22: AskWithProof
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:230: FileRequest
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:234: FromPhrase
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:235: FromPhrase
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:237: FromPhrase
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:239: FromPhrase
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:23: AskAboutAnAddressWithProof
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:241: FromPhrase
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:312: HoldReviewOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:313: HoldReviewOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:315: HoldRows
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:422: KeepOnCompellingGrounds
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:423: KeepOnCompellingGrounds
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:427: KeepOnCompellingGrounds
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:430: KeepOnCompellingGrounds
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:679: MyRequestRows
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:680: MyRequestRows
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:684: MyRequestRows
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:688: MyRequestRows
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:68: AskedFor
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:69: AskedFor
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:704: NoSelfService
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:705: NoSelfService
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:707: NoSelfService
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:709: NoSelfService
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:70: AskedFor
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:710: NoSelfService
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:72: AskedFor
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:73: AskedFor
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:75: AskedFor
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:76: AskedFor
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:78: AskedFor
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:79: AskedFor
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:7: AskAboutAnAddress
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:82: CategoryOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:83: CategoryOf
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:8: AskAboutAnAddress
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:965: PlaceCaseHold
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:966: PlaceCaseHold
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:970: PlaceHold
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:971: PlaceHold
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:975: PlanReviewNow
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:976: PlanReviewNow
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:979: PlanReviewNow
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:983: PresetChanges
+# ../../Apps/harbour/locales/ar.Osysharp.Privacy.osy:984: PresetChanges
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:1130: ProveItIsMe
+# ../../Apps/harbour/locales/sv.Osysharp.Accounts.osy:1131: AskAboutMe
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1049: RefuseLifted
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1050: RefuseLifted
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1054: RefusePastReview
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1055: RefusePastReview
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1157: RetentionLimitRefusal
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1158: RetentionLimitRefusal
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1160: RetentionLimitRefusal
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1162: RetentionLimitRefusal
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1163: RetentionLimitRefusal
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1166: RetentionSentence
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1167: RetentionSentence
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1170: StandsFor
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1171: StandsFor
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1172: StandsFor
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1174: StandsFor
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1175: StandsFor
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1178: TitleOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1179: TitleOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1180: TitleOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1182: TitleOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1183: TitleOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1185: TitleOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1186: TitleOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1188: TitleOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:1189: TitleOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:12: AskToLift
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:13: AskToLift
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:140: Deliver
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:141: Deliver
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:144: Deliver
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:158: ExtendDeadline
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:159: ExtendDeadline
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:162: ExtendDeadline
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:165: ExtendDeadline
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:168: ExtendDeadline
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:16: AskToLift
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:171: ExtendDeadline
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:174: ExtendDeadline
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:177: ExtendDeadline
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:182: FactsOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:183: FactsOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:186: FactsOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:190: FactsOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:194: FactsOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:198: FactsOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:199: PeriodWords
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:202: FactsOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:206: FactsOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:20: AskWithProof
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:210: FetchMyExport
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:211: FetchMyExport
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:213: FetchExportByLink
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:215: FetchMyExport
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:217: FetchExportByLink
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:219: FetchMyExport
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:21: AskWithProof
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:223: FileRequest
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:224: FileRequest
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:227: FileRequest
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:22: AskWithProof
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:230: FileRequest
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:234: FromPhrase
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:235: FromPhrase
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:237: FromPhrase
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:239: FromPhrase
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:23: AskAboutAnAddressWithProof
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:241: FromPhrase
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:312: HoldReviewOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:313: HoldReviewOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:315: HoldRows
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:422: KeepOnCompellingGrounds
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:423: KeepOnCompellingGrounds
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:427: KeepOnCompellingGrounds
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:430: KeepOnCompellingGrounds
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:679: MyRequestRows
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:680: MyRequestRows
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:684: MyRequestRows
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:688: MyRequestRows
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:68: AskedFor
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:69: AskedFor
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:704: NoSelfService
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:705: NoSelfService
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:707: NoSelfService
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:709: NoSelfService
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:70: AskedFor
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:710: NoSelfService
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:72: AskedFor
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:73: AskedFor
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:75: AskedFor
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:76: AskedFor
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:78: AskedFor
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:79: AskedFor
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:7: AskAboutAnAddress
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:82: CategoryOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:83: CategoryOf
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:8: AskAboutAnAddress
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:965: PlaceCaseHold
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:966: PlaceCaseHold
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:970: PlaceHold
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:971: PlaceHold
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:975: PlanReviewNow
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:976: PlanReviewNow
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:979: PlanReviewNow
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:983: PresetChanges
+# ../../Apps/harbour/locales/sv.Osysharp.Privacy.osy:984: PresetChanges
+# ../../Docs/reference/security/legal-holds.md:10: LiftHold
+# ../../Docs/reference/security/legal-holds.md:10: PlaceCaseHold
+# ../../Docs/reference/security/legal-holds.md:10: PlaceHold
+# ../../Docs/reference/security/legal-holds.md:11: ConfirmHoldLift
+# ../../Docs/reference/security/legal-holds.md:11: ReviewHold
+# ../../Docs/reference/security/legal-holds.md:12: HoldLiftNeedsSecondPerson
+# ../../Docs/reference/security/legal-holds.md:12: IsCaseHeld
+# ../../Docs/reference/security/legal-holds.md:12: IsHeld
+# ../../Docs/reference/security/privacy-kit.md:13: ApproveRequest
+# ../../Docs/reference/security/privacy-kit.md:13: FileRequest
+# ../../Docs/reference/security/privacy-kit.md:14: IsMarkedHeld
+# ../../Docs/reference/security/privacy-kit.md:14: MarkAbout
+# ../../Docs/reference/security/privacy-kit.md:14: RowsAbout
+# ../../Docs/reference/security/privacy-kit.md:81: Holders
+# ../../Docs/reference/ui/routing.md:8: Covers
+# ../../admin/model/infra/zone-health.osy:364: Forget
+# ../../admin/tests/org-deletion.test.osy:51: Deliver
+# ../privacy-human-requests/package.osy:8: MarkAbout
+# locales/ar.osy:1084: PeriodWords
+# locales/ar.osy:1085: PeriodWords
+# locales/ar.osy:1087: PeriodWords
+# locales/ar.osy:1088: FromPhrase
+# locales/ar.osy:1091: PlaceCaseHold
+# locales/ar.osy:1092: PlaceCaseHold
+# locales/ar.osy:1096: PlaceHold
+# locales/ar.osy:1097: PlaceHold
+# locales/ar.osy:1101: PlanReviewNow
+# locales/ar.osy:1102: PlanReviewNow
+# locales/ar.osy:1105: PlanReviewNow
+# locales/ar.osy:1109: PresetChanges
+# locales/ar.osy:1110: PresetChanges
+# locales/ar.osy:1114: PresetChanges
+# locales/ar.osy:1187: ProveItIsMe
+# locales/ar.osy:1188: ProveItIsMe
+# locales/ar.osy:1190: AskAboutMe
+# locales/ar.osy:1191: MySubject
+# locales/ar.osy:1192: WhatWeKeepAboutMe
+# locales/ar.osy:1234: RefuseLifted
+# locales/ar.osy:1235: RefuseLifted
+# locales/ar.osy:1239: RefusePastReview
+# locales/ar.osy:1240: RefusePastReview
+# locales/ar.osy:12: AskToLift
+# locales/ar.osy:1345: RetentionLimitRefusal
+# locales/ar.osy:1346: RetentionLimitRefusal
+# locales/ar.osy:1348: RetentionLimitRefusal
+# locales/ar.osy:1350: RetentionLimitRefusal
+# locales/ar.osy:1351: RetentionLimitRefusal
+# locales/ar.osy:1354: RetentionPresets
+# locales/ar.osy:1355: RetentionPresets
+# locales/ar.osy:1358: RetentionPresets
+# locales/ar.osy:1361: RetentionPresets
+# locales/ar.osy:1364: RetentionPresets
+# locales/ar.osy:1367: RetentionPresets
+# locales/ar.osy:1370: RetentionPresets
+# locales/ar.osy:1373: RetentionPresets
+# locales/ar.osy:1377: RetentionSentence
+# locales/ar.osy:1378: RetentionSentence
+# locales/ar.osy:1380: RetentionSentence
+# locales/ar.osy:1381: FromPhrase
+# locales/ar.osy:1384: StandsFor
+# locales/ar.osy:1385: StandsFor
+# locales/ar.osy:1386: StandsFor
+# locales/ar.osy:1388: StandsFor
+# locales/ar.osy:1389: StandsFor
+# locales/ar.osy:1391: StandsFor
+# locales/ar.osy:1392: StandsFor
+# locales/ar.osy:1395: WhatACopyIs
+# locales/ar.osy:1396: WhatACopyIs
+# locales/ar.osy:1397: WhatACopyIs
+# locales/ar.osy:13: AskToLift
+# locales/ar.osy:1400: WhatAMoveIs
+# locales/ar.osy:1401: WhatAMoveIs
+# locales/ar.osy:1402: WhatAMoveIs
+# locales/ar.osy:1405: WhatAskingDoes
+# locales/ar.osy:1406: WhatAskingDoes
+# locales/ar.osy:1409: WhatAskingDoes
+# locales/ar.osy:1412: WhatAskingDoes
+# locales/ar.osy:1413: PeriodWords
+# locales/ar.osy:1416: WhatAskingDoes
+# locales/ar.osy:16: AskToLift
+# locales/ar.osy:176: ExtendDeadline
+# locales/ar.osy:177: ExtendDeadline
+# locales/ar.osy:180: ExtendDeadline
+# locales/ar.osy:183: ExtendDeadline
+# locales/ar.osy:186: ExtendDeadline
+# locales/ar.osy:189: ExtendDeadline
+# locales/ar.osy:193: FactsOf
+# locales/ar.osy:194: FactsOf
+# locales/ar.osy:197: FactsOf
+# locales/ar.osy:201: FactsOf
+# locales/ar.osy:205: FactsOf
+# locales/ar.osy:209: FactsOf
+# locales/ar.osy:20: AskWithProof
+# locales/ar.osy:210: PeriodWords
+# locales/ar.osy:213: FactsOf
+# locales/ar.osy:217: FactsOf
+# locales/ar.osy:21: AskWithProof
+# locales/ar.osy:221: FetchMyExport
+# locales/ar.osy:222: FetchMyExport
+# locales/ar.osy:224: FetchExportByLink
+# locales/ar.osy:226: FetchMyExport
+# locales/ar.osy:228: FetchExportByLink
+# locales/ar.osy:22: AskWithProof
+# locales/ar.osy:230: FetchMyExport
+# locales/ar.osy:234: FileRequest
+# locales/ar.osy:235: FileRequest
+# locales/ar.osy:238: FileRequest
+# locales/ar.osy:23: AskAboutAnAddressWithProof
+# locales/ar.osy:241: FileRequest
+# locales/ar.osy:245: FromPhrase
+# locales/ar.osy:246: FromPhrase
+# locales/ar.osy:248: FromPhrase
+# locales/ar.osy:250: FromPhrase
+# locales/ar.osy:252: FromPhrase
+# locales/ar.osy:255: HeldSentence
+# locales/ar.osy:256: HeldSentence
+# locales/ar.osy:257: HeldSentence
+# locales/ar.osy:260: HeldWords
+# locales/ar.osy:261: HeldWords
+# locales/ar.osy:262: HeldWords
+# locales/ar.osy:264: HeldWords
+# locales/ar.osy:265: HeldWords
+# locales/ar.osy:267: HeldWords
+# locales/ar.osy:269: HeldWords
+# locales/ar.osy:340: HoldReviewOf
+# locales/ar.osy:341: HoldReviewOf
+# locales/ar.osy:343: HoldRows
+# locales/ar.osy:456: HowLongWords
+# locales/ar.osy:457: HowLongWords
+# locales/ar.osy:458: PeriodWords
+# locales/ar.osy:459: KeptOf
+# locales/ar.osy:461: HowLongWords
+# locales/ar.osy:464: InTheCopy
+# locales/ar.osy:465: InTheCopy
+# locales/ar.osy:466: HeldOf
+# locales/ar.osy:467: InTheCopy
+# locales/ar.osy:470: KeepOnCompellingGrounds
+# locales/ar.osy:471: KeepOnCompellingGrounds
+# locales/ar.osy:475: KeepOnCompellingGrounds
+# locales/ar.osy:478: KeepOnCompellingGrounds
+# locales/ar.osy:482: KeptOf
+# locales/ar.osy:483: KeptOf
+# locales/ar.osy:755: MyRequestRows
+# locales/ar.osy:756: MyRequestRows
+# locales/ar.osy:760: MyRequestRows
+# locales/ar.osy:764: MyRequestRows
+# locales/ar.osy:780: NoSelfService
+# locales/ar.osy:781: NoSelfService
+# locales/ar.osy:783: NoSelfService
+# locales/ar.osy:785: NoSelfService
+# locales/ar.osy:786: NoSelfService
+# locales/ar.osy:7: AskAboutAnAddress
+# locales/ar.osy:80: AskedFor
+# locales/ar.osy:81: AskedFor
+# locales/ar.osy:82: AskedFor
+# locales/ar.osy:84: AskedFor
+# locales/ar.osy:85: AskedFor
+# locales/ar.osy:87: AskedFor
+# locales/ar.osy:88: AskedFor
+# locales/ar.osy:8: AskAboutAnAddress
+# locales/ar.osy:90: AskedFor
+# locales/ar.osy:91: AskedFor
+# locales/ar.osy:94: CategoryOf
+# locales/ar.osy:95: CategoryOf
+# locales/sv.osy:1084: PeriodWords
+# locales/sv.osy:1085: PeriodWords
+# locales/sv.osy:1087: PeriodWords
+# locales/sv.osy:1088: FromPhrase
+# locales/sv.osy:1091: PlaceCaseHold
+# locales/sv.osy:1092: PlaceCaseHold
+# locales/sv.osy:1096: PlaceHold
+# locales/sv.osy:1097: PlaceHold
+# locales/sv.osy:1101: PlanReviewNow
+# locales/sv.osy:1102: PlanReviewNow
+# locales/sv.osy:1105: PlanReviewNow
+# locales/sv.osy:1109: PresetChanges
+# locales/sv.osy:1110: PresetChanges
+# locales/sv.osy:1114: PresetChanges
+# locales/sv.osy:1187: ProveItIsMe
+# locales/sv.osy:1188: ProveItIsMe
+# locales/sv.osy:1190: AskAboutMe
+# locales/sv.osy:1191: MySubject
+# locales/sv.osy:1192: WhatWeKeepAboutMe
+# locales/sv.osy:1234: RefuseLifted
+# locales/sv.osy:1235: RefuseLifted
+# locales/sv.osy:1239: RefusePastReview
+# locales/sv.osy:1240: RefusePastReview
+# locales/sv.osy:12: AskToLift
+# locales/sv.osy:1345: RetentionLimitRefusal
+# locales/sv.osy:1346: RetentionLimitRefusal
+# locales/sv.osy:1348: RetentionLimitRefusal
+# locales/sv.osy:1350: RetentionLimitRefusal
+# locales/sv.osy:1351: RetentionLimitRefusal
+# locales/sv.osy:1354: RetentionPresets
+# locales/sv.osy:1355: RetentionPresets
+# locales/sv.osy:1358: RetentionPresets
+# locales/sv.osy:1361: RetentionPresets
+# locales/sv.osy:1364: RetentionPresets
+# locales/sv.osy:1367: RetentionPresets
+# locales/sv.osy:1370: RetentionPresets
+# locales/sv.osy:1373: RetentionPresets
+# locales/sv.osy:1377: RetentionSentence
+# locales/sv.osy:1378: RetentionSentence
+# locales/sv.osy:1380: RetentionSentence
+# locales/sv.osy:1381: FromPhrase
+# locales/sv.osy:1384: StandsFor
+# locales/sv.osy:1385: StandsFor
+# locales/sv.osy:1386: StandsFor
+# locales/sv.osy:1388: StandsFor
+# locales/sv.osy:1389: StandsFor
+# locales/sv.osy:1391: StandsFor
+# locales/sv.osy:1392: StandsFor
+# locales/sv.osy:1395: WhatACopyIs
+# locales/sv.osy:1396: WhatACopyIs
+# locales/sv.osy:1397: WhatACopyIs
+# locales/sv.osy:13: AskToLift
+# locales/sv.osy:1400: WhatAMoveIs
+# locales/sv.osy:1401: WhatAMoveIs
+# locales/sv.osy:1402: WhatAMoveIs
+# locales/sv.osy:1405: WhatAskingDoes
+# locales/sv.osy:1406: WhatAskingDoes
+# locales/sv.osy:1409: WhatAskingDoes
+# locales/sv.osy:1412: WhatAskingDoes
+# locales/sv.osy:1413: PeriodWords
+# locales/sv.osy:1416: WhatAskingDoes
+# locales/sv.osy:16: AskToLift
+# locales/sv.osy:176: ExtendDeadline
+# locales/sv.osy:177: ExtendDeadline
+# locales/sv.osy:180: ExtendDeadline
+# locales/sv.osy:183: ExtendDeadline
+# locales/sv.osy:186: ExtendDeadline
+# locales/sv.osy:189: ExtendDeadline
+# locales/sv.osy:193: FactsOf
+# locales/sv.osy:194: FactsOf
+# locales/sv.osy:197: FactsOf
+# locales/sv.osy:201: FactsOf
+# locales/sv.osy:205: FactsOf
+# locales/sv.osy:209: FactsOf
+# locales/sv.osy:20: AskWithProof
+# locales/sv.osy:210: PeriodWords
+# locales/sv.osy:213: FactsOf
+# locales/sv.osy:217: FactsOf
+# locales/sv.osy:21: AskWithProof
+# locales/sv.osy:221: FetchMyExport
+# locales/sv.osy:222: FetchMyExport
+# locales/sv.osy:224: FetchExportByLink
+# locales/sv.osy:226: FetchMyExport
+# locales/sv.osy:228: FetchExportByLink
+# locales/sv.osy:22: AskWithProof
+# locales/sv.osy:230: FetchMyExport
+# locales/sv.osy:234: FileRequest
+# locales/sv.osy:235: FileRequest
+# locales/sv.osy:238: FileRequest
+# locales/sv.osy:23: AskAboutAnAddressWithProof
+# locales/sv.osy:241: FileRequest
+# locales/sv.osy:245: FromPhrase
+# locales/sv.osy:246: FromPhrase
+# locales/sv.osy:248: FromPhrase
+# locales/sv.osy:250: FromPhrase
+# locales/sv.osy:252: FromPhrase
+# locales/sv.osy:255: HeldSentence
+# locales/sv.osy:256: HeldSentence
+# locales/sv.osy:257: HeldSentence
+# locales/sv.osy:260: HeldWords
+# locales/sv.osy:261: HeldWords
+# locales/sv.osy:262: HeldWords
+# locales/sv.osy:264: HeldWords
+# locales/sv.osy:265: HeldWords
+# locales/sv.osy:267: HeldWords
+# locales/sv.osy:269: HeldWords
+# locales/sv.osy:340: HoldReviewOf
+# locales/sv.osy:341: HoldReviewOf
+# locales/sv.osy:343: HoldRows
+# locales/sv.osy:456: HowLongWords
+# locales/sv.osy:457: HowLongWords
+# locales/sv.osy:458: PeriodWords
+# locales/sv.osy:459: KeptOf
+# locales/sv.osy:461: HowLongWords
+# locales/sv.osy:464: InTheCopy
+# locales/sv.osy:465: InTheCopy
+# locales/sv.osy:466: HeldOf
+# locales/sv.osy:467: InTheCopy
+# locales/sv.osy:470: KeepOnCompellingGrounds
+# locales/sv.osy:471: KeepOnCompellingGrounds
+# locales/sv.osy:475: KeepOnCompellingGrounds
+# locales/sv.osy:478: KeepOnCompellingGrounds
+# locales/sv.osy:482: KeptOf
+# locales/sv.osy:483: KeptOf
+# locales/sv.osy:755: MyRequestRows
+# locales/sv.osy:756: MyRequestRows
+# locales/sv.osy:760: MyRequestRows
+# locales/sv.osy:764: MyRequestRows
+# locales/sv.osy:780: NoSelfService
+# locales/sv.osy:781: NoSelfService
+# locales/sv.osy:783: NoSelfService
+# locales/sv.osy:785: NoSelfService
+# locales/sv.osy:786: NoSelfService
+# locales/sv.osy:7: AskAboutAnAddress
+# locales/sv.osy:80: AskedFor
+# locales/sv.osy:81: AskedFor
+# locales/sv.osy:82: AskedFor
+# locales/sv.osy:84: AskedFor
+# locales/sv.osy:85: AskedFor
+# locales/sv.osy:87: AskedFor
+# locales/sv.osy:88: AskedFor
+# locales/sv.osy:8: AskAboutAnAddress
+# locales/sv.osy:90: AskedFor
+# locales/sv.osy:91: AskedFor
+# locales/sv.osy:94: CategoryOf
+# locales/sv.osy:95: CategoryOf
+# model/Marks.osy:127: Forget
+# model/Marks.osy:164: Forget
+# model/Marks.osy:45: MarkAbout
+# model/Marks.osy:9: MarkAbout
+# model/Settings.osy:81: ApplyPreset
+# model/Settings.osy:81: ConfirmCategory
+# model/Settings.osy:81: SetRetention
+# package.osy:18: Holders
+
+## homes — name, kind, home, as; why; how many references name it
+AddressProofs               function  -> PrivacyAsk          static              # its users · 5 references in 1 file
+AllCategories               function  -> PrivacyHolders      static              # pinned · 15 references in 9 files
+ApplyPreset                 function  -> RetentionSetting    static              # pinned · 2 references in 1 file
+ApproveRequest              function  -> PrivacyRequest      instance (r)        # first parameter · 84 references in 43 files
+AskAboutAnAddress           function  -> PrivacyAsk          static              # returns its type · 10 references in 3 files
+AskAboutAnAddressWithProof  function  -> PrivacyAsk          static              # names it most · 1 reference in 1 file
+AskAboutMe                  function  -> PrivacyAsk          static              # returns its type · 11 references in 5 files
+AskToLift                   function  -> LegalHold           instance (hold)     # its one caller · 2 references in 1 file
+AskWithNoAccount            function  -> PrivacyAsk          static              # named in PrivacyAsk's security · 2 references in 1 file
+AskWithProof                function  -> PrivacyAsk          static              # names it most · 1 reference in 1 file
+AskedFor                    function  -> PrivacyRequest      static              # pinned · 1 reference in 1 file
+AsksWithNoAccountFrom       function  -> PrivacyAsk          static              # named in PrivacyAsk's security · 2 references in 1 file
+CallerFingerprint           function  -> PrivacyRequest      static              # pinned · 1 reference in 1 file
+CanAskForMyself             function  -> PrivacyAsk          static              # pinned · 2 references in 2 files
+CanAskWithoutAnAccount      function  -> PrivacyAsk          static              # pinned · 3 references in 3 files
+CaseHoldOf                  function  -> LegalHold           static              # pinned · 2 references in 1 file
+CaseHoldShown               function  -> LegalHold           static              # pinned · 1 reference in 1 file
+CategoryOf                  function  -> PrivacyHolders      static              # pinned · 126 references in 35 files
+ComplaintsGoTo              function  -> PrivacyController   static              # pinned · 1 reference in 1 file
+ConfirmAnAddress            function  -> PrivacyAsk          static              # pinned · 6 references in 3 files
+ConfirmCategory             function  -> RetentionSetting    static              # names it most · no references
+ConfirmHoldLift             function  -> LegalHold           instance (hold)     # first parameter · 3 references in 2 files
+ConfirmItIsMe               function  -> PrivacyAsk          static              # pinned · 9 references in 5 files
+ControllerByTheApp          function  -> PrivacyController   static              # pinned · 2 references in 2 files
+ControllerName              function  -> PrivacyController   static              # names it most · 5 references in 4 files
+CountForTally               function  -> HeldTally           instance (t)        # its one caller · 1 reference in 1 file
+CountMarks                  function  -> SubjectMark         static              # names it most · 1 reference in 1 file
+Covers                      function  -> LegalHold           instance (hold)     # first parameter · 1 reference in 1 file
+DeclarationProblems         function  -> PrivacyRequest      static              # its users · 2 references in 2 files
+Deliver                     function  -> PrivacyRequest      instance (r)        # its one caller · 1 reference in 1 file
+DrawRequestPlan             function  -> PrivacyRequest      instance (r)        # first parameter · 2 references in 2 files
+EndHold                     function  -> LegalHold           instance (hold)     # its one caller · 2 references in 1 file
+ExpireExports               function  -> PrivacyRequest      static              # names it most · 2 references in 1 file
+ExportDays                  function  -> PrivacyRequest      static              # its users · 1 reference in 1 file
+ExportOf                    function  -> PrivacyRequest      instance (r)        # first parameter · 16 references in 12 files
+ExportReady                 function  -> PrivacyRequest      instance (r)        # first parameter · 2 references in 2 files
+ExtendDeadline              function  -> PrivacyRequest      instance (r)        # its one caller · 1 reference in 1 file
+ExtendRequest               function  -> PrivacyRequest      instance (r)        # first parameter · 6 references in 3 files
+FactsOf                     function  -> PrivacyRequest      static              # pinned · 3 references in 3 files
+FetchExportByLink           function  -> ExportFetch         static              # names it most · 3 references in 2 files
+FetchMyExport               function  -> PrivacyRequest      instance (request)  # first parameter · 4 references in 2 files
+FetchMyExportById           function  -> PrivacyRequest      static              # names it most · 1 reference in 1 file
+FileAsk                     function  -> PrivacyAsk          instance (ask)      # its one caller · 1 reference in 1 file
+FileRequest                 function  -> PrivacyRequest      static              # returns its type · 87 references in 41 files
+Forget                      function  -> LegalHold           instance (hold)     # its one caller · 1 reference in 1 file
+ForgetMarks                 function  -> SubjectMark         static              # names it most · 1 reference in 1 file
+ForgetMarksOn               function  -> SubjectMark         static              # names it most · 5 references in 5 files
+FromPhrase                  function  -> PrivacyRequest      static              # its users · 2 references in 2 files
+HeldCaseRows                function  -> LegalHold           static              # pinned · 4 references in 4 files
+HeldOf                      function  -> HeldTally           static              # pinned · 6 references in 1 file
+HeldSentence                function  -> PrivacyRequest      static              # its users · 7 references in 5 files
+HeldWords                   function  -> HeldTally           static              # pinned · 1 reference in 1 file
+HoldLiftNeedsSecondPerson   function  -> LegalHold           static              # its users · 3 references in 3 files
+HoldLiftNow                 function  -> LegalHold           static              # pinned · 2 references in 2 files
+HoldReviewOf                function  -> HoldReview          static              # names it most · 1 reference in 1 file
+HoldReviewTitle             function  -> LegalHold           instance (hold)     # first parameter · 1 reference in 1 file
+HoldReviewWithin            function  -> LegalHold           static              # its users · 1 reference in 1 file
+HoldRows                    function  -> LegalHold           static              # names it most · 1 reference in 1 file
+Holders                     function  -> PrivacyHolders      static              # pinned · 13 references in 8 files
+HowLongWords                function  -> PrivacyRequest      static              # its users · 1 reference in 1 file
+InTheCopy                   function  -> HeldTally           static              # pinned · 1 reference in 1 file
+IsCaseHeld                  function  -> LegalHold           static              # names it most · 3 references in 3 files
+IsEmptyJson                 function  -> PrivacyRequest      static              # its users · 1 reference in 1 file
+IsHeld                      function  -> LegalHold           static              # pinned · 15 references in 7 files
+IsHoldReview                function  -> HoldReview          static              # names it most · no references
+IsKept                      function  -> PrivacyRequest      static              # pinned · 11 references in 5 files
+IsKeyHeld                   function  -> LegalHold           static              # pinned · 2 references in 2 files
+IsMarkedHeld                function  -> SubjectMark         static              # names it most · 8 references in 5 files
+IsWaiting                   function  -> PrivacyRequest      instance (r)        # first parameter · 4 references in 2 files
+KeepHolding                 function  -> LegalHold           instance (hold)     # first parameter · 1 reference in 1 file
+KeepOnCompellingGrounds     function  -> PlanLine            instance (line)     # first parameter · 1 reference in 1 file
+KeepUntil                   function  -> RetentionSetting    static              # pinned · 36 references in 15 files
+KeptOf                      function  -> HeldTally           static              # its users · 2 references in 1 file
+KeptThrough                 function  -> PrivacyRequest      static              # its users · 5 references in 5 files
+KeysOf                      function  -> SubjectMark         static              # its users · 5 references in 1 file
+LegalHoldsInForce           function  -> LegalHold           static              # returns its type · 5 references in 3 files
+LiftHold                    function  -> LegalHold           instance (hold)     # first parameter · 10 references in 6 files
+LinksOf                     function  -> PrivacyRequest      instance (r)        # first parameter · 2 references in 1 file
+MailToCount                 function  -> MailPersonalData    static              # its users · 1 reference in 1 file
+MarkAbout                   function  -> SubjectMark         static              # named in SubjectMark's security · 19 references in 8 files
+MarkedAccountsOf            function  -> SubjectMark         static              # names it most · 1 reference in 1 file
+MarkedRows                  function  -> SubjectMark         static              # names it most · 1 reference in 1 file
+MarksOf                     function  -> SubjectMark         static              # names it most · 1 reference in 1 file
+MyRequestRows               function  -> PrivacyRequest      static              # pinned · 1 reference in 1 file
+MyRequests                  function  -> PrivacyRequest      static              # returns its type · 5 references in 2 files
+MySubject                   function  -> PrivacyRequest      static              # pinned · 1 reference in 1 file
+NoSelfService               function  -> PrivacyAsk          static              # its users · 7 references in 2 files
+OpenHold                    function  -> LegalHold           static              # returns its type · 2 references in 1 file
+OpenHoldReview              function  -> LegalHold           instance (hold)     # its one caller · 1 reference in 1 file
+PeriodWords                 function  -> PrivacyRequest      static              # pinned · 4 references in 3 files
+PlaceCaseHold               function  -> LegalHold           static              # returns its type · 8 references in 5 files
+PlaceHold                   function  -> LegalHold           static              # returns its type · 20 references in 11 files
+PlanReviewNow               function  -> PrivacyRequest      static              # pinned · 4 references in 3 files
+PresetChanges               function  -> RetentionSetting    static              # pinned · 2 references in 2 files
+ProofLasts                  function  -> PrivacyAsk          static              # its users · 2 references in 1 file
+Proofs                      function  -> PrivacyAsk          static              # pinned · 5 references in 1 file
+ProveAnAddress              function  -> PrivacyAsk          static              # pinned · 6 references in 3 files
+ProveItIsMe                 function  -> PrivacyAsk          static              # pinned · 10 references in 5 files
+PurgeExpired                function  -> PurgeRecord         static              # names it most · 2 references in 1 file
+PurgeNow                    function  -> PurgeAsk            static              # names it most · 37 references in 10 files
+ReachRow                    function  -> SubjectMark         static              # its users · 3 references in 1 file
+ReadableExportOf            function  -> PrivacyRequest      instance (r)        # first parameter · 3 references in 2 files
+ReadablePathOf              function  -> PrivacyRequest      static              # its users · 4 references in 3 files
+RecheckWaiting              function  -> PrivacyRequest      static              # names it most · 4 references in 4 files
+RecordKeptFor               function  -> LegalHold           instance (hold)     # its one caller · 1 reference in 1 file
+RecordsOfProcessing         function  -> PrivacyController   static              # pinned · 4 references in 3 files
+RefuseLifted                function  -> LegalHold           static              # its one caller · 2 references in 1 file
+RefusePastReview            function  -> LegalHold           static              # its one caller · 1 reference in 1 file
+ResponseFor                 function  -> PrivacyRequest      instance (r)        # first parameter · 1 reference in 1 file
+RetentionLimitRefusal       function  -> RetentionSetting    static              # its users · 2 references in 2 files
+RetentionOf                 function  -> RetentionSetting    static              # names it most · 27 references in 17 files
+RetentionPresets            function  -> RetentionSetting    static              # pinned · 3 references in 2 files
+RetentionRefusal            function  -> RetentionSetting    static              # its users · 1 reference in 1 file
+RetentionRows               function  -> RetentionSetting    static              # pinned · 4 references in 3 files
+RetentionSentence           function  -> PrivacyRequest      static              # pinned · 4 references in 3 files
+RetryRequest                function  -> PrivacyRequest      instance (r)        # first parameter · 3 references in 3 files
+ReviewHold                  function  -> LegalHold           instance (hold)     # first parameter · 3 references in 3 files
+ReviewIn                    function  -> LegalHold           instance (hold)     # its one caller · 1 reference in 1 file
+RowsAbout                   function  -> SubjectMark         static              # names it most · 19 references in 6 files
+RunPlan                     function  -> PrivacyRequest      instance (r)        # first parameter · 1 reference in 1 file
+SetRetention                function  -> RetentionSetting    static              # names it most · 10 references in 5 files
+SettleHoldReview            function  -> LegalHold           instance (hold)     # its one caller · 3 references in 1 file
+StandsFor                   function  -> PrivacyRequest      static              # pinned · 1 reference in 1 file
+StartDailyPurge             function  -> RetentionWatch      static              # names it most · 1 reference in 1 file
+StartOfDay                  function  -> LegalHold           static              # pinned · 4 references in 3 files
+StartOfPeriod               function  -> RetentionSetting    static              # pinned · 1 reference in 1 file
+StatutoryDue                function  -> PrivacyRequest      static              # pinned · 8 references in 5 files
+SubjectOf                   function  -> PrivacyRequest      instance (r)        # first parameter · 5 references in 3 files
+SubjectOfAccount            function  -> HeldTally           static              # pinned · 2 references in 1 file
+SubjectOfHold               function  -> LegalHold           instance (hold)     # first parameter · 2 references in 2 files
+TitleOf                     function  -> PrivacyRequest      static              # pinned · 4 references in 4 files
+UnconfirmedCategories       function  -> RetentionSetting    static              # pinned · no references
+WhatACopyIs                 function  -> PrivacyRequest      static              # pinned · 1 reference in 1 file
+WhatAMoveIs                 function  -> PrivacyRequest      static              # pinned · 1 reference in 1 file
+WhatAskingDoes              function  -> HeldTally           static              # pinned · 4 references in 2 files
+WhatWeKeep                  function  -> HeldTally           static              # pinned · 1 reference in 1 file
+WhatWeKeepAboutMe           function  -> HeldTally           static              # names it most · 7 references in 3 files
+WriteExport                 function  -> PrivacyRequest      instance (r)        # first parameter · 1 reference in 1 file
+WriteSetting                function  -> RetentionSetting    static              # returns its type · 2 references in 1 file
+
+## beside — a workflow stays its own type, in its tracked entity's file
+DailyPurge                  workflow  -> RetentionWatch      # it tracks RetentionWatch; a workflow stays its own type
+LegalHoldRun                workflow  -> LegalHold           # it tracks LegalHold; a workflow stays its own type
+ManualPurge                 workflow  -> PurgeAsk            # it tracks PurgeAsk; a workflow stays its own type
+PrivacyIntake               workflow  -> PrivacyAsk          # it tracks PrivacyAsk; a workflow stays its own type
+PrivacyRequestRun           workflow  -> PrivacyRequest      # it tracks PrivacyRequest; a workflow stays its own type
+PrivacyTally                workflow  -> HeldTally           # it tracks HeldTally; a workflow stays its own type
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+RetentionBasis              enum      -> model/RetentionBasis.osy      # from model/Contract.osy
+RetentionStart              enum      -> model/RetentionStart.osy      # from model/Contract.osy
+RecordKind                  enum      -> model/RecordKind.osy          # from model/Contract.osy
+DataCategory                class     -> model/DataCategory.osy        # from model/Contract.osy
+DataSubject                 class     -> model/DataSubject.osy         # from model/Contract.osy
+ExportSection               class     -> model/ExportSection.osy       # from model/Contract.osy
+ExportItem                  class     -> model/ExportItem.osy          # from model/Contract.osy
+ExportField                 class     -> model/ExportField.osy         # from model/Contract.osy
+IPersonalDataHolder         interface -> model/IPersonalDataHolder.osy # from model/Contract.osy
+OnErasure                   enum      -> model/OnErasure.osy           # from model/Contract.osy
+Identifier                  enum      -> model/Identifier.osy          # from model/Contract.osy
+PrivacyController           entity    -> model/PrivacyController.osy   # from model/Controller.osy
+ControllerSettingsSections  class     -> model/ControllerSettingsSections.osy # from model/ControllerEditor.osy
+ReadableExport              class     -> model/ReadableExport.osy      # from model/Export.osy
+ReadablePart                class     -> model/ReadablePart.osy        # from model/Export.osy
+ReadableExportCopy          component -> model/ReadableExportCopy.osy  # from model/Export.osy
+CaseHoldFacts               class     -> model/CaseHoldFacts.osy       # from model/HoldControl.osy
+HoldReviewFacts             class     -> model/HoldReviewFacts.osy     # from model/HoldReview.osy
+ProcessingRecord            class     -> model/ProcessingRecord.osy    # from model/Holders.osy
+PlacesLegalHolds            policy    -> model/PlacesLegalHolds.osy    # from model/Holds.osy
+HoldState                   enum      -> model/HoldState.osy           # from model/Holds.osy
+LegalHold                   entity    -> model/LegalHold.osy           # from model/Holds.osy
+LegalHoldRun                workflow  -> model/LegalHold.osy           # from model/Holds.osy
+LegalHoldSettingsSections   class     -> model/LegalHoldSettingsSections.osy # from model/LegalHoldsEditor.osy
+HoldRow                     class     -> model/HoldRow.osy             # from model/LegalHoldsEditor.osy
+HoldLiftFacts               class     -> model/HoldLiftFacts.osy       # from model/LegalHoldsEditor.osy
+MailPersonalData            class     -> model/MailPersonalData.osy    # from model/Mail.osy
+SentMailRow                 class     -> model/SentMailRow.osy         # from model/Mail.osy
+SubjectMark                 entity    -> model/SubjectMark.osy         # from model/Marks.osy
+SubjectRow                  class     -> model/SubjectRow.osy          # from model/Marks.osy
+ISubjectLinks               interface -> model/ISubjectLinks.osy       # from model/Marks.osy
+MarkedRow                   class     -> model/MarkedRow.osy           # from model/Marks.osy
+MyRequestRow                class     -> model/MyRequestRow.osy        # from model/MyPrivacy.osy
+PlatformPersonalData        class     -> model/PlatformPersonalData.osy # from model/Platform.osy
+PlanRow                     class     -> model/PlanRow.osy             # from model/PrivacyRequestPane.osy
+RequestFacts                class     -> model/RequestFacts.osy        # from model/PrivacyRequestPane.osy
+PurgeRecord                 entity    -> model/PurgeRecord.osy         # from model/Purge.osy
+PurgeAskState               enum      -> model/PurgeAskState.osy       # from model/Purge.osy
+PurgeAsk                    entity    -> model/PurgeAsk.osy            # from model/Purge.osy
+RetentionWatchState         enum      -> model/RetentionWatchState.osy # from model/Purge.osy
+RetentionWatch              entity    -> model/RetentionWatch.osy      # from model/Purge.osy
+ManualPurge                 workflow  -> model/PurgeAsk.osy            # from model/Purge.osy
+DailyPurge                  workflow  -> model/RetentionWatch.osy      # from model/Purge.osy
+RequestKind                 enum      -> model/RequestKind.osy         # from model/Requests.osy
+RequestState                enum      -> model/RequestState.osy        # from model/Requests.osy
+PlanOutcome                 enum      -> model/PlanOutcome.osy         # from model/Requests.osy
+IdentityCheck               enum      -> model/IdentityCheck.osy       # from model/Requests.osy
+PrivacyRequest              entity    -> model/PrivacyRequest.osy      # from model/Requests.osy
+PlanLine                    entity    -> model/PlanLine.osy            # from model/Requests.osy
+PrivacyRequestRun           workflow  -> model/PrivacyRequest.osy      # from model/Requests.osy
+PrivacySettingsSections     class     -> model/PrivacySettingsSections.osy # from model/RetentionEditor.osy
+RetentionRow                class     -> model/RetentionRow.osy        # from model/RetentionEditor.osy
+PlanReviewFacts             class     -> model/PlanReviewFacts.osy     # from model/RetentionEditor.osy
+IRequesterProof             interface -> model/IRequesterProof.osy     # from model/Self.osy
+IAddressProof               interface -> model/IAddressProof.osy       # from model/Self.osy
+ProofStarted                class     -> model/ProofStarted.osy        # from model/Self.osy
+AsksWithoutAnAccount        policy    -> model/AsksWithoutAnAccount.osy # from model/Self.osy
+AskState                    enum      -> model/AskState.osy            # from model/Self.osy
+PrivacyAsk                  entity    -> model/PrivacyAsk.osy          # from model/Self.osy
+ExportLink                  class     -> model/ExportLink.osy          # from model/Self.osy
+ExportFetch                 entity    -> model/ExportFetch.osy         # from model/Self.osy
+ExportLinks                 class     -> model/ExportLinks.osy         # from model/Self.osy
+KeptCategory                class     -> model/KeptCategory.osy        # from model/Self.osy
+TallyState                  enum      -> model/TallyState.osy          # from model/Self.osy
+HeldTally                   entity    -> model/HeldTally.osy           # from model/Self.osy
+HeldCounts                  class     -> model/HeldCounts.osy          # from model/Self.osy
+HeldCount                   class     -> model/HeldCount.osy           # from model/Self.osy
+PrivacyIntake               workflow  -> model/PrivacyAsk.osy          # from model/Self.osy
+PrivacyTally                workflow  -> model/HeldTally.osy           # from model/Self.osy
+ManagesPrivacy              policy    -> model/ManagesPrivacy.osy      # from model/Settings.osy
+PrivacySetup                class     -> model/PrivacySetup.osy        # from model/Settings.osy
+PrivacyMails                class     -> model/PrivacyMails.osy        # from model/Settings.osy
+PlanReview                  enum      -> model/PlanReview.osy          # from model/Settings.osy
+RetentionSetting            entity    -> model/RetentionSetting.osy    # from model/Settings.osy
+RetentionPreset             class     -> model/RetentionPreset.osy     # from model/Settings.osy
+EffectiveRetention          class     -> model/EffectiveRetention.osy  # from model/Settings.osy
+RetentionChange             class     -> model/RetentionChange.osy     # from model/Settings.osy
+
+## stays
+AskChoice                   component # a type of its own
+AskState                    enum      # an enum keeps its name and place (it may type a stored field)
+AskWithoutAnAccount         component # a type of its own
+AskWithoutAnAccountPage     component # a type of its own
+AsksWithoutAnAccount        policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+CaseHoldFacts               class     # kept a type of its own: your `keep` line
+ControllerEditor            component # a type of its own
+ControllerSettings          component # a type of its own
+ControllerSettingsSections  class     # a class with behaviour stays its own type
+DataCategory                class     # kept a type of its own: your `keep` line
+DataSubject                 class     # kept a type of its own: your `keep` line
+EffectiveRetention          class     # kept a type of its own: your `keep` line
+ExportByLinkPage            component # a type of its own
+ExportFetch                 entity    # a type of its own
+ExportField                 class     # kept a type of its own: your `keep` line
+ExportItem                  class     # kept a type of its own: your `keep` line
+ExportLink                  class     # kept a type of its own: your `keep` line
+ExportLinks                 class     # kept a type of its own: your `keep` line
+ExportSaved                 component # a type of its own
+ExportSection               class     # kept a type of its own: your `keep` line
+HeldCount                   class     # kept a type of its own: your `keep` line
+HeldCounts                  class     # kept a type of its own: your `keep` line
+HeldTally                   entity    # a type of its own
+HoldControl                 component # a type of its own
+HoldLiftFacts               class     # kept a type of its own: your `keep` line
+HoldReview                  entity    # a type of its own
+HoldReviewFacts             class     # kept a type of its own: your `keep` line
+HoldReviewPane              component # a type of its own
+HoldRow                     class     # kept a type of its own: your `keep` line
+HoldState                   enum      # an enum keeps its name and place (it may type a stored field)
+IAddressProof               interface # an interface stays its own type
+IPersonalDataHolder         interface # an interface stays its own type
+IRequesterProof             interface # an interface stays its own type
+ISubjectLinks               interface # an interface stays its own type
+Identifier                  enum      # an enum keeps its name and place (it may type a stored field)
+IdentityCheck               enum      # an enum keeps its name and place (it may type a stored field)
+KeptCategory                class     # kept a type of its own: your `keep` line
+LegalHold                   entity    # a type of its own
+LegalHoldSettingsSections   class     # a class with behaviour stays its own type
+LegalHoldsEditor            component # a type of its own
+LegalHoldsSettings          component # a type of its own
+MailPersonalData            class     # a class with behaviour stays its own type
+ManagesPrivacy              policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+MarkedRow                   class     # kept a type of its own: your `keep` line
+MyPrivacy                   component # a type of its own
+MyPrivacyPage               component # a type of its own
+MyRequestRow                class     # kept a type of its own: your `keep` line
+OnErasure                   enum      # an enum keeps its name and place (it may type a stored field)
+PlacesLegalHolds            policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+PlanLine                    entity    # a type of its own
+PlanOutcome                 enum      # an enum keeps its name and place (it may type a stored field)
+PlanReview                  enum      # an enum keeps its name and place (it may type a stored field)
+PlanReviewFacts             class     # kept a type of its own: your `keep` line
+PlanRow                     class     # kept a type of its own: your `keep` line
+PlatformPersonalData        class     # a class with behaviour stays its own type
+PrivacyAsk                  entity    # a type of its own
+PrivacyController           entity    # a type of its own
+PrivacyHolders              class     # a class with behaviour stays its own type
+PrivacyMails                class     # a class with behaviour stays its own type
+PrivacyRequest              entity    # a type of its own
+PrivacyRequestPane          component # a type of its own
+PrivacySettings             component # a type of its own
+PrivacySettingsSections     class     # a class with behaviour stays its own type
+PrivacySetup                class     # its full name is a stored key — `Osysharp.Privacy.PrivacySetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+ProcessingRecord            class     # kept a type of its own: your `keep` line
+ProofStarted                class     # kept a type of its own: your `keep` line
+PurgeAsk                    entity    # a type of its own
+PurgeAskState               enum      # an enum keeps its name and place (it may type a stored field)
+PurgeRecord                 entity    # a type of its own
+ReadableExport              class     # kept a type of its own: your `keep` line
+ReadableExportCopy          component # a type of its own
+ReadablePart                class     # kept a type of its own: your `keep` line
+RecordKind                  enum      # an enum keeps its name and place (it may type a stored field)
+RequestFacts                class     # kept a type of its own: your `keep` line
+RequestKind                 enum      # an enum keeps its name and place (it may type a stored field)
+RequestState                enum      # an enum keeps its name and place (it may type a stored field)
+RetentionBasis              enum      # an enum keeps its name and place (it may type a stored field)
+RetentionChange             class     # kept a type of its own: your `keep` line
+RetentionEditor             component # a type of its own
+RetentionPreset             class     # kept a type of its own: your `keep` line
+RetentionRow                class     # kept a type of its own: your `keep` line
+RetentionSetting            entity    # a type of its own
+RetentionStart              enum      # an enum keeps its name and place (it may type a stored field)
+RetentionWatch              entity    # a type of its own
+RetentionWatchState         enum      # an enum keeps its name and place (it may type a stored field)
+SentMailRow                 class     # kept a type of its own: your `keep` line
+SubjectMark                 entity    # a type of its own
+SubjectRow                  class     # kept a type of its own: your `keep` line
+TallyState                  enum      # an enum keeps its name and place (it may type a stored field)
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads, a caller passes null or it is [JudgedFor] a parameter, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may (`private <Name>` under "pins")
+AddressProofs
+AskToLift
+AskWithNoAccount
+AskedFor
+AsksWithNoAccountFrom
+CountForTally
+Covers
+Deliver
+EndHold
+ExportDays
+ExtendDeadline
+FileAsk
+Forget
+FromPhrase
+HoldReviewTitle
+HoldReviewWithin
+HowLongWords
+IsEmptyJson
+IsWaiting
+KeptOf
+KeysOf
+MailToCount
+OpenHold
+OpenHoldReview
+ProofLasts
+ReachRow
+RecordKeptFor
+RefuseLifted
+RefusePastReview
+ResponseFor
+RetentionRefusal
+ReviewIn
+RunPlan
+SettleHoldReview
+StandsFor
+StartOfPeriod
+WriteExport
+WriteSetting
+
+## internal components — public, and drawn only by the package's own components: --apply writes `internal component` (a public component is the package's surface; draw it from an app, or name it in the package's docs, to keep it public)
+ControllerEditor            # drawn only by ControllerSettings
+LegalHoldsEditor            # drawn only by LegalHoldsSettings
+ExportSaved                 # drawn only by ExportByLinkPage, MyPrivacy
+AskChoice                   # drawn only by AskWithoutAnAccount, MyPrivacy
+RetentionEditor             # drawn only by PrivacySettings
+
+## pins
+pin AllCategories -> PrivacyHolders
+pin ApplyPreset -> RetentionSetting
+pin AskedFor -> PrivacyRequest
+pin CallerFingerprint -> PrivacyRequest
+pin CanAskForMyself -> PrivacyAsk
+pin CanAskWithoutAnAccount -> PrivacyAsk
+pin CaseHoldOf -> LegalHold
+pin CaseHoldShown -> LegalHold
+pin CategoryOf -> PrivacyHolders
+pin ComplaintsGoTo -> PrivacyController
+pin ConfirmAnAddress -> PrivacyAsk
+pin ConfirmItIsMe -> PrivacyAsk
+pin ControllerByTheApp -> PrivacyController
+pin FactsOf -> PrivacyRequest
+pin HeldCaseRows -> LegalHold
+pin HeldOf -> HeldTally
+pin HeldWords -> HeldTally
+pin HoldLiftNow -> LegalHold
+pin Holders -> PrivacyHolders
+pin InTheCopy -> HeldTally
+pin IsHeld -> LegalHold
+pin IsKept -> PrivacyRequest
+pin IsKeyHeld -> LegalHold
+pin KeepUntil -> RetentionSetting
+pin MyRequestRows -> PrivacyRequest
+pin MySubject -> PrivacyRequest
+pin PeriodWords -> PrivacyRequest
+pin PlanReviewNow -> PrivacyRequest
+pin PresetChanges -> RetentionSetting
+pin Proofs -> PrivacyAsk
+pin ProveAnAddress -> PrivacyAsk
+pin ProveItIsMe -> PrivacyAsk
+pin RecordsOfProcessing -> PrivacyController
+pin RetentionPresets -> RetentionSetting
+pin RetentionRows -> RetentionSetting
+pin RetentionSentence -> PrivacyRequest
+pin StandsFor -> PrivacyRequest
+pin StartOfDay -> LegalHold
+pin StartOfPeriod -> RetentionSetting
+pin StatutoryDue -> PrivacyRequest
+pin SubjectOfAccount -> HeldTally
+pin TitleOf -> PrivacyRequest
+pin UnconfirmedCategories -> RetentionSetting
+pin WhatACopyIs -> PrivacyRequest
+pin WhatAMoveIs -> PrivacyRequest
+pin WhatAskingDoes -> HeldTally
+pin WhatWeKeep -> HeldTally
+keep CaseHoldFacts
+keep DataCategory
+keep DataSubject
+keep EffectiveRetention
+keep ExportField
+keep ExportItem
+keep ExportLink
+keep ExportLinks
+keep ExportSection
+keep HeldCount
+keep HeldCounts
+keep HoldLiftFacts
+keep HoldReviewFacts
+keep HoldRow
+keep KeptCategory
+keep MarkedRow
+keep MyRequestRow
+keep PlanReviewFacts
+keep PlanRow
+keep ProcessingRecord
+keep ProofStarted
+keep ReadableExport
+keep ReadablePart
+keep RequestFacts
+keep RetentionChange
+keep RetentionPreset
+keep RetentionRow
+keep SentMailRow
+keep SubjectRow
+internal AskToLift
+internal AskWithNoAccount
+internal AsksWithNoAccountFrom
+internal CallerFingerprint
+internal CountForTally
+internal Deliver
+internal ExportDays
+internal ExtendDeadline
+internal FileAsk
+internal Forget
+internal HoldReviewTitle
+internal HoldReviewWithin
+internal HowLongWords
+internal IsEmptyJson
+internal IsWaiting
+internal KeptOf
+internal KeysOf
+internal MailToCount
+internal OpenHold
+internal OpenHoldReview
+internal ProofLasts
+internal ReachRow
+internal RecordKeptFor
+internal RefuseLifted
+internal RefusePastReview
+internal ResponseFor
+internal RetentionRefusal
+internal ReviewIn
+internal RunPlan
+internal SettleHoldReview
+internal WriteExport
+internal WriteSetting
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+AddressProofs               PrivacyAsk.AddressProofs                PrivacyAsk.AddressProofs
+AllCategories               PrivacyHolders.AllCategories            PrivacyHolders.Categories               # yours
+ApplyPreset                 RetentionSetting.ApplyPreset            RetentionSetting.ApplyPreset
+ApproveRequest              r.ApproveRequest                        r.Approve                               # yours
+AskAboutAnAddress           PrivacyAsk.AboutAnAddress               PrivacyAsk.AboutAnAddress
+AskAboutAnAddressWithProof  PrivacyAsk.AboutAnAddressWithProof      PrivacyAsk.AboutAnAddressWithProof
+AskAboutMe                  PrivacyAsk.AboutMe                      PrivacyAsk.AboutMe
+AskToLift                   hold.AskToLift                          hold.AskToLift
+AskWithNoAccount            PrivacyAsk.WithNoAccount                PrivacyAsk.WithNoAccount
+AskWithProof                PrivacyAsk.WithProof                    PrivacyAsk.WithProof
+AskedFor                    PrivacyRequest.AskedFor                 PrivacyRequest.AskedFor
+AsksWithNoAccountFrom       PrivacyAsk.WithNoAccountFrom            PrivacyAsk.WithNoAccountFrom
+CallerFingerprint           PrivacyRequest.CallerFingerprint        PrivacyRequest.CallerFingerprint
+CanAskForMyself             PrivacyAsk.CanAskForMyself              PrivacyAsk.CanAskForMyself
+CanAskWithoutAnAccount      PrivacyAsk.CanAskWithoutAnAccount       PrivacyAsk.CanAskWithoutAnAccount
+CaseHoldOf                  LegalHold.CaseHoldOf                    LegalHold.OnCase                        # yours
+CaseHoldShown               LegalHold.CaseHoldShown                 LegalHold.OnCaseShown                   # yours
+CategoryOf                  PrivacyHolders.CategoryOf               PrivacyHolders.Category                 # yours
+ComplaintsGoTo              PrivacyController.ComplaintsGoTo        PrivacyController.ComplaintsGoTo
+ConfirmAnAddress            PrivacyAsk.ConfirmAnAddress             PrivacyAsk.ConfirmAnAddress
+ConfirmCategory             RetentionSetting.ConfirmCategory        RetentionSetting.Confirm                # yours
+ConfirmHoldLift             hold.ConfirmHoldLift                    hold.ConfirmLift                        # yours
+ConfirmItIsMe               PrivacyAsk.ConfirmItIsMe                PrivacyAsk.ConfirmItIsMe
+ControllerByTheApp          PrivacyController.ByTheApp              PrivacyController.ByTheApp
+ControllerName              PrivacyController.ControllerName        PrivacyController.NameInForce           # needs a name: one word (candidate `Name`); yours
+CountForTally               t.CountForTally                         t.Gather                                # yours
+CountMarks                  SubjectMark.CountMarks                  SubjectMark.HowManyAbout                # yours
+Covers                      hold.Covers                             hold.Covers
+DeclarationProblems         PrivacyRequest.DeclarationProblems      PrivacyRequest.DeclarationProblems
+Deliver                     r.Deliver                               r.Deliver
+DrawRequestPlan             r.DrawRequestPlan                       r.DrawPlan                              # yours
+EndHold                     hold.EndHold                            hold.Discharge                          # yours
+ExpireExports               PrivacyRequest.ExpireExports            PrivacyRequest.ExpireExports
+ExportDays                  PrivacyRequest.ExportDays               PrivacyRequest.ExportDays
+ExportOf                    r.ExportOf                              r.ExportJson                            # yours
+ExportReady                 r.ExportReady                           r.ExportReady
+ExtendDeadline              r.ExtendDeadline                        r.ExtendDeadline
+ExtendRequest               r.ExtendRequest                         r.Extend                                # yours
+FactsOf                     PrivacyRequest.FactsOf                  PrivacyRequest.FactsOf
+FetchExportByLink           ExportFetch.ExportByLink                ExportFetch.ByLink                      # yours
+FetchMyExport               request.FetchMyExport                   request.MyExport                        # yours
+FetchMyExportById           PrivacyRequest.FetchMyExportById        PrivacyRequest.MyExportById             # yours
+FileAsk                     ask.FileAsk                             ask.Submit                              # yours
+FileRequest                 PrivacyRequest.FileRequest              PrivacyRequest.Open                     # yours
+Forget                      hold.Forget                             hold.Forget
+ForgetMarks                 SubjectMark.ForgetMarks                 SubjectMark.Forget                      # yours
+ForgetMarksOn               SubjectMark.ForgetMarksOn               SubjectMark.ForgetOn                    # yours
+FromPhrase                  PrivacyRequest.FromPhrase               PrivacyRequest.FromPhrase
+HeldCaseRows                LegalHold.HeldCaseRows                  LegalHold.HeldCaseRows
+HeldOf                      HeldTally.HeldOf                        HeldTally.HeldIn                        # needs a name: a lone preposition (`Of`); yours
+HeldSentence                PrivacyRequest.HeldSentence             PrivacyRequest.HeldSentence
+HeldWords                   HeldTally.HeldWords                     HeldTally.WordsFor                      # needs a name: one word (candidate `Words`); yours
+HoldLiftNeedsSecondPerson   LegalHold.LiftNeedsSecondPerson         LegalHold.LiftNeedsSecondPerson
+HoldLiftNow                 LegalHold.LiftNow                       LegalHold.LiftFactsNow                  # yours
+HoldReviewOf                HoldReview.HoldReviewOf                 HoldReview.FactsFor                     # needs a name: a lone preposition (`Of`); yours
+HoldReviewTitle             hold.ReviewTitle                        hold.ReviewTitle
+HoldReviewWithin            LegalHold.ReviewWithin                  LegalHold.ReviewWithin
+HoldRows                    LegalHold.HoldRows                      LegalHold.Rows                          # needs a name: one word (candidate `Rows`); yours
+Holders                     PrivacyHolders.Holders                  PrivacyHolders.All                      # yours
+HowLongWords                PrivacyRequest.HowLongWords             PrivacyRequest.HowLongWords
+InTheCopy                   HeldTally.InTheCopy                     HeldTally.InTheCopy
+IsCaseHeld                  LegalHold.IsCaseHeld                    LegalHold.IsCaseHeld
+IsEmptyJson                 PrivacyRequest.IsEmptyJson              PrivacyRequest.IsEmptyJson
+IsHeld                      LegalHold.IsHeld                        LegalHold.IsSubjectHeld                 # needs a name: another type's name (`IsHeld`); yours
+IsHoldReview                HoldReview.IsHoldReview                 HoldReview.IsReview                     # needs a name: one word (candidate `Is`); yours
+IsKept                      PrivacyRequest.IsKept                   PrivacyRequest.IsKept
+IsKeyHeld                   LegalHold.IsKeyHeld                     LegalHold.IsKeyHeld
+IsMarkedHeld                SubjectMark.IsMarkedHeld                SubjectMark.IsMarkedHeld
+IsWaiting                   r.IsWaiting                             r.IsWaiting
+KeepHolding                 hold.KeepHolding                        hold.KeepHolding
+KeepOnCompellingGrounds     line.KeepOnCompellingGrounds            line.KeepOnCompellingGrounds
+KeepUntil                   RetentionSetting.KeepUntil              RetentionSetting.KeepUntil
+KeptOf                      HeldTally.KeptOf                        HeldTally.KeptOf
+KeptThrough                 PrivacyRequest.KeptThrough              PrivacyRequest.KeptThrough
+KeysOf                      SubjectMark.KeysOf                      SubjectMark.KeysOf
+LegalHoldsInForce           LegalHold.InForce                       LegalHold.InForce
+LiftHold                    hold.LiftHold                           hold.Lift                               # yours
+LinksOf                     r.LinksOf                               r.LinksOf
+MailToCount                 MailPersonalData.ToCount                MailPersonalData.ToCount
+MarkAbout                   SubjectMark.MarkAbout                   SubjectMark.Attach                      # needs a name: a lone preposition (`About`); yours
+MarkedAccountsOf            SubjectMark.MarkedAccountsOf            SubjectMark.MarkedAccountsOf
+MarkedRows                  SubjectMark.MarkedRows                  SubjectMark.RowsOfKind                  # needs a name: another type's name (`MarkedRows`); yours
+MarksOf                     SubjectMark.MarksOf                     SubjectMark.AllAbout                    # needs a name: a lone preposition (`Of`); yours
+MyRequestRows               PrivacyRequest.MyRequestRows            PrivacyRequest.MyRows                   # needs a name: another type's name (`MyRequestRows`); yours
+MyRequests                  PrivacyRequest.MyRequests               PrivacyRequest.Mine                     # yours
+MySubject                   PrivacyRequest.MySubject                PrivacyRequest.MySubject
+NoSelfService               PrivacyAsk.NoSelfService                PrivacyAsk.NoSelfService
+OpenHold                    LegalHold.OpenHold                      LegalHold.Open                          # yours
+OpenHoldReview              hold.OpenHoldReview                     hold.OpenReview                         # yours
+PeriodWords                 PrivacyRequest.PeriodWords              PrivacyRequest.PeriodWords
+PlaceCaseHold               LegalHold.PlaceCaseHold                 LegalHold.PlaceOnCase                   # yours
+PlaceHold                   LegalHold.PlaceHold                     LegalHold.Place                         # yours
+PlanReviewNow               PrivacyRequest.PlanReviewNow            PrivacyRequest.PlanReviewNow
+PresetChanges               RetentionSetting.PresetChanges          RetentionSetting.PresetChanges
+ProofLasts                  PrivacyAsk.ProofLasts                   PrivacyAsk.ProofLasts
+Proofs                      PrivacyAsk.Proofs                       PrivacyAsk.Proofs
+ProveAnAddress              PrivacyAsk.ProveAnAddress               PrivacyAsk.ProveAnAddress
+ProveItIsMe                 PrivacyAsk.ProveItIsMe                  PrivacyAsk.ProveItIsMe
+PurgeExpired                PurgeRecord.PurgeExpired                PurgeRecord.DropExpired                 # needs a name: one word (candidate `Expired`); yours
+PurgeNow                    PurgeAsk.PurgeNow                       PurgeAsk.RunNow                         # needs a name: one word (candidate `Now`); yours
+ReachRow                    SubjectMark.ReachRow                    SubjectMark.ReachRow
+ReadableExportOf            r.ReadableExportOf                      r.ReadableCopy                          # yours
+ReadablePathOf              PrivacyRequest.ReadablePathOf           PrivacyRequest.ReadablePathOf
+RecheckWaiting              PrivacyRequest.RecheckWaiting           PrivacyRequest.RecheckWaiting
+RecordKeptFor               hold.RecordKeptFor                      hold.RecordKeptFor
+RecordsOfProcessing         PrivacyController.RecordsOfProcessing   PrivacyController.RecordsOfProcessing
+RefuseLifted                LegalHold.RefuseLifted                  LegalHold.RefuseLifted
+RefusePastReview            LegalHold.RefusePastReview              LegalHold.RefusePastReview
+ResponseFor                 r.ResponseFor                           r.ResponseFor
+RetentionLimitRefusal       RetentionSetting.LimitRefusal           RetentionSetting.LimitRefusal
+RetentionOf                 RetentionSetting.RetentionOf            RetentionSetting.InForce                # needs a name: a lone preposition (`Of`); yours
+RetentionPresets            RetentionSetting.RetentionPresets       RetentionSetting.Presets                # needs a name: one word (candidate `Presets`); yours
+RetentionRefusal            RetentionSetting.RetentionRefusal       RetentionSetting.Refusal                # needs a name: one word (candidate `Refusal`); yours
+RetentionRows               RetentionSetting.RetentionRows          RetentionSetting.Rows                   # needs a name: one word (candidate `Rows`); yours
+RetentionSentence           PrivacyRequest.RetentionSentence        PrivacyRequest.RetentionSentence
+RetryRequest                r.RetryRequest                          r.Retry                                 # yours
+ReviewHold                  hold.ReviewHold                         hold.Review                             # yours
+ReviewIn                    hold.ReviewIn                           hold.ReviewIn
+RowsAbout                   SubjectMark.RowsAbout                   SubjectMark.RowsAbout
+RunPlan                     r.RunPlan                               r.RunPlan
+SetRetention                RetentionSetting.SetRetention           RetentionSetting.Set                    # yours
+SettleHoldReview            hold.SettleHoldReview                   hold.SettleReview                       # yours
+StandsFor                   PrivacyRequest.StandsFor                PrivacyRequest.StandsFor
+StartDailyPurge             RetentionWatch.StartDailyPurge          RetentionWatch.StartDailyPurge
+StartOfDay                  LegalHold.StartOfDay                    LegalHold.StartOfDay
+StartOfPeriod               RetentionSetting.StartOfPeriod          RetentionSetting.StartOfPeriod
+StatutoryDue                PrivacyRequest.StatutoryDue             PrivacyRequest.StatutoryDue
+SubjectOf                   r.SubjectOf                             r.Subject                               # yours
+SubjectOfAccount            HeldTally.SubjectOfAccount              HeldTally.SubjectOfAccount
+SubjectOfHold               hold.SubjectOfHold                      hold.Subject                            # yours
+TitleOf                     PrivacyRequest.TitleOf                  PrivacyRequest.TitleOf
+UnconfirmedCategories       RetentionSetting.UnconfirmedCategories  RetentionSetting.Unconfirmed            # yours
+WhatACopyIs                 PrivacyRequest.WhatACopyIs              PrivacyRequest.WhatACopyIs
+WhatAMoveIs                 PrivacyRequest.WhatAMoveIs              PrivacyRequest.WhatAMoveIs
+WhatAskingDoes              HeldTally.WhatAskingDoes                HeldTally.WhatAskingDoes
+WhatWeKeep                  HeldTally.WhatWeKeep                    HeldTally.WhatWeKeep
+WhatWeKeepAboutMe           HeldTally.WhatWeKeepAboutMe             HeldTally.WhatWeKeepAboutMe
+WriteExport                 r.WriteExport                           r.WriteExport
+WriteSetting                RetentionSetting.WriteSetting           RetentionSetting.Write                  # yours

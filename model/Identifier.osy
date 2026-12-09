@@ -1,0 +1,9 @@
+namespace Osysharp.Privacy;
+
+/// Which of a person's proven identifiers a `[DataSubject]` text field holds. ⚠ Appended, never inserted.
+public enum Identifier {
+  /// An email address — matched against the addresses the request proved.
+  Email,
+  /// A phone number, as the request proved it (E.164).
+  Phone,
+}

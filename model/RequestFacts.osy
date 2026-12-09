@@ -1,0 +1,18 @@
+namespace Osysharp.Privacy;
+
+/// What the pane shows of a request — read by the people managing privacy.
+public class RequestFacts {
+  public Guid Id;
+  public string Title = "";
+  public RequestState State = RequestState.Received;
+  public string Asker = "";
+  public string Check = "";
+  public string Note = "";
+  public DateTime ReceivedAt = DateTime.UtcNow;
+  public DateTime? DueAt;
+  public string Extension = "";
+  public string Problem = "";
+  public string Response = "";
+  public string Delivery = "";
+  public List<PlanRow> Plan = [];
+}

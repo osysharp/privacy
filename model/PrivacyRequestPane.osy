@@ -1,0 +1,119 @@
+// The request as the people managing privacy work it on the Inbox (`PrivacyRequestPane`): the statutory deadline, how
+// identity was checked, the plan line by line, approving it, extending it with a reason, and a failure that names the
+// holder.
+
+namespace Osysharp.Privacy;
+
+using Osysharp.Identity;
+using Osysharp.WorkQueues;
+using Osysharp.Ui;
+
+/// A privacy request, as the people managing privacy work it on the Inbox: the deadline, how identity was checked, the
+/// plan line by line — approve it, keep a legitimate-interest line on written grounds, extend the deadline with its
+/// reason, run it again after a failure — and what the person is told.
+[Composable]
+public component PrivacyRequestPane(Guid request) {
+  RequestFacts f = new RequestFacts();
+  bool loaded = false;
+  string problem = "";
+  string done = "";
+  bool extending = false;
+  int months = 1;
+  string why = "";
+  string extendProblem = "";
+  on mount { Load(); }
+
+  action Load() {
+    try { f = PrivacyRequest.FactsOf(request); }
+    catch (Exception ex) { problem = ex.Message; }
+    loaded = true;
+  }
+  action Approve() {
+    problem = ""; done = "";
+    try { PrivacyRequest.Single(r => r.Id == request).Approve(); done = "Approved — the plan ran."; Load(); }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+  action Retry() {
+    problem = ""; done = "";
+    try { PrivacyRequest.Single(r => r.Id == request).Retry(); Load(); }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+  action OpenExtend() { extending = true; months = 1; why = ""; extendProblem = ""; }
+  action CloseExtend() { extending = false; }
+  action Extend() {
+    extendProblem = "";
+    try { PrivacyRequest.Single(r => r.Id == request).Extend(months, why); extending = false; done = "Extended — the person is told why."; Load(); }
+    catch (Exception ex) { extendProblem = ex.Message; }
+  }
+
+  render {
+    Stack(gap: 4, px: 5, py: 4, label: "Privacy request") {
+      if (!loaded) { Skeleton(); }
+      if (problem != "") { Alert(problem, tone: Tone.Warning); }
+      if (done != "") { Alert(done, tone: Tone.Success); }
+      if (loaded && problem == "") {
+        Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+          Badge(f.State.Label, tone: f.State == RequestState.Failed ? Tone.Danger : f.State == RequestState.Done ? Tone.Success : Tone.Primary);
+          if (f.DueAt != null && f.State != RequestState.Done) {
+            Text("Answer by " + f.DueAt!.Value.ToString("d MMMM yyyy"), fontWeight: FontWeight.Semibold);
+          }
+          Text("received " + f.ReceivedAt.ToString("d MMMM yyyy"), fontSize: FontSize.Caption, color: Colors.TextMuted);
+        }
+        Stack(gap: 0) {
+          SectionLabel("Who, and how we know");
+          Text(f.Asker);
+          Text(f.Check + (f.Note == "" ? "" : " — " + f.Note), fontSize: FontSize.Caption, color: Colors.TextMuted);
+        }
+        if (f.Extension != "") { Text("Extended: " + f.Extension, fontSize: FontSize.Caption); }
+        if (f.Problem != "") {
+          Alert(f.Problem, title: "It could not be done", tone: Tone.Danger);
+        }
+        Stack(gap: 2, label: "The plan") {
+          SectionLabel("The plan");
+          foreach (var l in f.Plan.Where(x => x.Outcome != PlanOutcome.NotHeld).ToList()) {
+            Row(gap: 3, align: Align.Start, py: 2, borderBW: 1, border: Colors.Border) {
+              Stack(gap: 0, grow: 1, minW: "0") {
+                Text(l.Label);
+                if (l.Detail != "") { Text(l.Detail, fontSize: FontSize.Caption, color: Colors.TextMuted); }
+              }
+              // One line: on a phone the label column is narrow, and "2 rows" broke into "2" over "rows" beside it.
+              Text(l.Items + (l.Items == 1 ? " row" : " rows"), fontSize: FontSize.Caption, color: Colors.TextMuted,
+                   whiteSpace: WhiteSpace.Nowrap);
+              Badge(l.Outcome.Label, tone: l.Outcome == PlanOutcome.Erase ? Tone.Danger : l.Outcome == PlanOutcome.Blocked ? Tone.Warning : Tone.Default);
+            }
+          }
+          if (f.Plan.Any(x => x.Outcome == PlanOutcome.NotHeld)) {
+            Text("Not held: " + string.Join(", ", f.Plan.Where(x => x.Outcome == PlanOutcome.NotHeld).Select(x => x.Label).ToList()) + ".",
+                 fontSize: FontSize.Caption, color: Colors.TextMuted);
+          }
+        }
+        if (f.Response != "") {
+          Stack(gap: 1) {
+            SectionLabel("What the person is told");
+            Text(f.Response, whiteSpace: WhiteSpace.PreWrap);
+          }
+        }
+        Text(f.Delivery, fontSize: FontSize.Caption, color: Colors.TextMuted);
+        Row(gap: 2, wrap: Wrapping.Wrap) {
+          if (f.State == RequestState.Review) { Button("Approve and run the plan", onPress: Approve, tone: Tone.Primary); }
+          if (f.State == RequestState.Failed) { Button("Run it again", onPress: Retry, tone: Tone.Primary); }
+          if (f.State != RequestState.Done && f.Extension == "") { Button("Extend the deadline…", onPress: OpenExtend, tone: Tone.Ghost); }
+        }
+      }
+    }
+    if (extending) {
+      Dialog("Extend the deadline", onDismiss: CloseExtend,
+             subtitle: "By one or two months, only within the first month, and only with the reason — the person is told it.") {
+        Stack(gap: 4) {
+          Stack(w: "160px") { NumberField("Months", value: months, min: 1, max: 2); }
+          Field("Why", value: why, placeholder: "Your request covers ten years of orders.");
+          if (extendProblem != "") { Alert(extendProblem, tone: Tone.Danger); }
+          Row(gap: 3, justify: Justify.End) {
+            Button("Cancel", onPress: CloseExtend);
+            Button("Extend", onPress: Extend, tone: Tone.Primary);
+          }
+        }
+      }
+    }
+  }
+}

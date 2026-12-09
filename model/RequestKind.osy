@@ -1,0 +1,30 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.WorkQueues;
+
+//
+// A request is PLANNED the moment it is filed — one line per category of every holder, decided from the declarations
+// of the app and its kits: not held · erase now · keep restricted until a date, on a stated basis · blocked until an
+// event, for a stated reason · kept on compelling grounds a person wrote down · exported. The plan RUNS as a workflow,
+// as the system; a holder that fails fails the whole request, naming the holder — never marked done. A blocked line is
+// asked again daily (and whenever the app says its block cleared) and runs then; the request WAITS, it is never refused.
+//
+// ⚑ A REQUEST IS INBOX WORK: `PrivacyRequest : WorkItem`, queued, held and clocked like any other item. Its
+//   promise is the statutory one — an ABSOLUTE `DueAt`, one calendar month from receipt (`PrivacyRequest.StatutoryDue`), at risk and
+//   breached like any clock, moved only by an extension that says why (Art. 12(3)).
+// ⚑ TWO WAYS IN. Staff file one on a person's behalf (`PrivacyRequest.Open`) and record HOW they checked who it is; its plan
+//   waits for approval, and nothing is sent to an address they typed. A person files for themselves (`PrivacyAsk.AboutMe`,
+//   Self.osy) after proving it is them NOW — the request is made by the kit's own run, about their own account and the
+//   address the proof reached, and the answer goes only there.
+
+/// What the person asks for (GDPR Arts. 15, 20, 17, 18). ⚠ Appended, never inserted: stored by position.
+public enum RequestKind {
+  /// Art. 15 — a copy of their data, with the purposes, bases and retention of each category.
+  [Label("Access")] Access,
+  /// Art. 20 — the data they provided, machine-readable.
+  [Label("Portability")] Portability,
+  /// Art. 17 — erase it, keeping only what a law or a legal claim requires (restricted).
+  [Label("Erasure")] Erasure,
+  /// Art. 18 — keep it, but only stored: restricted until the restriction is lifted.
+  [Label("Restriction")] Restriction,
+}

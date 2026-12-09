@@ -1,0 +1,28 @@
+namespace Osysharp.Privacy;
+
+//
+// A fraudulent access request is a known way to steal someone's data, and a session left open on a shared computer is a
+// known way to erase someone's account. So a person asks only after proving it is them NOW (`IRequesterProof` — the
+// sign-in kit's step-up: a code to the address their account holds), and the request is not theirs to write: they file
+// an ASK, and the kit's own run checks and spends the proof and makes the request — about their own account and the
+// address the proof reached, never an address typed in, never an identifier found along the way. The answer, and the
+// notice that an export is ready, go to that address and to their privacy page; the export is fetched once, within
+// seven days, and then deleted.
+
+/// Proving the signed-in person, now — implemented by the sign-in kit (`Osysharp.Privacy.UserAccounts` for
+/// `Osysharp.UserAccounts`), DISCOVERED. With none, a person cannot ask for themselves, and the privacy page says how to ask.
+public interface IRequesterProof {
+  string Key();
+  /// Start proving the signed-in person: a code goes to the address their account holds.
+  ProofStarted Start();
+  /// The code they typed, for proof `proof`. Answers "" when it proved them, or the sentence to show.
+  string Prove(Guid proof, string code);
+  /// Run as the system by a request's intake: when `proof` proved `account` within `within` and was never spent, spend
+  /// it and answer the address it proved; "" otherwise.
+  string Spend(Guid proof, Guid account, TimeSpan within);
+  /// The address `account` has PROVEN it controls — the one a proof reaches, confirmed when the
+  /// account was made or since — or "" when it has proven none. Their privacy page counts what is held about them by it
+  /// (and by their account), as a request about them would. (0.7.0 — defaulted, so a proof written before keeps
+  /// compiling; with none, the page counts by the account alone.)
+  string ProvenAddress(Guid account) => "";
+}

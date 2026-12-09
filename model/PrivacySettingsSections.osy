@@ -1,0 +1,14 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.Ui;
+
+/// The Privacy kit's settings sections, shown to the people managing privacy.
+public class PrivacySettingsSections : ISettingsProvider {
+  public SettingsLink[] Sections() {
+    return [
+      new SettingsLink { Label = "Data retention", To = "/settings/privacy", Group = "Privacy", Icon = Icons.Archive,
+                         Order = 60, Shown = ManagesPrivacy,
+                         Hint = "How long each kind of personal data is kept, and on what basis." },
+    ];
+  }
+}

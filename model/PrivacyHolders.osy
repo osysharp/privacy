@@ -1,0 +1,61 @@
+namespace Osysharp.Privacy;
+
+/// The holders of personal data the app has — every `IPersonalDataHolder`, found, never wired — and the categories they
+/// declare.
+public static class PrivacyHolders {
+  /// Every holder of personal data in the app — the app's own and every kit's, DISCOVERED (never wired), in a stable order.
+  public static List<IPersonalDataHolder> All() {
+    return App.Implementations<IPersonalDataHolder>();
+  }
+
+  /// Every category every holder declares.
+  public static List<DataCategory> Categories() {
+    List<DataCategory> all = [];
+    foreach (var h in All()) {
+      foreach (var c in h.Categories()) { all.Add(c); }
+    }
+    return all;
+  }
+
+  /// The category declared under `key` — refused, naming the keys there are, when none is.
+  public static DataCategory Category(string key) {
+    var found = Categories().FirstOrDefault(c => c.Key == key);
+    if (found == null) {
+      throw new ValidationException($"No holder declares the category '{key}'. The categories are: "
+        + string.Join(", ", Categories().Select(c => c.Key)) + ".");
+    }
+    return found!;
+  }
+
+  /// What is wrong with the declarations, one sentence each — empty when nothing is. A request is not planned while there
+  /// is anything here: a category with no key, a key two holders declare, or a KEPT category (legal obligation, legal
+  /// claims) with no period — storage limitation (Art. 5(1)(e)) allows no "for ever" nobody chose.
+  public static List<string> DeclarationProblems() {
+    List<string> problems = [];
+    List<string> seen = [];
+    List<string> holders = [];
+    foreach (var h in PrivacyHolders.All()) {
+      // A plan line names its holder by key and a run finds the holder by it — two holders under one key would send one's
+      // lines to the other. The holder the platform writes from `[PersonalData]` takes the app's name, so a holder the app
+      // also writes by hand needs a key of its own.
+      if (holders.Contains(h.Key())) {
+        problems.Add($"Two holders are keyed '{h.Key()}' — a key is one holder. The one written from `[PersonalData]` takes "
+          + "the app's name, so a holder the app also writes by hand needs a key of its own.");
+      }
+      holders.Add(h.Key());
+      foreach (var c in h.Categories()) {
+        if (c.Key.Trim() == "") { problems.Add($"{h.Key()} declares a category with no key."); continue; }
+        if (seen.Contains(c.Key)) { problems.Add($"Two holders declare the category '{c.Key}' — a key is one category."); }
+        seen.Add(c.Key);
+        if ((c.Basis == RetentionBasis.LegalObligation || c.Basis == RetentionBasis.LegalClaims) && c.RetainedMonths <= 0) {
+          problems.Add($"'{c.Key}' is kept on {c.Basis} but declares no period — say how long (RetainedMonths), "
+            + "so nothing is kept longer than its purpose needs.");
+        }
+        if (c.MaxMonths > 0 && c.MinMonths > c.MaxMonths) {
+          problems.Add($"'{c.Key}' declares a minimum of {c.MinMonths} months above its maximum of {c.MaxMonths}.");
+        }
+      }
+    }
+    return problems;
+  }
+}

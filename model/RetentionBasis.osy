@@ -1,0 +1,30 @@
+namespace Osysharp.Privacy;
+
+//
+// ⚑ VERSIONED: a member added later carries a default body, so a holder written against 0.1.0 keeps
+//   compiling. Removing or re-signing a member is a MAJOR version.
+
+//
+//   DataCategory TicketNotes() => new DataCategory { Key = "app.tickets", Label = "…", Basis = RetentionBasis.Contract };
+//   [PersonalData(TicketNotes)] entity Ticket { [DataSubject] Customer Customer; [Classification(Personal.Content)] string? Notes; }
+//
+// An entity that says WHOSE data a row is (`[DataSubject]` on one field) and which category it is held under
+// (`[PersonalData(Category)]`) needs no hand-written holder: the compiler writes one — Count, Erase, Restrict, Export,
+// and a row held as a case waits — discovered like any other. A hand-written `IPersonalDataHolder` is still the way to
+// say anything more (a reason to wait, what is kept with what, files).
+
+/// The legal basis a category is held on (GDPR Art. 6(1), 17(3)). ⚠ Appended, never inserted: stored by position.
+public enum RetentionBasis {
+  /// Nothing allows keeping it once the person asks: erased on request.
+  [Label("None — erased on request")] None,
+  /// Art. 6(1)(a). Withdrawing consent erases it.
+  [Label("Consent")] Consent,
+  /// Art. 6(1)(b) — performing a contract, or steps before one. Erased once the relationship is over.
+  [Label("Contract")] Contract,
+  /// Art. 6(1)(c) + 17(3)(b) — a law requires keeping it (the books). KEPT RESTRICTED after a request, until its period ends.
+  [Label("Legal obligation")] LegalObligation,
+  /// Art. 17(3)(e) — the establishment, exercise or defence of legal claims. Kept restricted until its period ends.
+  [Label("Legal claims")] LegalClaims,
+  /// Art. 6(1)(f). An erasure or objection stops it unless the controller records compelling grounds.
+  [Label("Legitimate interest")] LegitimateInterest,
+}

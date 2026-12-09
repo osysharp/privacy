@@ -1,0 +1,7 @@
+namespace Osysharp.Privacy;
+
+/// One mail in a person's export — when, and what it was about; its words are the person's own copy, in their mailbox.
+public class SentMailRow {
+  public DateTime At;
+  public string Subject = "";
+}

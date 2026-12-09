@@ -1,0 +1,363 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.Identity;
+using Osysharp.Ui;
+using Osysharp.WorkQueues;
+
+/// A legal hold — on a person, or on a case. Placed with `Place`/`PlaceOnCase`; changed ONLY by its run's events.
+public entity LegalHold {
+  /// What it is for, in the words of whoever placed it: "Dispute with Acme AB, 2026". Never shown to the person.
+  [Required("Name the matter the hold is for."), Classification(Personal.Content), MaxLength(200)] string Matter;
+  /// Why the data must be kept — read by whoever reviews or lifts it.
+  [Required("Say why the data must be kept."), Classification(Personal.Content), MaxLength(1000)] string Reason;
+  /// A PERSON: the address they are known by (normalised) — every category about them.
+  [Classification(Personal.Contact), MaxLength(320)] string? SubjectEmail;
+  /// …and the principal they sign in as, when they have one.
+  Guid? SubjectAccount;
+  /// The keyed fingerprint of `SubjectEmail` — what a request about the same address matches, after its address is gone.
+  [MaxLength(64)] string SubjectKey = "";
+  /// A CASE: the entity and the row — `"Order"`, its id. The holder that keeps that row honours it (`IsSubjectHeld`).
+  [MaxLength(200)] string CaseEntity = "";
+  Guid? CaseRow;
+  /// The case as people read it — "Order 1042".
+  [Classification(Personal.Content), MaxLength(200)] string CaseLabel = "";
+  /// Who placed it, and when — stamped by `Place`, never written by anyone else.
+  Principal? PlacedBy;
+  DateTime PlacedAt;
+  /// When somebody must look at it again. A hold past it is marked `ReviewDue`.
+  DateTime ReviewBy;
+  /// Who asked to lift it, when and why. With a second person required, the lift waits for them.
+  Principal? LiftRequestedBy;
+  DateTime? LiftRequestedAt;
+  [Classification(Personal.Content), MaxLength(1000)] string LiftReason = "";
+  /// Who lifted it (the second person, when one is required), and when.
+  Principal? LiftedBy;
+  DateTime? LiftedAt;
+  HoldState State;                                   // no default — LegalHoldRun owns it
+  security {
+    allow read, create when PlacesLegalHolds;
+    // The people managing privacy see THAT a person or a case is held — a plan they approve waits on it — never why.
+    allow read when ManagesPrivacy;
+    deny read Matter, Reason, LiftReason, CaseLabel when !PlacesLegalHolds;
+    // SECURITY-INVARIANT(privacy-a-legal-hold-is-lifted-only-by-an-admin-with-a-reason): a hold changes ONLY through
+    // LegalHoldRun's events — placed by somebody who places holds, as themselves, in force; lifted only by the `Lift`
+    // event, whose gate is `PlacesLegalHolds` and whose arm refuses an empty reason (`LegalHold.AskToLift`). No page, function,
+    // import or script writes or deletes a hold row, so the next purge can never delete evidence a dispute needs because
+    // somebody cleared a flag. Guarded by tests/holds.test.osy `a_hold_cannot_be_lifted_without_a_reason`,
+    // `a_person_who_does_not_place_holds_cannot_lift_one` and `a_hold_cannot_be_written_or_deleted_directly`.
+    deny create where PlacedBy != user || LiftRequestedBy != null || LiftRequestedAt != null || LiftedBy != null
+      || LiftedAt != null || LiftReason != "";
+    deny update;
+    deny delete;
+  }
+
+  [Authorize(PlacesLegalHolds)]
+  [Server]
+  public static CaseHoldFacts OnCase(Guid row) {
+    var h = InForce().Where(x => x.CaseRow == row).FirstOrDefault();
+    return h == null ? new CaseHoldFacts { Loaded = true }
+                     : new CaseHoldFacts { Loaded = true, Held = true, Matter = h.Matter, ReviewBy = h.ReviewBy };
+  }
+
+  /// What `HoldControl` shows on `row`, asked by anybody: the hold, for a person who places holds — and for anybody else
+  /// nothing, since the control is not drawn for them. What a page asks as part of one call for everything a record opens
+  /// with, without having to know who may place holds.
+  public static CaseHoldFacts OnCaseShown(Guid row) {
+    return PlacesLegalHolds ? OnCase(row) : new CaseHoldFacts { Loaded = true };
+  }
+
+  /// How long the people who place holds have to look at one, from its review date.
+  internal static TimeSpan ReviewWithin() { return TimeSpan.FromDays(14); }
+
+  /// What the review item is called on the Inbox — the case it holds, never the matter or the person.
+  internal string ReviewTitle() {
+    return this.CaseRow != null ? "Review the legal hold on " + this.CaseLabel : "Review a legal hold on a person";
+  }
+
+  // The hold reached its review date: the review goes on the Inbox, due two weeks from that date. Once per review — a hold
+  // kept and reviewed again gets a new item on its next date.
+  internal void OpenReview() {
+    var now = DateTime.UtcNow;
+    if (HoldReview.Any(r => r.Hold == this && r.DoneAt == null)) { return; }
+    new HoldReview { Hold = this, Title = this.ReviewTitle(), Kind = "privacy", Channel = "privacy",
+                     Reference = "Legal hold", ArrivedAt = now, DueAt = now + ReviewWithin() };
+  }
+
+  // The hold left its review: kept with a next date, or a lift was asked for. The item is done, and closed.
+  [SuppressWarning("cost-unbounded-read")]   // one hold's open review — one at a time
+  internal void SettleReview() {
+    foreach (var r in HoldReview.Where(r => r.Hold == this && r.DoneAt == null).ToList()) {
+      WorkDone(r);
+      CloseWork(r);
+    }
+  }
+
+  /// Place a hold on a person — every category about them — until it is lifted. `reviewBy`: when somebody must look at
+  /// it again. Answers the hold.
+  [Authorize(PlacesLegalHolds)]
+  public static LegalHold Place(string email, Guid? account, string matter, string reason, DateTime reviewBy) {
+    var address = email.Trim().ToLower();
+    if (address == "" && account == null) {
+      throw new ValidationException("Say who the hold is on — their email address, or their account.");
+    }
+    var h = Open(matter, reason, reviewBy);
+    if (address != "") { h.SubjectEmail = address; h.SubjectKey = Security.Fingerprint(address); }
+    h.SubjectAccount = account;
+    UnitOfWork.Commit();
+    return h;
+  }
+
+  /// Place a hold on one case — the row `row` of `entity`, as people read it `label` ("Order 1042") — until it is lifted.
+  [Authorize(PlacesLegalHolds)]
+  public static LegalHold PlaceOnCase(string entity, Guid row, string label, string matter, string reason, DateTime reviewBy) {
+    if (entity.Trim() == "") { throw new ValidationException("Say what kind of record the case is."); }
+    var h = Open(matter, reason, reviewBy);
+    h.CaseEntity = entity.Trim();
+    h.CaseRow = row;
+    h.CaseLabel = label.Trim() == "" ? entity.Trim() : label.Trim();
+    UnitOfWork.Commit();
+    return h;
+  }
+
+  // What both kinds of hold check and stamp.
+  internal static LegalHold Open(string matter, string reason, DateTime reviewBy) {
+    if (matter.Trim() == "") { throw new ValidationException("Name the matter the hold is for — it is what a reviewer reads."); }
+    if (reason.Trim() == "") { throw new ValidationException("Say why the data must be kept — a hold without a reason cannot be reviewed."); }
+    var now = DateTime.UtcNow;
+    if (reviewBy <= now) {
+      throw new ValidationException("A hold needs a review date in the future — a hold is reviewed, so it never becomes keeping for ever.");
+    }
+    return new LegalHold { Matter = matter.Trim(), Reason = reason.Trim(), PlacedBy = Session.CurrentUser, PlacedAt = now,
+                           ReviewBy = reviewBy };
+  }
+
+  /// Lift a hold, saying why. With a second person required, it waits for them (`LegalHold.ConfirmLift`).
+  [Authorize(PlacesLegalHolds)]
+  public void Lift(string reason) { LegalHoldRun.RaiseLift(this, reason); }
+
+  /// Confirm somebody else's lift — the second person.
+  [Authorize(PlacesLegalHolds)]
+  [Server]
+  public void ConfirmLift() { LegalHoldRun.RaiseConfirmLift(this); }
+
+  /// Keep holding: withdraw a lift that waits for a second person.
+  [Authorize(PlacesLegalHolds)]
+  [Server]
+  public void KeepHolding() { LegalHoldRun.RaiseKeep(this); }
+
+  /// Reviewed: the hold stays, and is looked at again on `next`.
+  [Authorize(PlacesLegalHolds)]
+  public void Review(DateTime next) { LegalHoldRun.RaiseReviewed(this, next); }
+
+  /// Whether a lift needs a second person — the app's setting (an organisation's policy may set it).
+  public static bool LiftNeedsSecondPerson() { return App.Setting<PrivacySetup>().HoldLiftNeedsSecondPerson; }
+
+  /// The holds in force — holding, due for review, or waiting for a second person to lift.
+  [SuppressWarning("cost-unbounded-read")]   // the legal holds in force — placed by hand, a few a year
+  internal static List<LegalHold> InForce() {
+    return LegalHold.Where(h => h.State == HoldState.Holding || h.State == HoldState.ReviewDue
+                                || h.State == HoldState.LiftPending).ToList();
+  }
+
+  /// Whether `hold` covers the person `subject` — by their account, or by a proven address's fingerprint.
+  public bool Covers(DataSubject subject) {
+    if (this.CaseRow != null) { return false; }
+    if (this.SubjectAccount != null && subject.Account != null && this.SubjectAccount == subject.Account) { return true; }
+    if (this.SubjectKey == "") { return false; }
+    foreach (var e in subject.Emails) {
+      if (Security.Fingerprint(e.Trim().ToLower()) == this.SubjectKey) { return true; }
+    }
+    return false;
+  }
+
+  /// Whether a hold in force covers the person `subject`.
+  public static bool IsSubjectHeld(DataSubject subject) {
+    foreach (var h in InForce()) { if (h.Covers(subject)) { return true; } }
+    return false;
+  }
+
+  /// Whether a hold in force covers the case `row` — what a holder asks before it erases or purges that row.
+  public static bool IsCaseHeld(Guid row) {
+    return LegalHold.Any(h => h.CaseRow == row && (h.State == HoldState.Holding || h.State == HoldState.ReviewDue
+                                                   || h.State == HoldState.LiftPending));
+  }
+
+  /// The rows held as cases in force — for a holder that purges ordinary rows in sets (`Where(… && !held.Contains(x.Id))`).
+  public static List<Guid> HeldCaseRows() {
+    return InForce().Where(h => h.CaseRow != null).Select(h => h.CaseRow!.Value).ToList();
+  }
+
+  /// Whether a request about the fingerprint `subjectKey` (or the account `account`) is held — its own records are
+  /// evidence, and are not purged while a hold covers the person.
+  internal static bool IsKeyHeld(string subjectKey, Guid? account) {
+    foreach (var h in InForce()) {
+      if (h.CaseRow != null) { continue; }
+      if (subjectKey != "" && h.SubjectKey == subjectKey) { return true; }
+      if (account != null && h.SubjectAccount == account) { return true; }
+    }
+    return false;
+  }
+
+  /// The person a hold is on, as a request would name them.
+  public DataSubject Subject() {
+    var s = new DataSubject { Account = this.SubjectAccount };
+    if (this.SubjectEmail != null && this.SubjectEmail != "") { s.Emails.Add(this.SubjectEmail!); }
+    return s;
+  }
+
+  // The lift asked for — refused without a reason, recorded with who and when.
+  internal void AskToLift(Principal? by, string reason) {
+    // SECURITY-INVARIANT(privacy-a-legal-hold-is-lifted-only-by-an-admin-with-a-reason) — see LegalHold: the reason is
+    // checked HERE, in the run, so no path to `Lift` (a page, a function, a raise from a test or a script) skips it.
+    if (reason.Trim() == "") {
+      throw new ValidationException("Lifting a legal hold needs a reason — it is recorded, and it is what shows the hold "
+        + "was ended on purpose.");
+    }
+    if (this.State == HoldState.LiftPending) {
+      throw new ValidationException("A lift is already waiting for a second person.");
+    }
+    this.LiftRequestedBy = by;
+    this.LiftRequestedAt = DateTime.UtcNow;
+    this.LiftReason = reason.Trim();
+  }
+
+  // The hold is no longer in force: every holder gives the rows it kept from the purge their period back, and every
+  // erasure waiting on it is asked again. A holder that cannot fails the lift — loudly, with nothing changed — because a
+  // row left without its period would be kept for ever.
+  internal void Discharge(Principal? by) {
+    this.LiftedBy = by;
+    this.LiftedAt = DateTime.UtcNow;
+    foreach (var h in PrivacyHolders.All()) {
+      foreach (var c in h.Categories()) {
+        if (!h.Hold(this, c, false)) {
+          throw new ValidationException($"{h.Key()} cannot give '{c.Key}' its period back, so the hold is not lifted — "
+            + "its rows would otherwise be kept for ever.");
+        }
+      }
+    }
+  }
+
+  // After privacy.records' period, a lifted hold keeps only the fact of it: no person, no matter, no reasons.
+  internal void Forget() {
+    this.SubjectEmail = null;
+    this.SubjectAccount = null;
+    this.SubjectKey = "";
+    this.CaseRow = null;
+    this.CaseLabel = "";
+    this.Matter = "(expired)";
+    this.Reason = "(expired)";
+    this.LiftReason = "";
+  }
+
+  /// How long until a hold's review date, from now — never negative.
+  internal TimeSpan ReviewIn() {
+    var left = this.ReviewBy - DateTime.UtcNow;
+    return left < TimeSpan.Zero ? TimeSpan.Zero : left;
+  }
+
+  /// How long a lifted hold's record is still kept whole — `privacy.records`' period from the lift.
+  internal TimeSpan RecordKeptFor() {
+    var lifted = this.LiftedAt == null ? DateTime.UtcNow : this.LiftedAt!.Value;
+    var left = RetentionSetting.KeepUntil(PrivacyHolders.Category("privacy.records"), lifted) - DateTime.UtcNow;
+    return left < TimeSpan.Zero ? TimeSpan.Zero : left;
+  }
+
+  internal static void RefuseLifted() { throw new ValidationException("This hold is no longer in force."); }
+
+  internal static void RefusePastReview() { throw new ValidationException("The next review date must be in the future."); }
+
+  /// What the holds page shows: the holds in force first (review due, then waiting for a second person, then by review
+  /// date), then the lifted ones, newest first.
+  [Authorize(PlacesLegalHolds)]
+  [SuppressWarning("cost-unbounded-read")]   // the tenant's legal holds — placed by hand, a few a year
+  [Server]
+  public static List<HoldRow> Rows() {
+    var me = Session.CurrentUser;
+    List<HoldRow> rows = [];
+    foreach (var h in LegalHold.Where(h => h.State != HoldState.Expired).ToList()) {
+      rows.Add(new HoldRow {
+        Id = h.Id, On = h.CaseRow != null ? h.CaseLabel : (h.SubjectEmail ?? "an account"), IsCase = h.CaseRow != null,
+        Matter = h.Matter, Reason = h.Reason, State = h.State,
+        PlacedBy = h.PlacedBy == null ? "" : h.PlacedBy.DisplayName, PlacedAt = h.PlacedAt, ReviewBy = h.ReviewBy,
+        ReviewDue = h.State == HoldState.ReviewDue,
+        LiftRequestedBy = h.LiftRequestedBy == null ? "" : h.LiftRequestedBy.DisplayName,
+        AskedByMe = me != null && h.LiftRequestedBy != null && h.LiftRequestedBy.Id == me.Id,
+        LiftReason = h.LiftReason, LiftedBy = h.LiftedBy == null ? "" : h.LiftedBy.DisplayName, LiftedAt = h.LiftedAt });
+    }
+    var inForce = rows.Where(r => r.State != HoldState.Lifted).OrderBy(r => r.ReviewBy).ToList()
+      .OrderBy(r => r.State == HoldState.LiftPending ? 1 : 2).ToList().OrderBy(r => r.ReviewDue ? 0 : 1).ToList();
+    var lifted = rows.Where(r => r.State == HoldState.Lifted).OrderByDescending(r => r.LiftedAt).ToList();
+    foreach (var r in lifted) { inForce.Add(r); }
+    return inForce;
+  }
+
+  [Authorize(PlacesLegalHolds)]
+  [Server]
+  public static HoldLiftFacts LiftFactsNow() {
+    return new HoldLiftFacts { SecondPerson = LiftNeedsSecondPerson(),
+      SetByOrganization = SetByOrganization<PrivacySetup>(p => p.HoldLiftNeedsSecondPerson) };
+  }
+
+}
+
+/// A hold's life: in force until lifted — reviewed on its date, lifted only with a reason by somebody who places
+/// holds, and confirmed by a second person when the app requires one.
+public workflow LegalHoldRun {
+  Tracks    = LegalHold.State;
+  Autostart = true;
+  Initial   = Holding;
+
+  [Authorize(u => PlacesLegalHolds)]
+  event Lift(string reason);
+  /// The second person — never the one who asked.
+  [Authorize(u => PlacesLegalHolds && u != this.Item.LiftRequestedBy)]
+  event ConfirmLift();
+  [Authorize(u => PlacesLegalHolds)]
+  event Keep();
+  [Authorize(u => PlacesLegalHolds)]
+  event Reviewed(DateTime next);
+
+  on Lift(string reason) {
+    when (this.Item.State == HoldState.Lifted || this.Item.State == HoldState.Expired) { LegalHold.RefuseLifted(); }
+    when (LegalHold.LiftNeedsSecondPerson()) { this.Item.AskToLift(actor, reason); this.Item.SettleReview(); goto LiftPending; }
+    default { this.Item.AskToLift(actor, reason); this.Item.Discharge(actor); this.Item.SettleReview(); goto Lifted; }
+  }
+
+  on Reviewed(DateTime next) {
+    when (this.Item.State == HoldState.Lifted || this.Item.State == HoldState.Expired) { LegalHold.RefuseLifted(); }
+    when (next <= DateTime.UtcNow) { LegalHold.RefusePastReview(); }
+    when (this.Item.State == HoldState.LiftPending) { this.Item.ReviewBy = next; }
+    default { this.Item.ReviewBy = next; this.Item.SettleReview(); goto Holding; }
+  }
+
+  /// In force. On its review date it is marked for review — still in force.
+  state Holding {
+    Expire { Within = this.Item.ReviewIn(); Accrues = false; }
+    on Expire { goto ReviewDue; }
+  }
+
+  /// In force, past its review date — and a review item on the Inbox for the people who place holds (HoldReview.osy).
+  state ReviewDue {
+    enter { this.Item.OpenReview(); }
+  }
+
+  /// In force; a lift waits for a second person.
+  state LiftPending {
+    on ConfirmLift { this.Item.Discharge(actor); goto Lifted; }
+    on Keep {
+      this.Item.LiftRequestedBy = null;
+      this.Item.LiftRequestedAt = null;
+      this.Item.LiftReason = "";
+      goto Holding;
+    }
+  }
+
+  /// No longer in force. What waited on it runs now; its record is kept whole for `privacy.records`' period.
+  state Lifted {
+    enter { PrivacyRequest.RecheckWaiting(); }
+    Expire { Within = this.Item.RecordKeptFor(); Accrues = false; }
+    on Expire { this.Item.Forget(); goto Expired; }
+  }
+
+  terminal success Expired { }
+}

@@ -1,0 +1,15 @@
+namespace Osysharp.Privacy;
+
+/// A review item, as its pane shows it.
+public class HoldReviewFacts {
+  public Guid Hold = Guid.Empty;
+  public string On = "";
+  public bool IsCase = false;
+  public string Matter = "";
+  public string Reason = "";
+  public string PlacedBy = "";
+  public DateTime PlacedAt = DateTime.MinValue;
+  public DateTime ReviewBy = DateTime.MinValue;
+  public HoldState State = HoldState.Holding;
+  public bool Settled = false;
+}

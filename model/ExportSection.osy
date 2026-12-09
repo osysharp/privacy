@@ -1,0 +1,12 @@
+namespace Osysharp.Privacy;
+
+/// One category's part of an access or portability export — what the holder hands over, as JSON.
+public class ExportSection {
+  public string Category = "";
+  /// The same data as `Json`, for a PERSON to read — one item per row (a message, a mail, a ticket's notes), each with
+  /// its date and its fields by name. The readable copy in the download is made from these; a section with none shows
+  /// its JSON there instead. (0.7.0 — defaulted, so a holder written before keeps compiling.)
+  public List<ExportItem> Items = [];
+  /// The person's data in this category, as a JSON document (`JsonSerializer.Serialize(...)`).
+  public string Json = "";
+}

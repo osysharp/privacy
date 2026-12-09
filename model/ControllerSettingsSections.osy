@@ -1,0 +1,14 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.Ui;
+
+/// The Privacy kit's "who is responsible" section.
+public class ControllerSettingsSections : ISettingsProvider {
+  public SettingsLink[] Sections() {
+    return [
+      new SettingsLink { Label = "Who is responsible", To = "/settings/privacy/controller", Group = "Privacy",
+                         Icon = Icons.Building, Order = 59, Shown = ManagesPrivacy,
+                         Hint = "The legal entity every privacy answer, and the records of processing, name." },
+    ];
+  }
+}

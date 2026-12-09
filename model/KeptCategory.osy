@@ -1,0 +1,16 @@
+namespace Osysharp.Privacy;
+
+/// One category as a person reads it on their privacy page — what is kept about people, and why.
+public class KeptCategory {
+  public string Key = "";
+  public string Label = "";
+  public string Purpose = "";
+  public string Basis = "";
+  /// "Erased when you ask", or "Kept, restricted, 84 months from the end of the calendar year its fiscal year ended in".
+  public string Kept = "";
+  public bool Portable = false;
+  /// How many of these are about the signed-in person right now — counted on their own page only (`HeldTally.WhatWeKeepAboutMe`).
+  public int Held = 0;
+  /// Whether `Held` was counted: false on the general list, and for a category nobody can count by person.
+  public bool Counted = false;
+}

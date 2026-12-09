@@ -1,0 +1,63 @@
+namespace Osysharp.Privacy;
+
+//
+// Storage limitation (GDPR Art. 5(1)(e)) applies to everyone, not only to the people who asked: every day, every
+// holder purges what reached the end of its period, and each category's run is recorded — counts and dates, never
+// content. A holder that throws fails ITS category for that day, recorded with the reason, and is tried again the next.
+
+/// One category's purge on one day — the controller's evidence that nothing is kept past its period.
+public entity PurgeRecord {
+  [MaxLength(200)] string Holder;
+  [MaxLength(200)] string Category;
+  int Count;
+  DateTime At;
+  bool Failed;
+  /// Not purged that day because a legal hold stands and the holder could not say which rows it covers — every row of
+  /// the category kept until it can, or the hold is lifted. `Problem` says why.
+  bool Deferred;
+  [MaxLength(1000)] string Problem = "";
+  security {
+    allow read, create when ManagesPrivacy;
+  }
+
+  /// Every holder purges every category whose kept period ended before `now`; one record per category. Run by the daily
+  /// watch (as the system) and by `PurgeAsk.RunNow`.
+  ///
+  /// SECURITY-INVARIANT(privacy-a-hold-freezes-purge-and-erasure): before a category is purged, every hold in force is
+  /// handed to its holder (`Hold(hold, category, true)`), which keeps the rows it covers out of the purge; a category whose
+  /// holder cannot is not purged at all that day — recorded as deferred, never skipped silently, never purged blind. So no
+  /// row a hold covers is deleted by the purge (and `PrivacyRequest.DrawPlan`/`PrivacyRequest.RunPlan` keep an erasure from it). Guarded by
+  /// tests/holds.test.osy `a_held_persons_kept_voucher_survives_its_purge_date`,
+  /// `a_category_its_holder_cannot_hold_is_not_purged_while_held` and `an_erasure_under_a_hold_waits_and_finishes_when_it_is_lifted`.
+  internal static int DropExpired(DateTime now) {
+    var total = 0;
+    var holds = LegalHold.InForce();
+    foreach (var h in PrivacyHolders.All()) {
+      foreach (var c in h.Categories()) {
+        // Every hold in force, handed to the holder first. One it cannot keep — it says so, or it fails — keeps the
+        // whole category: purging blind could delete what the hold is for.
+        var why = "";
+        foreach (var hold in holds) {
+          try {
+            if (!h.Hold(hold, c, true)) { why = $"{h.Key()} cannot say which rows of '{c.Key}' a legal hold covers (it does not implement Hold)"; }
+          } catch (Exception e) {
+            why = $"{h.Key()} could not keep the rows of '{c.Key}' a legal hold covers: {e.Message}";
+          }
+        }
+        if (why != "") {
+          new PurgeRecord { Holder = h.Key(), Category = c.Key, At = now, Deferred = true,
+            Problem = $"Not purged: {why} — so nothing of it is purged until it can, or the hold is lifted." };
+          continue;
+        }
+        try {
+          var n = h.Purge(c, now);
+          total = total + n;
+          new PurgeRecord { Holder = h.Key(), Category = c.Key, Count = n, At = now };
+        } catch (Exception e) {
+          new PurgeRecord { Holder = h.Key(), Category = c.Key, At = now, Failed = true, Problem = e.Message };
+        }
+      }
+    }
+    return total;
+  }
+}

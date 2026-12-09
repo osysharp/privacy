@@ -1,0 +1,8 @@
+namespace Osysharp.Privacy;
+
+/// What kind of record a category is — what a jurisdiction preset applies to. ⚠ Appended, never inserted.
+public enum RecordKind {
+  [Label("Ordinary")] Ordinary,
+  /// Accounting records — invoices, receipts, vouchers. The bookkeeping presets set these.
+  [Label("Bookkeeping")] Bookkeeping,
+}

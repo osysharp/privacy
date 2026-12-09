@@ -1,0 +1,11 @@
+namespace Osysharp.Privacy;
+
+/// One category's period as a preset sets it.
+public class RetentionChange {
+  public string Key = "";
+  public int Months = 0;
+  public RetentionStart From = RetentionStart.Collected;
+  public string BasisDetail = "";
+  public string Jurisdiction = "";
+  public string Reason = "";
+}

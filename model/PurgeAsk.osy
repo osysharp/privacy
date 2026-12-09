@@ -1,0 +1,48 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.Identity;
+
+/// A purge somebody asked for — who, when, and how many rows went.
+public entity PurgeAsk {
+  Principal? By;
+  DateTime At;
+  int Count;
+  PurgeAskState State;                              // no default — ManualPurge owns it
+  security {
+    allow read, create when ManagesPrivacy;
+    deny create where Count != 0 || By != user;
+    deny update;
+    deny delete;
+  }
+
+  /// Purge what reached the end of its period, now — what the daily run does, run by the kit's own run as the system
+  /// (`ManualPurge`), and recorded with who asked. Answers how many rows went.
+  ///
+  /// ⚑ AS THE SYSTEM, NEVER AS THE PERSON WHO PRESSED IT: a holder's purge writes what no person may (the Conversations
+  ///   kit records an erasure only from a run — `PartyErasure` is `deny create` for everyone), so a purge run as an admin
+  ///   failed every such category, recorded, while the daily run succeeded. Guarded by the conversations privacy kit's test
+  ///   `a_conversation_past_its_period_is_purged_for_everyone_unless_a_hold_covers_it`.
+  [Authorize(ManagesPrivacy)]
+  public static int RunNow() {
+    var ask = new PurgeAsk { By = Session.CurrentUser, At = DateTime.UtcNow };
+    UnitOfWork.Commit();
+    return PurgeAsk.Single(a => a.Id == ask.Id).Count;
+  }
+}
+
+/// Runs a purge somebody asked for, as the system — the same purge the daily run does.
+public workflow ManualPurge {
+  Tracks    = PurgeAsk.State;
+  Autostart = true;
+  Initial   = Purging;
+
+  state Purging {
+    enter {
+      var now = DateTime.UtcNow;
+      PrivacyRequest.ExpireExports(now);
+      this.Item.Count = PurgeRecord.DropExpired(now);
+      goto Purged;
+    }
+  }
+  terminal success Purged { }
+}

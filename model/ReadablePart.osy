@@ -1,0 +1,13 @@
+namespace Osysharp.Privacy;
+
+/// One kind of data in the readable copy.
+public class ReadablePart {
+  public string Label = "";
+  public string Purpose = "";
+  public string Basis = "";
+  public string Retention = "";
+  public string Automated = "";
+  public List<ExportItem> Items = [];
+  /// The section's data as written, when its holder gives no readable items.
+  public string Json = "";
+}

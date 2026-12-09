@@ -1,0 +1,7 @@
+namespace Osysharp.Privacy;
+
+/// Where a purge somebody asked for stands — tracked by `ManualPurge`. ⚠ Appended, never inserted.
+public enum PurgeAskState {
+  [Label("Purging")] Purging,
+  [Label("Purged")] Purged,
+}

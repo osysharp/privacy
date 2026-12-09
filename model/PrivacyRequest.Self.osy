@@ -1,0 +1,101 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.WorkQueues;
+using Osysharp.Identity;
+using Osysharp.Mail;
+using Osysharp.Ui;
+
+/// A request as the person who asked sees it: their own requests, what each stands for, and fetching their copy; and the facts the Inbox pane shows.
+partial entity PrivacyRequest {
+  /// The signed-in person's requests, as their privacy page shows them.
+  [Server]
+  public static List<MyRequestRow> MyRows() {
+    List<MyRequestRow> rows = [];
+    foreach (var r in Mine()) {
+      var fetched = ExportFetch.Where(f => f.Request == r).OrderBy(f => f.At).FirstOrDefault();
+      var words = "";
+      if (fetched != null) { words = "Downloaded on " + fetched.At.ToString("d MMMM yyyy") + "."; }
+      else if ((r.Right == RequestKind.Access || r.Right == RequestKind.Portability) && r.ExportExpiresAt != null && r.ExportPath == "") {
+        words = "Not downloaded, so deleted on " + r.ExportExpiresAt!.Value.ToString("d MMMM yyyy") + ". Ask again for a new copy.";
+      }
+      rows.Add(new MyRequestRow {
+        Id = r.Id, Title = AskedFor(r.Right), ReceivedAt = r.ReceivedAt, AnswerBy = r.DueAt, Stands = StandsFor(r.State),
+        Answered = r.State == RequestState.Done, Response = r.Response,
+        Extension = r.ExtensionReason == "" ? "" : "We need more time: " + r.ExtensionReason,
+        CanFetch = r.ExportReady(), ExportWords = words });
+    }
+    return rows;
+  }
+
+  /// What a request asked for, as the person who asked reads it — the queue's title is staff's words.
+  internal static string AskedFor(RequestKind right) {
+    if (right == RequestKind.Access) { return "Your request for a copy of your data"; }
+    if (right == RequestKind.Portability) { return "Your request to move your data"; }
+    if (right == RequestKind.Erasure) { return "Your request to erase your data"; }
+    return "Your request to stop using your data";
+  }
+
+  /// Where a request stands, as the person who asked reads it.
+  internal static string StandsFor(RequestState s) {
+    if (s == RequestState.Done) { return "Answered"; }
+    if (s == RequestState.Waiting) { return "Partly done — the rest waits"; }
+    return "Received — being handled";
+  }
+
+  /// Fetch one of my exports by its request's id — once; answers its two files' links, which work for a few minutes.
+  [Server]
+  public static ExportLinks MyExportById(Guid request) { return PrivacyRequest.Single(r => r.Id == request).MyExport(); }
+
+  /// What a copy of your data is, before you ask for it.
+  internal static string WhatACopyIs() {
+    return "You get one download, once, for seven days: a page you can open in any browser, with a section for each kind of data below — what we hold, why we keep it and for how long — and the same data as a file another service can read (JSON).";
+  }
+
+  /// …and what moving your data is.
+  internal static string WhatAMoveIs() {
+    return "You get one download, once, for seven days: what you gave us, as a file another service can read (JSON), and a page you can open in any browser to see what is in it.";
+  }
+
+  [Authorize(ManagesPrivacy)]
+  [SuppressWarning("cost-unbounded-read")]   // one request's plan lines — one per category the app declares
+  public static RequestFacts FactsOf(Guid request) {
+    var r = PrivacyRequest.Single(x => x.Id == request);
+    List<PlanRow> plan = [];
+    var order = PrivacyHolders.Categories().Select(c => c.Key).ToList();
+    foreach (var l in PlanLine.Where(l => l.Request == r).ToList().OrderBy(l => order.IndexOf(l.Category)).ToList()) {
+      var c = PrivacyHolders.Categories().FirstOrDefault(x => x.Key == l.Category);
+      var detail = l.Outcome == PlanOutcome.Restrict && l.Until != null ? "Kept, restricted, through " + KeptThrough(l.Until!.Value).ToString("d MMMM yyyy")
+        // Kept only beside another kept category (`KeptWith`): its period is that one's, and its line says why.
+        : l.Outcome == PlanOutcome.Restrict && c != null && !IsKept(c!) && l.Reason != "" ? "Kept, restricted — " + l.Reason
+        : l.Outcome == PlanOutcome.Restrict && c != null ? "Kept, restricted, " + EffectiveRetention.PeriodWords(RetentionSetting.InForce(c!))
+        : l.Reason;
+      plan.Add(new PlanRow { Id = l.Id, Category = l.Category, Label = c == null ? l.Category : c!.Label, Outcome = l.Outcome,
+        Items = l.Items, Detail = detail, Done = l.DoneAt != null,
+        CanKeep = r.State == RequestState.Review && c != null && c!.Basis == RetentionBasis.LegitimateInterest && l.Outcome == PlanOutcome.Erase });
+    }
+    return new RequestFacts {
+      Id = r.Id, Title = r.Title, State = r.State,
+      Asker = r.SubjectEmail ?? (r.SubjectKey == "" ? "" : "an erased person (kept as a fingerprint)"),
+      Check = r.Check.Label, Note = r.Note, ReceivedAt = r.ReceivedAt, DueAt = r.DueAt, Extension = r.ExtensionReason,
+      Problem = r.Problem, Response = r.Response,
+      Delivery = r.DeliveredAt != null ? "Sent to the proven address on " + r.DeliveredAt!.Value.ToString("d MMMM yyyy") + "."
+        : r.DeliverTo != "" ? "Goes to " + r.DeliverTo + " — the address the person proved — when it is answered."
+        : "Filed by staff: send the answer yourself, through a channel you proved. Nothing is mailed to the address typed in.",
+      Plan = plan };
+  }
+
+  /// The signed-in person's own requests, newest first.
+  [SuppressWarning("cost-unbounded-read")]   // one person's own requests
+  public static List<PrivacyRequest> Mine() {
+    var me = Session.CurrentUser;
+    if (me == null) { return []; }
+    return PrivacyRequest.Where(r => r.Requester == me).OrderByDescending(r => r.ReceivedAt).ToList();
+  }
+
+  /// The signed-in person, as a request of theirs would be about them.
+  public static DataSubject MySubject() {
+    var me = Session.CurrentUser;
+    if (me == null) { throw new ValidationException("Sign in first."); }
+    return HeldTally.SubjectOfAccount(me!.Id);
+  }
+}

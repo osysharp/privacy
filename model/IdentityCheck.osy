@@ -1,0 +1,20 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.WorkQueues;
+
+/// How the person was proven to be who a request is about. ⚠ Appended, never inserted.
+public enum IdentityCheck {
+  /// They asked for themselves, signed in, and proved it again by a code to their account's address.
+  [Label("Signed in, and proved it again")] StepUp,
+  /// Staff sent a code to an address already on file, and it came back.
+  [Label("A code to an address on file")] CodeToKnownAddress,
+  /// Details only they would know, matched against what is on file (an order number and the address on it).
+  [Label("Details only they would know")] KnownDetails,
+  /// An identity document — only where nothing less will do; the copy is not kept.
+  [Label("An identity document")] Document,
+  [Label("BankID")] BankId,
+  [Label("In person")] InPerson,
+  /// They asked for themselves with no account, and proved control of the address they asked about by a code mailed
+  /// there (`IAddressProof`) — the request is about that address alone.
+  [Label("A code to the address they asked about")] CodeToTheirAddress,
+}

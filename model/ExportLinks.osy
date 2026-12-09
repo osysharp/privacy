@@ -1,0 +1,8 @@
+namespace Osysharp.Privacy;
+
+/// An export, fetched: the two files' links, each working for a few minutes — the readable copy a person opens in
+/// their browser, and the data file another service reads.
+public class ExportLinks {
+  public string Readable = "";
+  public string Data = "";
+}

@@ -14,8 +14,8 @@ void an_erased_customer_leaves_no_trace_anywhere_but_the_voucher_kept_for_the_bo
   UnitOfWork.Commit();
   Dee_is_found_before_the_erasure();
 
-  var r = FileRequest(RequestKind.Erasure, null, "dee@customer.test", IdentityCheck.KnownDetails, "Matched the order number and the address on it.");
-  ApproveRequest(r);
+  var r = PrivacyRequest.Open(RequestKind.Erasure, null, "dee@customer.test", IdentityCheck.KnownDetails, "Matched the order number and the address on it.");
+  r.Approve();
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   Assert.NoTraceOf("quillwort-9");
   Assert.NoTraceOf("dee@customer.test");

@@ -1,0 +1,18 @@
+namespace Osysharp.Privacy;
+
+//
+// An access export (Art. 15) carries one section per category the person is in, each with its 15(1) information —
+// purpose, basis, how long it is kept and from when, and any automated decision. A portability export (Art. 20)
+// carries only the portable categories. It is written TWICE, about the request (`File.WriteAllText(…, about: r)`), so
+// both go when the request goes: `your-data.json` — the machine-readable file another service reads — and
+// `your-data.html`, the same sections for a PERSON to read in any browser, in the language they asked in. The person
+// fetches both at once, once (`PrivacyRequest.MyExport`).
+
+/// What the readable copy of an export says — the same sections as the data file.
+public class ReadableExport {
+  public string Language = "";
+  public bool Portability = false;
+  public DateTime At;
+  public string Controller = "";
+  public List<ReadablePart> Parts = [];
+}

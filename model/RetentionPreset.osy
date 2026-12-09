@@ -1,0 +1,10 @@
+namespace Osysharp.Privacy;
+
+/// A jurisdiction's bookkeeping period — data, citing its statute, applied by `RetentionSetting.ApplyPreset` and never by itself.
+/// ⚠ Labelled "verify with your adviser": the kit models the rule; the tenant confirms it applies to them.
+public class RetentionPreset {
+  public string Jurisdiction = "";
+  public string Statute = "";
+  public int RetainedMonths = 0;
+  public RetentionStart RetainedFrom = RetentionStart.EndOfCalendarYear;
+}

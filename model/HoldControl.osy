@@ -1,0 +1,78 @@
+// Placing a legal hold on a case from the record's own page (`HoldControl`). Only for the people who place holds.
+
+namespace Osysharp.Privacy;
+
+using Osysharp.Ui;
+
+/// PLACE A LEGAL HOLD ON A CASE from the record's own page — an order, a conversation, a candidacy: `entity` is what kind
+/// of record it is ("Conversation"), `row` the record, `label` how people read it ("Ticket #1042"). Shown only to the
+/// people who place holds. While a hold stands it says so, and what for; it is lifted on the legal holds page, with a
+/// reason. The holder that keeps the record honours it (`LegalHold.IsCaseHeld`): an erasure of the person waits, and the purge
+/// leaves the record alone.
+/// In a test: `Ui.Click("Place a legal hold…")`, the dialog's fields by label, then `Ui.Click("Place the hold")`.
+/// `opened`: what the page already asked for the record (`LegalHold.OnCaseShown(row)`) — then this asks nothing as it opens.
+[Composable]
+public component HoldControl(string entity, Guid row, string label, CaseHoldFacts? opened = null) {
+  CaseHoldFacts asked = new CaseHoldFacts();
+  bool askedLoaded = false;
+  bool askedSince = false;
+  bool placing = false;
+  string matter = "";
+  string reason = "";
+  DateOnly? reviewOn = null;
+  string problem = "";
+  on mount { if (opened == null) { Load(); } }
+  live var facts = opened != null && !askedSince ? opened : asked;
+  live var loaded = opened != null && !askedSince ? opened.Loaded : askedLoaded;
+
+  // Asked of the server, which refuses anybody who does not place holds — and for them the control draws nothing at all
+  // (`canSee` below), so the refusal is never shown.
+  action Load() {
+    try { asked = LegalHold.OnCase(row); askedLoaded = true; askedSince = true; } catch (Exception ex) { problem = ex.Message; }
+  }
+  action Open() { placing = true; matter = ""; reason = ""; reviewOn = null; problem = ""; }
+  action GoHolds() { Navigation.Go("/settings/privacy/holds"); }
+  action Close() { placing = false; }
+  action Place() {
+    problem = "";
+    if (reviewOn == null) { problem = "Pick the date the hold is reviewed — a hold is never kept for ever unseen."; return; }
+    try {
+      LegalHold.PlaceOnCase(entity, row, label, matter, reason, new DateTime(reviewOn!.Value.Year, reviewOn!.Value.Month, reviewOn!.Value.Day));
+      placing = false;
+      Load();
+    } catch (Exception ex) { problem = ex.Message; }
+  }
+
+  render {
+    Stack(canSee: PlacesLegalHolds, gap: 1, align: Align.Start, label: "Legal hold") {
+      if (loaded && facts.Held) {
+        Row(gap: 2, align: Align.Center) {
+          Icon(Icons.Lock, size: 14, color: Colors.TextMuted);
+          Text("On legal hold: " + facts.Matter, fontSize: FontSize.Label, fontWeight: FontWeight.Medium);
+        }
+        Text("Nothing on it is erased or purged until the hold is lifted"
+               + (facts.ReviewBy == null ? "" : " — reviewed by " + facts.ReviewBy!.Value.ToString("d MMMM yyyy")) + ".",
+             fontSize: FontSize.Caption, color: Colors.TextMuted);
+        Button("Lift it on Legal holds…", onPress: GoHolds, size: Size.Sm, tone: Tone.Ghost);
+      }
+      if (loaded && !facts.Held) {
+        Button("Place a legal hold…", onPress: Open, size: Size.Sm, tone: Tone.Ghost);
+      }
+    }
+    if (placing) {
+      Dialog("Place a legal hold on " + label, onDismiss: Close,
+             subtitle: "Nothing on it is erased on request or purged until the hold is lifted. The customer is told only that it is kept for legal claims.") {
+        Stack(gap: 4) {
+          Field("Matter", value: matter, placeholder: "Dispute about a refund, 2026", hint: "Never shown to the customer.");
+          Field("Why it must be kept", value: reason, placeholder: "The customer has said they will take it to court.");
+          DatePicker("Review by", value: reviewOn, hint: "When somebody looks at it again — a hold is never kept for ever unseen.");
+          if (problem != "") { Alert(problem, tone: Tone.Danger); }
+          Row(gap: 3, justify: Justify.End) {
+            Button("Cancel", onPress: Close);
+            Button("Place the hold", onPress: Place, tone: Tone.Primary);
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,115 @@
+// A legal hold's review, opened from the Inbox (`HoldReviewPane`), and what it shows. Only for the people who place holds.
+
+namespace Osysharp.Privacy;
+
+using Osysharp.Ui;
+
+/// A hold due for review, opened from the Inbox: what is held and why, who placed it and when — and the two ways to
+/// settle it: keep it (with the next review date) or lift it (with a reason, confirmed by a second person when the app
+/// requires one). Settling it closes the item.
+/// In a test: `Ui.Click("Keep it, and review again…")` or `Ui.Click("Lift the hold…")`.
+[Composable]
+public component HoldReviewPane(Guid item) {
+  HoldReviewFacts facts = new HoldReviewFacts();
+  HoldLiftFacts lift = new HoldLiftFacts();
+  bool loaded = false;
+  string problem = "";
+  string done = "";
+  bool keeping = false;
+  DateOnly? next = null;
+  bool lifting = false;
+  string reason = "";
+  on mount { Load(); }
+
+  action Load() {
+    try { facts = HoldReview.FactsFor(item); lift = LegalHold.LiftFactsNow(); } catch (Exception ex) { problem = ex.Message; }
+    loaded = true;
+  }
+  action OpenKeep() { keeping = true; next = null; problem = ""; done = ""; }
+  action OpenLift() { lifting = true; reason = ""; problem = ""; done = ""; }
+  action Dismiss() { keeping = false; lifting = false; }
+  action Keep() {
+    problem = "";
+    if (next == null) { problem = "Pick the next review date."; return; }
+    try {
+      LegalHold.Single(h => h.Id == facts.Hold).Review(new DateTime(next!.Value.Year, next!.Value.Month, next!.Value.Day));
+      keeping = false;
+      done = "Kept. Somebody looks at it again on " + next!.Value.ToString("d MMMM yyyy") + ".";
+      Load();
+    } catch (Exception ex) { problem = ex.Message; }
+  }
+  action Lift() {
+    problem = "";
+    try {
+      LegalHold.Single(h => h.Id == facts.Hold).Lift(reason);
+      lifting = false;
+      done = lift.SecondPerson ? "The lift waits for a second person to confirm it on the legal holds page — the hold stays in force until then."
+                               : "Lifted. What waited on it — an erasure, a purge — runs now.";
+      Load();
+    } catch (Exception ex) { problem = ex.Message; }
+  }
+
+  render {
+    Stack(gap: 4, px: 5, py: 5, maxW: "720px", label: "Legal hold review") {
+      if (!loaded) { Skeleton(); }
+      if (loaded && facts.Hold != Guid.Empty) {
+        Stack(gap: 1) {
+          Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+            Icon(Icons.Lock, size: 16, color: Colors.TextMuted);
+            Text("A legal hold on " + facts.On, fontWeight: FontWeight.Semibold);
+            if (facts.IsCase) { Badge("Case"); }
+            Badge(facts.State.Label, tone: facts.State == HoldState.ReviewDue ? Tone.Warning : Tone.Default);
+          }
+          Text((facts.State == HoldState.ReviewDue ? "Its review date was " : "Next reviewed on ") + facts.ReviewBy.ToString("d MMMM yyyy")
+                 + ". While it stands nothing it covers is erased or purged — keep it only as long as the matter needs it.",
+               fontSize: FontSize.Label, color: Colors.TextMuted);
+        }
+        Stack(gap: 1, label: "What it is for") {
+          Text("Matter", fontSize: FontSize.Caption, color: Colors.TextMuted);
+          Text(facts.Matter);
+          Text("Why it is kept", fontSize: FontSize.Caption, color: Colors.TextMuted, pt: 2);
+          Text(facts.Reason);
+          Text("Placed by " + facts.PlacedBy + " on " + facts.PlacedAt.ToString("d MMMM yyyy") + ".",
+               fontSize: FontSize.Caption, color: Colors.TextMuted, pt: 2);
+        }
+        if (done != "") { Alert(done, tone: Tone.Success); }
+        if (problem != "" && !keeping && !lifting) { Alert(problem, tone: Tone.Warning); }
+        if (!facts.Settled && facts.State == HoldState.ReviewDue) {
+          Row(gap: 2, wrap: Wrapping.Wrap) {
+            Button("Keep it, and review again…", onPress: OpenKeep, tone: Tone.Primary);
+            Button("Lift the hold…", onPress: OpenLift, tone: Tone.Ghost);
+          }
+        }
+        if (facts.Settled && done == "") {
+          Text("Settled — this review is closed.", fontSize: FontSize.Label, color: Colors.TextMuted);
+        }
+      }
+    }
+    if (keeping) {
+      Dialog("Keep the hold", onDismiss: Dismiss, subtitle: "It stays in force; this review closes, and a new one opens on the date you pick.") {
+        Stack(gap: 4) {
+          DatePicker("Next review", value: next);
+          if (problem != "") { Alert(problem, tone: Tone.Danger); }
+          Row(gap: 3, justify: Justify.End) {
+            Button("Cancel", onPress: Dismiss);
+            Button("Keep it", onPress: Keep, tone: Tone.Primary);
+          }
+        }
+      }
+    }
+    if (lifting) {
+      Dialog("Lift the hold on " + facts.On, onDismiss: Dismiss,
+             subtitle: lift.SecondPerson ? "A second person confirms the lift. Until then it stays in force."
+                                         : "Erasures that waited on it run, and anything past its period is purged at the next run.") {
+        Stack(gap: 4) {
+          Field("Why it can be lifted", value: reason, placeholder: "Settled out of court on 3 March.", hint: "Recorded with your name.");
+          if (problem != "") { Alert(problem, tone: Tone.Danger); }
+          Row(gap: 3, justify: Justify.End) {
+            Button("Cancel", onPress: Dismiss);
+            Button(lift.SecondPerson ? "Ask to lift it" : "Lift the hold", onPress: Lift, tone: Tone.Danger);
+          }
+        }
+      }
+    }
+  }
+}

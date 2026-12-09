@@ -1,0 +1,7 @@
+namespace Osysharp.Privacy;
+
+/// A proof under way: its id, and where the code went, masked ("a•••@example.com").
+public class ProofStarted {
+  public Guid Id;
+  public string SentTo = "";
+}

@@ -1,0 +1,7 @@
+namespace Osysharp.Privacy;
+
+/// A row, by its id and its kind.
+public class SubjectRow {
+  public Guid Row;
+  public string Kind = "";
+}

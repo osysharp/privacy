@@ -1,0 +1,49 @@
+namespace Osysharp.Privacy;
+
+/// What a holder holds about a person, under one basis and period. Declared by the holder (`Categories()`); the tenant
+/// changes the period within `MinMonths`..`MaxMonths` (`RetentionSetting.Set`). Which FIELDS are personal is not said here —
+/// it is said on each field, `[Classification(Personal.X)]`.
+public class DataCategory {
+  /// Stable and namespaced, versioned with the kit — a rename is a breaking change: "shop.invoiced-buyer".
+  public string Key = "";
+  /// What the person reads: "Your name and address on invoices we issued".
+  public string Label = "";
+  /// Why it is kept — the records of processing' purposes column.
+  public string Purpose = "";
+  /// Whose data it is: "customers", "employees", "candidates".
+  public string SubjectKind = "";
+  public RetentionBasis Basis = RetentionBasis.None;
+  /// The kit's suggested statement of the basis; the tenant's own words replace it (`RetentionSetting.Set`).
+  public string BasisDetail = "";
+  public RecordKind Kind = RecordKind.Ordinary;
+  /// How long a row is kept RESTRICTED after a request (or after its ordinary life), in months, counted from
+  /// `RetainedFrom`. 0: not kept — erased.
+  public int RetainedMonths = 0;
+  public RetentionStart RetainedFrom = RetentionStart.Collected;
+  /// The limits the tenant may set within without stating a jurisdiction and a reason. 0 MaxMonths: no upper limit.
+  public int MinMonths = 0;
+  public int MaxMonths = 0;
+  /// GDPR Art. 20: provided by the person, on consent or contract — carried by a portability export.
+  public bool Portable = false;
+  /// GDPR Art. 9 data.
+  public bool Special = false;
+  /// No safe legal default exists: the tenant must confirm the period before it is relied on (`RetentionSetting.Confirm`).
+  public bool RequiresConfirmation = false;
+  /// Art. 15(1)(h) — said in an access response when any decision about the person is automated.
+  public string AutomatedDecisions = "";
+  /// When the kept period starts, in the person's words — "from the last message in it". Empty: the start event's own
+  /// words ("from when it was collected"), which are true for most rows and wrong for some: a conversation is kept from
+  /// its LAST message, not its first. (0.4.0 — defaulted, so a holder written before keeps compiling.)
+  public string RetainedFromWords = "";
+  /// What an erasure request does to it, in the person's words, when "Erased." is not the truth — a copy the platform
+  /// clears by itself and cannot find by person. Empty: "Erased." (0.4.0.)
+  public string OnErasureWords = "";
+  /// The person's own identifiers — their addresses, numbers, the link to their account: how every OTHER holder finds
+  /// their rows (a generated holder reaches a ticket through the party the address belongs to). Erased LAST in a
+  /// request, after every other category, so no holder loses track of them before it has done its part. (0.6.0 —
+  /// defaulted, so a holder written before keeps compiling.)
+  public bool Identifies = false;
+  /// False when its rows cannot be found by person at all (a copy the platform clears by itself): a plan says it is not
+  /// held, and the person's privacy page says it cannot be counted rather than "none". (0.7.0 — defaulted.)
+  public bool FoundByPerson = true;
+}

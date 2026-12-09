@@ -6,7 +6,7 @@ response tells them exactly that.
 
 ```osy
 app Desk {
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   use Osysharp.Workflow;
   use Osysharp.Observability;   // purpose reads are logged to the access trail
   use Osysharp.Storage;         // exports are files written about their request
@@ -19,10 +19,22 @@ policy WorksInbox => IsStaff;   // …and the Inbox's questions: a request is in
 public class DeskPersonalData : IPersonalDataHolder { … }   // what the app holds, by category — discovered, never wired
 ```
 
+Your own pages call the kit the same way its pages do — a person's requests on a page of the app's, a check that the
+declarations hold before the app goes live, and a category confirmed from the app's own setup:
+
+```osy
+foreach (var r in PrivacyRequest.Mine()) {                       // the signed-in person's requests, newest first
+  if (r.ExportReady()) { var links = r.MyExport(); }             // their copy, once, within seven days
+}
+var holders = PrivacyHolders.All();                              // every holder, the app's and every kit's, found
+Assert.Empty(PrivacyHolders.DeclarationProblems());             // no category without a key, a period or a single owner
+RetentionSetting.Confirm("bookkeeping.invoices");               // somebody managing privacy confirms a category's period
+```
+
 - **One contract** (`IPersonalDataHolder`, versioned) every kit and the app implement; holders are discovered with
   `App.Implementations<IPersonalDataHolder>()`.
 - **Categories** with a retention basis (consent, contract, legal obligation, legal claims, legitimate interest) and a
-  kept period in months from a start event — fiscal-year aware (`KeepUntil`).
+  kept period in months from a start event — fiscal-year aware (`RetentionSetting.KeepUntil`).
 - **The tenant's settings** within the kit's limits, or outside them with a stated jurisdiction and reason; seven
   bookkeeping presets (SE, DE, FR, NL, DK, FI, UK — verify with your adviser); categories that need confirming.
 - **Requests** (access, portability, erasure, restriction) planned per category — not held · erase · keep restricted
@@ -33,12 +45,12 @@ public class DeskPersonalData : IPersonalDataHolder { … }   // what the app ho
 - **Legal holds** (0.2.0) on a person or a case: an erasure waits on the hold (the person reads only "kept for legal
   claims"), the purge leaves held rows alone (`IPersonalDataHolder.Hold`, with `Restriction.SetUntil`), only
   `PlacesLegalHolds` places or lifts one, a lift needs a reason, a review date keeps a hold from becoming for ever, and
-  `HoldLiftNeedsSecondPerson` (an organisation may set it) asks a second person to confirm. Page:
+  `LegalHold.LiftNeedsSecondPerson` (an organisation may set it) asks a second person to confirm. Page:
   `/settings/privacy/holds`.
 
 - **Whose data a kit's row is** (0.9.0): the code that starts a piece of work says who it is about —
-  `MarkAbout(assignment.Id, "Assignment", new DataSubject { Emails = [order.CustomerEmail] })` — and every holder
-  finds the row from what a request proved (`RowsAbout`), with what hangs under it (`ISubjectLinks`). A mark keeps a
+  `SubjectMark.Attach(assignment.Id, "Assignment", new DataSubject { Emails = [order.CustomerEmail] })` — and every holder
+  finds the row from what a request proved (`SubjectMark.RowsAbout`), with what hangs under it (`ISubjectLinks`). A mark keeps a
   fingerprint of an address, never the address; only the privacy desk reads it back; a request erases the marks last.
 
 - **Requests on the Inbox** (0.3.0): `PrivacyRequest : WorkItem`, due one calendar month after receipt (an absolute
@@ -57,11 +69,11 @@ person — erased while its record's hash chain still verifies), [Osysharp.Priva
 meter), [Osysharp.Privacy.Assignments](../privacy-assignments) (who asked for a piece of work, who was on it and
 what was written on it) and [Osysharp.Privacy.WorkRepositories](../privacy-work-repositories) (what an assignment
 knows, each kind kept for its own time). A person without an account asks
-the desk: staff file the request on their behalf (`FileRequest`), record how they checked who it is, and deliver the
+the desk: staff file the request on their behalf (`PrivacyRequest.Open`), record how they checked who it is, and deliver the
 answer themselves.
 
 Where something proves an address (`IAddressProof` — `Osysharp.Privacy.Conversations` mails a code), a person with no
-account asks for themselves on the kit's page (`AskAboutAnAddress`). Where nothing does, that ask is refused before
+account asks for themselves on the kit's page (`PrivacyAsk.AboutAnAddress`). Where nothing does, that ask is refused before
 anything is written, with the way to ask that works. It is also held to **five asks an hour from one place** (the
 caller's address, `Request.ClientAddress`, counted by its keyed fingerprint — the address is not kept), and only the
 kit's own function writes one: who may ask that way is `policy AsksWithoutAnAccount` (anybody, by default).
@@ -85,8 +97,8 @@ void an_erased_customer_leaves_no_trace_anywhere_but_the_voucher_kept_for_the_bo
   UnitOfWork.Commit();
   Dee_is_found_before_the_erasure();
 
-  var r = FileRequest(RequestKind.Erasure, null, "dee@customer.test", IdentityCheck.KnownDetails, "Matched the order number and the address on it.");
-  ApproveRequest(r);
+  var r = PrivacyRequest.Open(RequestKind.Erasure, null, "dee@customer.test", IdentityCheck.KnownDetails, "Matched the order number and the address on it.");
+  r.Approve();
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   Assert.NoTraceOf("quillwort-9");
   Assert.NoTraceOf("dee@customer.test");
@@ -105,7 +117,7 @@ using Osysharp.Privacy;
 [runas(Ada)]
 void whether_a_hold_blocks_a_persons_rows_reads_the_same_however_many_rows_they_have() {
   // A hold in force on someone else's case, so the rows ARE tested against something.
-  PlaceCaseHold("Customer", Customer.Single(c => c.Number == "C-1").Id, "Customer C-1", "Chargeback dispute",
+  LegalHold.PlaceOnCase("Customer", Customer.Single(c => c.Number == "C-1").Id, "Customer C-1", "Chargeback dispute",
                 "The card issuer's chargeback is open.", DateTime.UtcNow.AddDays(30));
   // The first question sets up what every later one reuses — it is not what this compares.
   Assert.Equal("", VisitsBlockedFor("cy@customer.test"));
@@ -130,7 +142,7 @@ using Osysharp.Privacy;
 
 [Test(Desk)]
 void every_holder_is_found_without_being_wired() {
-  var keys = Holders().Select(h => h.Key()).ToList();
+  var keys = PrivacyHolders.All().Select(h => h.Key()).ToList();
   Assert.Contains("PrivacyKitTests.Desk", keys);  // the app's own, written by hand — never listed anywhere
   Assert.Contains("PrivacyKitTests", keys);       // …and the one the platform writes from its `[PersonalData]` visits
   Assert.Contains("Osysharp.Privacy", keys);      // the kit's own, for the platform's copies

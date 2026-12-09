@@ -1,0 +1,7 @@
+namespace Osysharp.Privacy;
+
+/// How many of one category.
+public class HeldCount {
+  public string Key = "";
+  public int Held = 0;
+}

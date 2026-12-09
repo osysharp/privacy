@@ -1,0 +1,7 @@
+namespace Osysharp.Privacy;
+
+/// One mark in a person's copy of their data.
+public class MarkedRow {
+  public string Kind = "";
+  public DateTime At;
+}

@@ -48,7 +48,7 @@ principal Ann => Person.Single(p => p.Email == "ann@customer.test");
 
 [Test(Desk)]
 void every_holder_is_found_without_being_wired() {
-  var keys = Holders().Select(h => h.Key()).ToList();
+  var keys = PrivacyHolders.All().Select(h => h.Key()).ToList();
   Assert.Contains("PrivacyKitTests.Desk", keys);  // the app's own, written by hand — never listed anywhere
   Assert.Contains("PrivacyKitTests", keys);       // …and the one the platform writes from its `[PersonalData]` visits
   Assert.Contains("Osysharp.Privacy", keys);      // the kit's own, for the platform's copies
@@ -59,13 +59,13 @@ void every_holder_is_found_without_being_wired() {
 
 [Test(Desk)]
 void the_declarations_have_no_problem() {
-  Assert.Empty(DeclarationProblems());
+  Assert.Empty(PrivacyHolders.DeclarationProblems());
 }
 
 [Test(Desk)]
 [runas(Ada)]
 void the_records_of_processing_list_every_category_with_its_basis_and_period() {
-  var rows = RecordsOfProcessing();
+  var rows = PrivacyController.RecordsOfProcessing();
   Assert.Equal(8, rows.Count);
   // The visits are by name too — held by the holder the platform writes from `[PersonalData]`, under the app's name.
   Assert.Equal("PrivacyKitTests", rows.Single(r => r.Category == "app.visits").Holder);
@@ -81,7 +81,7 @@ void the_records_of_processing_list_every_category_with_its_basis_and_period() {
 [Test(Desk)]
 [runas(Raj)]
 void only_the_people_managing_privacy_read_the_records_of_processing() {
-  Assert.Throws<NotAuthorized>(() => RecordsOfProcessing());
+  Assert.Throws<NotAuthorized>(() => PrivacyController.RecordsOfProcessing());
 }
 
 /// The door into the desk: the right code signs a person in, and a wrong code or an unknown address answers the

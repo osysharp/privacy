@@ -1,0 +1,57 @@
+namespace Osysharp.Privacy;
+
+/// Something that holds personal data. Every kit holding any implements one, and the app implements one for its own
+/// entities. ⚑ DISCOVERED, NOT WIRED: every implementation in the app is a holder (`PrivacyHolders.All()`).
+public interface IPersonalDataHolder {
+  /// Stable key — the package name for a kit (`Osysharp.Shop`), the app's own name for its holder.
+  string Key();
+  /// What it holds, by category.
+  List<DataCategory> Categories();
+  /// How many of its rows of `category` are about `subject` — what a plan says, never what they contain.
+  int Count(DataSubject subject, DataCategory category);
+  /// Why erasing `category` for `subject` must wait now ("order 1042 is on its way"), or "" when it need not. The
+  /// request WAITS on it and runs when it clears; it is never refused.
+  string BlockedBy(DataSubject subject, DataCategory category) => "";
+  /// Why `category` — erased on request in itself — must be KEPT RESTRICTED for `subject` now, beside another category
+  /// this holder keeps ("needed to know who you are in a conversation kept for legal claims"), or "" when it need not.
+  /// The plan then keeps it restricted rather than erasing it (`Restrict`), and the person is told this reason. A
+  /// complaint kept for legal claims is a complaint BY somebody: their name and address are kept with it, restricted,
+  /// and erased when it is. (0.5.0 — defaulted, so a holder written before keeps compiling.)
+  string KeptWith(DataSubject subject, DataCategory category) => "";
+  /// Erase what it holds of `category` about `subject` — the rows, and every copy THIS holder owns (its files written
+  /// `about:` a row go with the row). Throws when it cannot; a throw fails the whole request, naming this holder.
+  void Erase(DataSubject subject, DataCategory category);
+  /// Keep its rows of `category` about `subject` RESTRICTED — `Restriction.Restrict(row, category.Key, until)` with
+  /// `RetentionSetting.KeepUntil(category, <the row's date>)`, or with `null` when `untilLifted` (an Art. 18 restriction at the person's
+  /// request). Answers the latest end it set, or null. The default refuses: a holder that declares a kept category
+  /// says how its rows are kept.
+  DateTime? Restrict(DataSubject subject, DataCategory category, bool untilLifted) {
+    throw new Exception(
+      $"{Key()} declares '{category.Key}' as kept ({category.Basis}) but does not say how its rows are kept — implement Restrict.");
+  }
+  /// What the person gets under access or portability for `category`.
+  ExportSection Export(DataSubject subject, DataCategory category);
+  /// Erase every row of `category` whose kept period ended before `now`. Answers how many. The default purges the
+  /// rows restricted for the category (`Restriction.Purge`), which is every kept row a holder restricted.
+  /// ⚑ A holder that purges ORDINARY rows (a conversation past its period) leaves out what a legal hold covers:
+  ///   `LegalHold.IsSubjectHeld(subject)` for a person, `LegalHold.IsCaseHeld(row)` / `LegalHold.HeldCaseRows()` for a case.
+  int Purge(DataCategory category, DateTime now) => Restriction.Purge(category.Key, now);
+  /// Keep the rows of `category` a legal hold covers — the held person's, or the held case — out of the purge while
+  /// the hold stands (`held`), or give them back their period when it is lifted (`!held`). Asked before every purge
+  /// and once when a hold is lifted. Only RESTRICTED rows need it (an ordinary row is purged by the holder's own
+  /// `Purge`, which leaves held rows out): a restricted row is read only for its purpose, so a holder keeping a category
+  /// implements this with a `[PurposeRead("<category>")]` function that re-stamps each covered row —
+  /// `Restriction.Restrict(row, category.Key, held ? null : RetentionSetting.KeepUntil(category, <the row's date>))`.
+  /// Answers whether it could. The default answers true where there is nothing restricted to keep (the category is
+  /// erased on request, or holds no restricted row), and false otherwise — and while a hold stands, a category whose
+  /// holder answers false is NOT PURGED AT ALL, recorded every day, rather than risk deleting what the hold covers.
+  /// (0.2.0 — defaulted, so a holder written against 0.1.0 keeps compiling.)
+  bool Hold(LegalHold hold, DataCategory category, bool held) => !PrivacyRequest.IsKept(category) || Restriction.Count(category.Key) == 0;
+  /// True for the holder the platform writes from `[PersonalData]` entities, whose erasure is generic: it blanks every
+  /// personal field of its rows (or deletes them) and says nothing in their place. A request runs it BEFORE every
+  /// hand-written holder in the same phase, so a hand-written erasure that writes what stands where the person's words
+  /// were ("Erased conversation", over the ticket title that was their subject) has the last word instead of being
+  /// blanked after it. Leave it false in a holder you write. (0.8.2 — defaulted, so a holder written before keeps
+  /// compiling.)
+  bool Declared() => false;
+}

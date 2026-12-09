@@ -120,7 +120,7 @@ public class DeskPersonalData : IPersonalDataHolder {
     // A customer account held as a case — a dispute about this account — is not erased while the hold stands.
     if (c.Key != "app.vouchers") {
       foreach (var x in Customer.Where(x => s.Emails.Contains(x.Email)).ToList()) {
-        if (IsCaseHeld(x.Id)) { return HeldSentence(); }
+        if (LegalHold.IsCaseHeld(x.Id)) { return PrivacyRequest.HeldSentence(); }
       }
     }
     return "";
@@ -129,7 +129,7 @@ public class DeskPersonalData : IPersonalDataHolder {
   // Only vouchers are kept restricted here, so only they need keeping out of the purge while a hold stands.
   public bool Hold(LegalHold hold, DataCategory c, bool held) {
     if (c.Key != "app.vouchers") { return true; }
-    HoldVouchers(SubjectOfHold(hold).Emails, hold.CaseRow, held);
+    HoldVouchers(hold.Subject().Emails, hold.CaseRow, held);
     return true;
   }
 
@@ -154,7 +154,7 @@ public class DeskPersonalData : IPersonalDataHolder {
   public DateTime? Restrict(DataSubject s, DataCategory c, bool untilLifted) {
     DateTime? latest = null;
     foreach (var v in Voucher.Where(v => s.Emails.Contains(v.BuyerEmail)).ToList()) {
-      DateTime? until = untilLifted ? null : KeepUntil(c, v.IssuedAt);
+      DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, v.IssuedAt);
       Restriction.Restrict(v, c.Key, until);
       if (until != null && (latest == null || until > latest)) { latest = until; }
     }
@@ -188,7 +188,7 @@ public string VoucherForTheBooks(string number) {
 public int HoldVouchers(List<string> emails, Guid? caseRow, bool held) {
   var n = 0;
   foreach (var v in Voucher.Where(v => emails.Contains(v.BuyerEmail) || v.Id == caseRow).ToList()) {
-    DateTime? until = held ? null : KeepUntil(CategoryOf("app.vouchers"), v.IssuedAt);
+    DateTime? until = held ? null : RetentionSetting.KeepUntil(PrivacyHolders.Category("app.vouchers"), v.IssuedAt);
     if (Restriction.SetUntil(v, until)) { n = n + 1; }
   }
   return n;
@@ -303,7 +303,7 @@ public class NotesUnderACustomer : ISubjectLinks {
 
 [SuppressWarning("IMPORTED_ENTITY_HAS_NO_POLICY")] partial entity SubjectMark { }
 
-/// A mark made without `MarkAbout`.
+/// A mark made without `Osysharp.Privacy.SubjectMark.Attach`.
 public void ForgeMark(Guid row, string email) { new SubjectMark { Row = row, Kind = "Customer", Key = Security.Fingerprint(email) }; }
 
 /// A mark pointed at another row by hand.

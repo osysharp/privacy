@@ -1,0 +1,13 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.WorkQueues;
+
+/// Where a request stands — tracked by `PrivacyRequestRun`. ⚠ Appended, never inserted.
+public enum RequestState {
+  [Label("Received")] Received,
+  [Label("Waiting for approval")] Review,
+  [Label("Running")] Running,
+  [Label("Waiting for a block to clear")] Waiting,
+  [Label("Done")] Done,
+  [Label("Failed")] Failed,
+}

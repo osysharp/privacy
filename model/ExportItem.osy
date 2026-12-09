@@ -1,0 +1,12 @@
+namespace Osysharp.Privacy;
+
+/// One row of a person's data, as the readable copy of their export shows it: "3 October 2026 — You wrote: …".
+public class ExportItem {
+  public DateTime? At;
+  /// What the row is, in a few words: "Mail we sent you", "A message from you".
+  public string Title = "";
+  /// Its words, when it has some (a message's text).
+  public string Body = "";
+  /// Its other values, by name: "Subject: Your refund".
+  public List<ExportField> Fields = [];
+}

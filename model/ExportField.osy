@@ -1,0 +1,7 @@
+namespace Osysharp.Privacy;
+
+/// One named value of an `ExportItem`.
+public class ExportField {
+  public string Name = "";
+  public string Value = "";
+}

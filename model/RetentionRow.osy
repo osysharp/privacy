@@ -1,0 +1,24 @@
+namespace Osysharp.Privacy;
+
+/// One category as the retention page shows it — what it is and its limits; its current period is read from the
+/// category's `RetentionSetting` on the page, so a staged change shows at once.
+public class RetentionRow {
+  public string Key = "";
+  public string Label = "";
+  public string Purpose = "";
+  public string Basis = "";
+  /// "Kept 84 months from the end of the calendar year its fiscal year ended in", or "Erased on request" — as saved.
+  public string Retention = "";
+  public int Months = 0;
+  public RetentionStart From = RetentionStart.Collected;
+  /// The category's own start, and its words for it ("from the last message in it") — used while it is unchanged.
+  public RetentionStart DeclaredFrom = RetentionStart.Collected;
+  public string FromWords = "";
+  public int MinMonths = 0;
+  public int MaxMonths = 0;
+  public bool Confirmed = true;
+  public bool RequiresConfirmation = false;
+  public bool Bookkeeping = false;
+  /// The category declares no period at all — erased on request, with nothing to keep and nothing to change.
+  public bool Periodless = false;
+}

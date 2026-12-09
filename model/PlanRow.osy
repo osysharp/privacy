@@ -1,0 +1,16 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.WorkQueues;
+using Osysharp.Ui;
+
+/// One plan line as the pane shows it.
+public class PlanRow {
+  public Guid Id;
+  public string Category = "";
+  public string Label = "";
+  public PlanOutcome Outcome = PlanOutcome.NotHeld;
+  public int Items = 0;
+  public string Detail = "";
+  public bool Done = false;
+  public bool CanKeep = false;
+}

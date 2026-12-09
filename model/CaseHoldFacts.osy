@@ -1,0 +1,10 @@
+namespace Osysharp.Privacy;
+
+/// Whether a hold in force covers the case `row`, and what it is for — for the record's own page.
+public class CaseHoldFacts {
+  /// True once the server has answered — what `HoldControl(opened:)` waits for.
+  public bool Loaded;
+  public bool Held = false;
+  public string Matter = "";
+  public DateTime? ReviewBy;
+}

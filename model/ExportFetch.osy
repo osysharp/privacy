@@ -1,0 +1,36 @@
+namespace Osysharp.Privacy;
+
+/// One fetch of an export — it may be fetched once.
+public entity ExportFetch {
+  [Required] PrivacyRequest Request;
+  DateTime At;
+  security {
+    // ⚠ `Requester != null` on both: a request made with no account has no requester, and `Requester == user` must
+    //   never match it for a caller with no user — its fetch is the mailed link's alone.
+    allow read when ManagesPrivacy;
+    allow read where Request.Requester != null && Request.Requester == user;
+    allow read by ExportLink where Request == ExportLink.Row;
+    allow create where Request.Requester != null && Request.Requester == user;
+    // …or by the link the answer was mailed with — for that request only.
+    allow create by ExportLink where Request == ExportLink.Row;
+    allow delete when ManagesPrivacy;
+    deny update;
+  }
+
+  /// Fetch your export by the link it was mailed with — a person with no account. Once, within its days: answers its two
+  /// files' links, which work for a few minutes, and the mailed link stops working.
+  [AllowAnonymous]
+  public static ExportLinks ByLink(ExportLink link) {
+    var r = link.Row;
+    if (r.ExportPath == "" || r.ExportExpiresAt == null || r.ExportExpiresAt!.Value < DateTime.UtcNow) {
+      throw new ValidationException("That export has expired and was deleted — ask again for a new one.");
+    }
+    if (ExportFetch.Any(f => f.Request == r)) {
+      throw new ValidationException("That export was already downloaded — ask again for a new one.");
+    }
+    new ExportFetch { Request = r, At = DateTime.UtcNow };
+    UnitOfWork.Commit();
+    ExportLink.RevokeAll(r);
+    return r.LinksOf();
+  }
+}

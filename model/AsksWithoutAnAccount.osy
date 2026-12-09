@@ -1,0 +1,5 @@
+namespace Osysharp.Privacy;
+
+/// Who may ask about an address with no account (`PrivacyAsk.AboutAnAddress`) — anybody, signed in or not, by default; an app
+/// narrows it by answering the policy itself.
+virtual policy AsksWithoutAnAccount => IsAnonymous || IsAuthenticated;

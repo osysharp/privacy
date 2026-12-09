@@ -1,0 +1,14 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.Ui;
+
+/// The holds page's section — announced to the people who place holds.
+public class LegalHoldSettingsSections : ISettingsProvider {
+  public SettingsLink[] Sections() {
+    return [
+      new SettingsLink { Label = "Legal holds", To = "/settings/privacy/holds", Group = "Privacy", Icon = Icons.Lock,
+                         Order = 61, Shown = PlacesLegalHolds,
+                         Hint = "Keep what a dispute or an audit needs from being erased or purged." },
+    ];
+  }
+}

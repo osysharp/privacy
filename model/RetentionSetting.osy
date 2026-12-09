@@ -1,0 +1,191 @@
+namespace Osysharp.Privacy;
+
+/// The tenant's own setting for one category — written by `RetentionSetting.Set`, `RetentionSetting.ApplyPreset` and `RetentionSetting.Confirm`, and by the
+/// retention page, which stages its changes on the page and checks every period with `Refusal` before it
+/// saves. Every change is in the audit trail (who, when, from what to what).
+public entity RetentionSetting {
+  [Required, Unique, MaxLength(200)] string Category;
+  /// How many months a row of the category is kept. An organisation's policy may bound it for every app.
+  [OrgPolicy(OrgPolicyMode.Range, Name = "Retention per category (months)", Area = OrgPolicyArea.Privacy)] int RetainedMonths;
+  RetentionStart RetainedFrom = RetentionStart.Collected;
+  /// The basis in the tenant's own words — what the response and the records of processing quote.
+  [MaxLength(500)] string BasisDetail = "";
+  /// Stated to set a period outside the kit's limits: the jurisdiction ("SE"), and why.
+  [MaxLength(40)] string Jurisdiction = "";
+  [MaxLength(500)] string Reason = "";
+  /// A category that `RequiresConfirmation` is relied on only once somebody managing privacy confirmed it.
+  bool Confirmed;
+  security {
+    // Everyone READS it: how long the app keeps what is the privacy notice every person is owed (Art. 13(2)(a)), and
+    // what "Your privacy" and "Ask about your data" show before a person asks. Read only by the managers, it was not
+    // found for anybody else — and a person was shown the kit's default period instead of the tenant's own.
+    allow read when IsAnonymous || IsAuthenticated;
+    // The people managing privacy write it — through SetRetention / ApplyPreset / ConfirmCategory, which check the
+    // kit's limits; a setting is the controller's own decision, so nobody else touches it.
+    allow create, update when ManagesPrivacy;
+  }
+
+  // ⚑ A PERIOD IS NEVER "SET BY YOUR ORGANIZATION": `RetainedMonths` is `OrgPolicyMode.Range` — an organisation BOUNDS it
+  //   and the app still chooses within — so the page keeps its Change button.
+
+  /// Every category every holder declares, as the retention page shows it — the ones waiting for confirmation first.
+  [Authorize(ManagesPrivacy)]
+  public static List<RetentionRow> Rows() {
+    List<RetentionRow> rows = [];
+    foreach (var c in PrivacyHolders.Categories()) {
+      var r = InForce(c);
+      rows.Add(new RetentionRow {
+        Key = c.Key, Label = c.Label, Purpose = c.Purpose, Basis = c.Basis.Label, Retention = EffectiveRetention.Sentence(r),
+        Months = r.RetainedMonths, From = r.RetainedFrom, DeclaredFrom = c.RetainedFrom, FromWords = c.RetainedFromWords,
+        MinMonths = c.MinMonths, MaxMonths = c.MaxMonths, Confirmed = r.Confirmed, RequiresConfirmation = c.RequiresConfirmation,
+        Bookkeeping = c.Kind == RecordKind.Bookkeeping,
+        Periodless = c.RetainedMonths <= 0 && c.MinMonths <= 0 && c.MaxMonths <= 0 });
+    }
+    return rows.OrderBy(x => x.Label).ToList().OrderBy(x => x.Confirmed).ToList();
+  }
+
+  /// The bookkeeping presets the kit ships, one per jurisdiction with its statute — the starting figure each app
+  /// confirms for its own books: a category that `RequiresConfirmation` is relied on only once somebody managing
+  /// privacy confirms it.
+  [Server]
+  public static List<RetentionPreset> Presets() {
+    return [
+      new RetentionPreset { Jurisdiction = "SE", Statute = "Bokföringslagen (1999:1078) 7 kap. 2 §", RetainedMonths = 84, RetainedFrom = RetentionStart.EndOfFiscalYearCalendarYear },
+      new RetentionPreset { Jurisdiction = "DE", Statute = "HGB § 257, AO § 147 (books and annual accounts)", RetainedMonths = 120, RetainedFrom = RetentionStart.EndOfCalendarYear },
+      new RetentionPreset { Jurisdiction = "FR", Statute = "Code de commerce L123-22", RetainedMonths = 120, RetainedFrom = RetentionStart.EndOfFiscalYear },
+      new RetentionPreset { Jurisdiction = "NL", Statute = "AWR art. 52", RetainedMonths = 84, RetainedFrom = RetentionStart.EndOfFiscalYear },
+      new RetentionPreset { Jurisdiction = "DK", Statute = "Bogføringsloven", RetainedMonths = 60, RetainedFrom = RetentionStart.EndOfFiscalYear },
+      new RetentionPreset { Jurisdiction = "FI", Statute = "Kirjanpitolaki (books)", RetainedMonths = 120, RetainedFrom = RetentionStart.EndOfFiscalYear },
+      new RetentionPreset { Jurisdiction = "UK", Statute = "Companies Act 2006 s.388 / HMRC (private companies, tax records)", RetainedMonths = 72, RetainedFrom = RetentionStart.EndOfFiscalYear },
+    ];
+  }
+
+  /// The period that applies to `category` now.
+  public static EffectiveRetention InForce(DataCategory category) {
+    var s = RetentionSetting.FirstOrDefault(r => r.Category == category.Key);
+    if (s == null) {
+      return new EffectiveRetention { RetainedMonths = category.RetainedMonths, RetainedFrom = category.RetainedFrom,
+        BasisDetail = category.BasisDetail, Confirmed = !category.RequiresConfirmation, FromWords = category.RetainedFromWords };
+    }
+    return new EffectiveRetention { RetainedMonths = s.RetainedMonths, RetainedFrom = s.RetainedFrom,
+      BasisDetail = s.BasisDetail != "" ? s.BasisDetail : category.BasisDetail,
+      Confirmed = !category.RequiresConfirmation || s.Confirmed, Jurisdiction = s.Jurisdiction,
+      FromWords = s.RetainedFrom == category.RetainedFrom ? category.RetainedFromWords : "" };
+  }
+
+  /// The first instant AFTER a row of `category` dated `itemDate` stops being kept — it is kept through the whole of the
+  /// day before (`PrivacyRequest.KeptThrough`). Counted from the category's start event, with the tenant's fiscal year:
+  ///   an invoice issued in August 2025, in a July–June fiscal year, under Bokföringslagen (84 months from the end of the
+  ///   calendar year the fiscal year ended in) → its fiscal year ends June 2026 → that calendar year ends 31 Dec 2026 →
+  ///   kept through 31 Dec 2033, so this answers 1 Jan 2034 00:00.
+  public static DateTime KeepUntil(DataCategory category, DateTime itemDate) {
+    var r = InForce(category);
+    return StartOfPeriod(r.RetainedFrom, itemDate).AddMonths(r.RetainedMonths);
+  }
+
+  /// When the period of a row dated `itemDate` starts counting, as the first instant after the start event's day.
+  internal static DateTime StartOfPeriod(RetentionStart from, DateTime itemDate) {
+    var setup = App.Setting<PrivacySetup>();
+    var day = new DateTime(itemDate.Year, itemDate.Month, itemDate.Day);
+    if (from == RetentionStart.Collected) { return day.AddDays(1); }
+    if (from == RetentionStart.EndOfCalendarYear) { return new DateTime(itemDate.Year + 1, 1, 1); }
+    // The fiscal year containing the row's date ends on the first FiscalYearEnd on or after it.
+    var fyEnd = new DateTime(itemDate.Year, setup.FiscalYearEndMonth, setup.FiscalYearEndDay);
+    if (fyEnd < day) { fyEnd = new DateTime(itemDate.Year + 1, setup.FiscalYearEndMonth, setup.FiscalYearEndDay); }
+    if (from == RetentionStart.EndOfFiscalYear) { return fyEnd.AddDays(1); }
+    // EndOfFiscalYearCalendarYear — the end of the calendar year in which that fiscal year ended.
+    return new DateTime(fyEnd.Year + 1, 1, 1);
+  }
+
+  /// Why `months` may not be set for `categoryKey` with this jurisdiction and reason — "" when it may. A period outside
+  /// the kit's declared limits needs a jurisdiction that allows it and a reason, which are recorded. The one check behind
+  /// `RetentionSetting.Set` and the retention page's Save.
+  internal static string Refusal(string categoryKey, int months, string jurisdiction = "", string reason = "") {
+    var category = PrivacyHolders.Category(categoryKey);
+    return LimitRefusal(category.Label, category.MinMonths, category.MaxMonths, months, jurisdiction, reason);
+  }
+
+  /// `Refusal` for a category already in hand — its label and limits. Reads nothing, so the retention page
+  /// asks it as the person types and holds its Save back with the same sentence.
+  internal static string LimitRefusal(string label, int minMonths, int maxMonths, int months, string jurisdiction, string reason) {
+    if (months < 0) { return "A period is a number of months, 0 or more."; }
+    var below = months < minMonths;
+    var above = maxMonths > 0 && months > maxMonths;
+    if ((below || above) && (jurisdiction.Trim() == "" || reason.Trim() == "")) {
+      var limit = below ? $"shorter than {minMonths} months" : $"longer than {maxMonths} months";
+      return $"'{label}' cannot be kept {limit} without saying why: the kit declares {minMonths}–{maxMonths} "
+        + "months as the range no law it knows of asks you to leave. Set it outside only for a jurisdiction that allows it — "
+        + "state the jurisdiction and the reason, and both are recorded.";
+    }
+    return "";
+  }
+
+  /// Set how long `categoryKey` is kept, from when, and in whose words. A period outside the kit's declared limits is
+  /// refused with the limit and why — unless a jurisdiction and a reason are stated, which are recorded.
+  [Authorize(ManagesPrivacy)]
+  public static void Set(string categoryKey, int months, RetentionStart from, string basisDetail = "",
+                           string jurisdiction = "", string reason = "") {
+    var refusal = Refusal(categoryKey, months, jurisdiction, reason);
+    if (refusal != "") { throw new ValidationException(refusal); }
+    var s = RetentionSetting.FirstOrDefault(r => r.Category == categoryKey);
+    if (s == null) { s = Write(categoryKey); }
+    s.RetainedMonths = months;
+    s.RetainedFrom = from;
+    s.BasisDetail = basisDetail;
+    s.Jurisdiction = jurisdiction.Trim();
+    s.Reason = reason.Trim();
+  }
+
+  /// What a jurisdiction's bookkeeping preset sets: every bookkeeping category to its statutory period, citing the
+  /// statute. The one statement of a preset, behind `RetentionSetting.ApplyPreset` and the retention page's preset buttons.
+  [Server]
+  public static List<RetentionChange> PresetChanges(string jurisdiction) {
+    var preset = Presets().FirstOrDefault(p => p.Jurisdiction == jurisdiction);
+    if (preset == null) {
+      throw new ValidationException($"There is no preset for '{jurisdiction}'. The presets are "
+        + string.Join(", ", Presets().Select(p => p.Jurisdiction)) + ".");
+    }
+    List<RetentionChange> changes = [];
+    foreach (var c in PrivacyHolders.Categories().Where(c => c.Kind == RecordKind.Bookkeeping)) {
+      changes.Add(new RetentionChange { Key = c.Key, Months = preset.RetainedMonths, From = preset.RetainedFrom,
+        BasisDetail = preset.Statute, Jurisdiction = preset.Jurisdiction,
+        Reason = "Preset: " + preset.Statute + " — verify with your adviser." });
+    }
+    return changes;
+  }
+
+  /// Apply a jurisdiction's bookkeeping preset to every bookkeeping category — one action, recorded, never automatic.
+  /// Answers how many categories it set.
+  [Authorize(ManagesPrivacy)]
+  public static int ApplyPreset(string jurisdiction) {
+    var changes = PresetChanges(jurisdiction);
+    foreach (var c in changes) {
+      Set(c.Key, c.Months, c.From, c.BasisDetail, c.Jurisdiction, c.Reason);
+    }
+    return changes.Count;
+  }
+
+  /// Confirm a category that `RequiresConfirmation` — its period is the tenant's decision, now taken.
+  [Authorize(ManagesPrivacy)]
+  public static void Confirm(string categoryKey) {
+    var category = PrivacyHolders.Category(categoryKey);
+    var s = RetentionSetting.FirstOrDefault(r => r.Category == categoryKey);
+    if (s == null) {
+      s = Write(categoryKey);
+      s.RetainedMonths = category.RetainedMonths;
+      s.RetainedFrom = category.RetainedFrom;
+    }
+    s.Confirmed = true;
+  }
+
+  /// The categories still waiting for the tenant to confirm their period.
+  [SuppressWarning("cost-clause-calls-the-server-per-element")]   // the categories the app's holders declare — a fixed handful, each period read by its key
+  internal static List<string> Unconfirmed() {
+    return PrivacyHolders.Categories().Where(c => !InForce(c).Confirmed).Select(c => c.Key).ToList();
+  }
+
+  // The one place a setting row is made.
+  internal static RetentionSetting Write(string categoryKey) {
+    return new RetentionSetting { Category = categoryKey };
+  }
+}

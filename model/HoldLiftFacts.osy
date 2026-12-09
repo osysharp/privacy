@@ -1,0 +1,9 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.Ui;
+
+/// How lifting a hold works in this app, in words, and who decides it.
+public class HoldLiftFacts {
+  public bool SecondPerson = false;
+  public bool SetByOrganization = false;
+}

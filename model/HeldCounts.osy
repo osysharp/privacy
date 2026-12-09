@@ -1,0 +1,6 @@
+namespace Osysharp.Privacy;
+
+/// A tally's numbers.
+public class HeldCounts {
+  public List<HeldCount> Rows = [];
+}

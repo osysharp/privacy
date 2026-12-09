@@ -1,0 +1,13 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.WorkQueues;
+
+/// What a plan does with one category. ⚠ Appended, never inserted.
+public enum PlanOutcome {
+  [Label("Not held")] NotHeld,
+  [Label("Erase")] Erase,
+  [Label("Keep restricted")] Restrict,
+  [Label("Blocked")] Blocked,
+  [Label("Keep")] Keep,
+  [Label("Export")] Export,
+}

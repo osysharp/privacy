@@ -1,0 +1,338 @@
+// The two faces of a request. "Your privacy" (`/privacy`, `MyPrivacy`): a signed-in person reads what is kept about
+// people and why, asks — for a copy, their data to take elsewhere, erasure or restriction — after proving it is them,
+// sees what asking will do BEFORE it is sent, follows their requests and fetches an export once. And the request as the
+// people managing privacy work it on the Inbox (`PrivacyRequestPane`): the statutory deadline, how identity was checked,
+// the plan line by line, approving it, extending it with a reason, and a failure that names the holder.
+//
+// ⚑ AN APP TAKES THE PAGE OVER BY NAME — a component `MyPrivacyPage` of its own replaces the kit's (to put its own shell
+//   around `MyPrivacy()`); the pane goes wherever the app opens an inbox item that is a `PrivacyRequest`.
+
+namespace Osysharp.Privacy;
+
+using Osysharp.Identity;
+using Osysharp.WorkQueues;
+using Osysharp.Ui;
+
+/// The person's privacy page: what is kept about people and why, asking (proven first, with what it will do shown
+/// before it is sent), and their requests. In a test: `Ui.Click("A copy of your data")`, `Ui.Click("Send me a code")`,
+/// `Ui.Fill("Code", …)`, `Ui.Click("Send the request")`.
+[Composable]
+public component MyPrivacy() {
+  List<KeptCategory> kept = [];
+  List<MyRequestRow> mine = [];
+  bool canAsk = false;
+  string noSelf = "";
+  bool loaded = false;
+  string problem = "";
+  string done = "";
+  // Asking
+  RequestKind? asking = null;
+  List<KeptCategory> preview = [];
+  Guid proof = Guid.Empty;
+  string sentTo = "";
+  string code = "";
+  string askProblem = "";
+  // The export just fetched — its two files, for the few minutes their links work.
+  ExportLinks? fetched = null;
+  on mount { Load(); }
+
+  action Load() {
+    try { kept = HeldTally.WhatWeKeepAboutMe(); mine = PrivacyRequest.MyRows(); canAsk = PrivacyAsk.CanAskForMyself(); noSelf = canAsk ? "" : PrivacyAsk.NoSelfService(); }
+    catch (Exception ex) { problem = ex.Message; }
+    loaded = true;
+  }
+  action Choose(RequestKind right) {
+    asking = right; preview = HeldTally.WhatAskingDoes(right); proof = Guid.Empty; sentTo = ""; code = ""; askProblem = ""; done = "";
+  }
+  action Cancel() { asking = null; }
+  action SendCode() {
+    askProblem = "";
+    try { var p = PrivacyAsk.ProveItIsMe(); proof = p.Id; sentTo = p.SentTo; }
+    catch (Exception ex) { askProblem = ex.Message; }
+  }
+  action Send() {
+    askProblem = "";
+    if (code.Trim() == "") { askProblem = "Type the code from the mail."; return; }
+    try {
+      var wrong = PrivacyAsk.ConfirmItIsMe(proof, code.Trim());
+      if (wrong != "") { askProblem = wrong; return; }
+      var refused = PrivacyAsk.WithProof(asking!.Value, proof);
+      if (refused != "") { askProblem = refused; proof = Guid.Empty; return; }
+      asking = null;
+      done = "Your request is in. We answer within one month — by mail to the address you just confirmed, and here.";
+      Load();
+    } catch (Exception ex) { askProblem = ex.Message; }
+  }
+  action Fetch(MyRequestRow r) {
+    problem = "";
+    try { fetched = PrivacyRequest.MyExportById(r.Id); Navigation.Open(fetched!.Readable); Load(); }
+    catch (Exception ex) { problem = ex.Message; }
+  }
+
+  render {
+    Stack(gap: 6, p: 5, maxW: "880px", w: "100%", mx: "auto") {
+      PageHead("Your privacy", subtitle: "What we keep about you, why, and for how long — and how to ask for a copy, or to have it erased.");
+      if (problem != "") { Alert(problem, tone: Tone.Warning); }
+      if (done != "") { Alert(done, tone: Tone.Success); }
+      if (fetched != null) { ExportSaved(fetched!); }
+      if (!loaded) { Skeleton(); }
+
+      Stack(gap: 3, label: "Ask us") {
+        SectionLabel("Ask us");
+        if (loaded && !canAsk) { Alert(noSelf); }
+        if (canAsk) {
+          Box(display: Display.Grid, cols: "repeat(auto-fit, minmax(190px, 1fr))", gap: 3) {
+            AskChoice("A copy of your data", "Everything we hold about you, and why we keep it.", () => Choose(RequestKind.Access), asking == RequestKind.Access);
+            AskChoice("Move your data", "What you gave us, in a file another service can read.", () => Choose(RequestKind.Portability), asking == RequestKind.Portability);
+            AskChoice("Erase your data", "We erase what we may, and tell you what the law makes us keep.", () => Choose(RequestKind.Erasure), asking == RequestKind.Erasure);
+            AskChoice("Stop using your data", "We keep it, but use it for nothing until you say so.", () => Choose(RequestKind.Restriction), asking == RequestKind.Restriction);
+          }
+        }
+        if (asking != null) {
+          Card("What this will do", subtitle: "Before anything happens, this is what your request does to each kind of data we hold.") {
+            Stack(gap: 3) {
+              if (asking == RequestKind.Access || asking == RequestKind.Portability) {
+                // A copy: what it will hold, kind by kind — the kinds held about them, with how many; the rest in one line.
+                Text(asking == RequestKind.Access ? PrivacyRequest.WhatACopyIs() : PrivacyRequest.WhatAMoveIs());
+                foreach (var c in preview.Where(x => HeldTally.HeldIn(kept, x.Key) > 0).ToList()) {
+                  Stack(gap: 0) {
+                    Text(c.Label, fontWeight: FontWeight.Semibold);
+                    Text(HeldTally.InTheCopy(kept, c.Key), fontSize: FontSize.Caption, color: Colors.TextMuted);
+                  }
+                }
+                if (preview.Any(x => HeldTally.HeldIn(kept, x.Key) == 0)) {
+                  Text("Not in your copy, because we hold none of these about you: "
+                         + string.Join(", ", preview.Where(x => HeldTally.HeldIn(kept, x.Key) == 0).Select(x => x.Label).ToList()) + ".",
+                       fontSize: FontSize.Caption, color: Colors.TextMuted);
+                }
+                if (preview.Any(x => HeldTally.HeldIn(kept, x.Key) < 0)) {
+                  Text("Not in a copy, because nobody can find it by person: "
+                         + string.Join(", ", preview.Where(x => HeldTally.HeldIn(kept, x.Key) < 0).Select(x => x.Label).ToList()) + ".",
+                       fontSize: FontSize.Caption, color: Colors.TextMuted);
+                }
+              } else {
+                foreach (var c in preview) {
+                  Stack(gap: 0) {
+                    Text(c.Label, fontWeight: FontWeight.Semibold);
+                    Text(c.Kept, fontSize: FontSize.Caption, color: Colors.TextMuted);
+                  }
+                }
+              }
+              Divider();
+              if (proof == Guid.Empty) {
+                Text("To be sure it is you, we mail a code to the address on your account.");
+                if (askProblem != "") { Alert(askProblem, tone: Tone.Danger); }
+                Row(gap: 3, justify: Justify.End, wrap: Wrapping.Wrap) {
+                  Button("Cancel", onPress: Cancel);
+                  Button("Send me a code", onPress: SendCode, tone: Tone.Primary);
+                }
+              } else {
+                Text("We sent a code to " + sentTo + ". It works for fifteen minutes.");
+                Stack(maxW: "240px") { Field("Code", value: code, placeholder: "123456"); }
+                if (askProblem != "") { Alert(askProblem, tone: Tone.Danger); }
+                Row(gap: 3, justify: Justify.End, wrap: Wrapping.Wrap) {
+                  Button("Cancel", onPress: Cancel);
+                  Button("Send the request", onPress: Send, tone: asking == RequestKind.Erasure ? Tone.Danger : Tone.Primary);
+                }
+              }
+            }
+          }
+        }
+      }
+
+      Stack(gap: 3, label: "Your requests") {
+        SectionLabel("Your requests");
+        if (loaded && mine.Count == 0) {
+          EmptyState("No requests yet", body: "When you ask us for a copy of your data, or to erase it, it shows here until it is answered — and after.");
+        }
+        foreach (var r in mine) {
+          Card(r.Title, subtitle: "Received " + r.ReceivedAt.ToString("d MMMM yyyy")
+                                  + (r.Answered || r.AnswerBy == null ? "" : " · we answer by " + r.AnswerBy!.Value.ToString("d MMMM yyyy"))) {
+            Stack(gap: 3) {
+              Row(gap: 2) { Badge(r.Stands, tone: r.Answered ? Tone.Success : Tone.Primary); }
+              if (r.Extension != "") { Text(r.Extension, fontSize: FontSize.Caption); }
+              if (r.Response != "") { Text(r.Response, whiteSpace: WhiteSpace.PreWrap); }
+              if (r.CanFetch) {
+                Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+                  Button("Download your data", onPress: () => Fetch(r), tone: Tone.Primary, announceAs: "Download your data from " + r.Title);
+                  Text("Once, within seven days of the answer.", fontSize: FontSize.Caption, color: Colors.TextMuted);
+                }
+              }
+              if (r.ExportWords != "") { Text(r.ExportWords, fontSize: FontSize.Caption, color: Colors.TextMuted); }
+            }
+          }
+        }
+      }
+
+      Stack(gap: 3, label: "What we keep") {
+        Stack(gap: 1) {
+          SectionLabel("What we keep about people, and why");
+          Text("Beside each kind, how much of it we hold about you right now. Only how many — what they say is in a copy of your data.",
+               fontSize: FontSize.Caption, color: Colors.TextMuted);
+        }
+        foreach (var c in kept) {
+          Stack(gap: 0, py: 2, borderBW: 1, border: Colors.Border, label: c.Label) {
+            Text(c.Label, fontWeight: FontWeight.Semibold);
+            Text(HeldTally.WordsFor(c), fontSize: FontSize.Label, fontWeight: c.Held > 0 ? FontWeight.Medium : FontWeight.Regular,
+                 color: c.Held > 0 ? Colors.Primary : Colors.TextMuted);
+            Text(c.Purpose + " · " + c.Basis, fontSize: FontSize.Caption, color: Colors.TextMuted);
+            Text(c.Kept, fontSize: FontSize.Caption);
+          }
+        }
+      }
+    }
+  }
+}
+
+/// What a person reads once their export is fetched: the readable copy is on its way, and the data file is one more
+/// link — both for a few minutes.
+[Composable]
+internal component ExportSaved(ExportLinks links) {
+  render {
+    Alert("Open your-data.html in any browser to read it — each kind of data we hold about you, with why we keep it and for how long.",
+          title: "Your copy is downloading", tone: Tone.Success) {
+      Stack(gap: 2) {
+        Row(gap: 2, wrap: Wrapping.Wrap) {
+          Link(href: links.Readable) { Text("Download the readable copy again", color: Colors.Primary, fontWeight: FontWeight.Medium); }
+          Text("·", color: Colors.TextMuted);
+          Link(href: links.Data) { Text("Download the data file another service can read (JSON)", color: Colors.Primary, fontWeight: FontWeight.Medium); }
+        }
+        Text("These links work for a few minutes, and this copy can be downloaded only now — after that, ask again for a new one.",
+             fontSize: FontSize.Caption, color: Colors.TextMuted);
+      }
+    }
+  }
+}
+
+/// One way to ask — a choice card.
+[Composable]
+internal component AskChoice(string title, string body, Action onPress, bool picked) {
+  render {
+    Stack(gap: 2, p: 4, borderW: picked ? 2 : 1, border: picked ? Colors.Primary : Colors.Border, bg: Colors.Surface) {
+      Button(title, onPress: onPress, tone: picked ? Tone.Primary : Tone.Default);
+      Text(body, fontSize: FontSize.Caption, color: Colors.TextMuted);
+    }
+  }
+}
+
+[Route("/privacy")] [Authorize] [Render(CSR)] [Title("Your privacy")]
+public component MyPrivacyPage() { render { MyPrivacy(); } }
+
+/// Asking about your data WITHOUT an account — a customer who only ever wrote to the desk by mail. They give the address
+/// they wrote from, prove it with a code mailed there, choose what to ask, see what it will do before it is sent, and
+/// the answer goes to that address alone. In a test: `Ui.Fill("Your email address", …)`, `Ui.Click("Send me a code")`,
+/// `Ui.Fill("Code", …)`, `Ui.Click("Erase your data")`, `Ui.Click("Send the request")`.
+[Composable]
+public component AskWithoutAnAccount() {
+  bool loaded = false;
+  bool canAsk = false;
+  string address = "";
+  Guid proof = Guid.Empty;
+  string sentTo = "";
+  string code = "";
+  bool proven = false;
+  RequestKind? asking = null;
+  List<KeptCategory> preview = [];
+  string problem = "";
+  string done = "";
+  string noSelf = "";
+  on mount { canAsk = PrivacyAsk.CanAskWithoutAnAccount(); noSelf = canAsk ? "" : PrivacyAsk.NoSelfService(); loaded = true; }
+
+  action SendCode() {
+    problem = "";
+    if (!address.Contains("@")) { problem = "Give the email address you wrote to us from."; return; }
+    try { var p = PrivacyAsk.ProveAnAddress(address); proof = p.Id; sentTo = p.SentTo; } catch (Exception ex) { problem = ex.Message; }
+  }
+  action Confirm() {
+    problem = "";
+    if (code.Trim() == "") { problem = "Type the code from the mail."; return; }
+    var wrong = PrivacyAsk.ConfirmAnAddress(proof, code.Trim());
+    if (wrong != "") { problem = wrong; return; }
+    proven = true;
+  }
+  action Choose(RequestKind right) { asking = right; preview = HeldTally.WhatAskingDoes(right); problem = ""; }
+  action Send() {
+    problem = "";
+    try {
+      var refused = PrivacyAsk.AboutAnAddressWithProof(asking!.Value, proof);
+      if (refused != "") { problem = refused; return; }
+      done = "Your request is in. We answer within one month, by mail to " + sentTo + " — and only there.";
+    } catch (Exception ex) { problem = ex.Message; }
+  }
+
+  render {
+    Stack(gap: 6, p: 5, maxW: "720px", w: "100%", mx: "auto") {
+      PageHead("Ask about your data", subtitle: "No account needed — prove the email address you wrote to us from, and ask for a copy of what we hold, or to have it erased.");
+      if (!loaded) { Skeleton(); }
+      if (loaded && !canAsk) { Alert(noSelf); }
+      if (done != "") { Alert(done, tone: Tone.Success); }
+      if (loaded && canAsk && done == "") {
+        if (proof == Guid.Empty) {
+          Card("1. Your email address", subtitle: "We mail a code there. Only that address gets the answer.") {
+            Stack(gap: 3) {
+              Field("Your email address", value: address, placeholder: "you@example.com", type: "email");
+              if (problem != "") { Alert(problem, tone: Tone.Danger); }
+              Row(justify: Justify.End) { Button("Send me a code", onPress: SendCode, tone: Tone.Primary); }
+            }
+          }
+        }
+        if (proof != Guid.Empty && !proven) {
+          Card("2. The code", subtitle: "We sent a code to " + sentTo + ". It works for fifteen minutes.") {
+            Stack(gap: 3) {
+              Stack(maxW: "240px") { Field("Code", value: code, placeholder: "123456"); }
+              if (problem != "") { Alert(problem, tone: Tone.Danger); }
+              Row(justify: Justify.End) { Button("Confirm", onPress: Confirm, tone: Tone.Primary); }
+            }
+          }
+        }
+        if (proven) {
+          Card("3. What you ask for", subtitle: "About " + sentTo + ", and nothing else.") {
+            Stack(gap: 4) {
+              Box(display: Display.Grid, cols: "repeat(auto-fit, minmax(190px, 1fr))", gap: 3) {
+                AskChoice("A copy of your data", "Everything we hold about you, and why we keep it.", () => Choose(RequestKind.Access), asking == RequestKind.Access);
+                AskChoice("Erase your data", "We erase what we may, and tell you what the law makes us keep.", () => Choose(RequestKind.Erasure), asking == RequestKind.Erasure);
+              }
+              if (asking != null) {
+                Stack(gap: 3, label: "What this will do") {
+                  SectionLabel("What this will do");
+                  foreach (var c in preview) {
+                    Stack(gap: 0) {
+                      Text(c.Label, fontWeight: FontWeight.Semibold);
+                      Text(c.Kept, fontSize: FontSize.Caption, color: Colors.TextMuted);
+                    }
+                  }
+                  if (problem != "") { Alert(problem, tone: Tone.Danger); }
+                  Row(justify: Justify.End) {
+                    Button("Send the request", onPress: Send, tone: asking == RequestKind.Erasure ? Tone.Danger : Tone.Primary);
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+[Route("/privacy/ask")] [AllowAnonymous] [Render(CSR)] [Title("Ask about your data")]
+public component AskWithoutAnAccountPage() { render { AskWithoutAnAccount(); } }
+
+/// The page an export link opens — a person with no account downloads their data once.
+[Route("/privacy/export/{link}")] [AllowAnonymous] [Render(CSR)] [Title("Your data")]
+public component ExportByLinkPage(ExportLink link) {
+  string problem = "";
+  ExportLinks? fetched = null;
+  action Fetch() {
+    problem = "";
+    try { fetched = ExportFetch.ByLink(link); Navigation.Open(fetched!.Readable); } catch (Exception ex) { problem = ex.Message; }
+  }
+  render {
+    Stack(gap: 5, p: 5, maxW: "600px", w: "100%", mx: "auto") {
+      PageHead("Your data", subtitle: "A copy of what we hold about you. It can be downloaded once; after that, or after seven days, it is deleted.");
+      if (problem != "") { Alert(problem, tone: Tone.Warning); }
+      if (fetched != null) { ExportSaved(fetched!); }
+      if (fetched == null) { Button("Download your data", onPress: Fetch, tone: Tone.Primary); }
+    }
+  }
+}

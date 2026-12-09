@@ -1,0 +1,13 @@
+namespace Osysharp.Privacy;
+
+/// When a category's kept period starts counting. ⚠ Appended, never inserted.
+public enum RetentionStart {
+  /// The date of the row itself (when it was collected, issued, sent).
+  [Label("When it was collected")] Collected,
+  /// The end of the calendar year of the row's date.
+  [Label("End of the calendar year")] EndOfCalendarYear,
+  /// The end of the CALENDAR year in which the row's FISCAL year ended — Sweden's Bokföringslagen 7 kap. 2 §.
+  [Label("End of the calendar year the fiscal year ended in")] EndOfFiscalYearCalendarYear,
+  /// The end of the row's fiscal year itself — Denmark, Finland.
+  [Label("End of the fiscal year")] EndOfFiscalYear,
+}

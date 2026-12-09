@@ -1,0 +1,22 @@
+namespace Osysharp.Privacy;
+
+/// One hold as the page shows it.
+public class HoldRow {
+  public Guid Id;
+  /// "ann@customer.test", or the case: "Order 1042".
+  public string On = "";
+  public bool IsCase = false;
+  public string Matter = "";
+  public string Reason = "";
+  public HoldState State;
+  public string PlacedBy = "";
+  public DateTime PlacedAt;
+  public DateTime ReviewBy;
+  public bool ReviewDue = false;
+  public string LiftRequestedBy = "";
+  /// The person looking asked for this lift — so they cannot be its second person.
+  public bool AskedByMe = false;
+  public string LiftReason = "";
+  public string LiftedBy = "";
+  public DateTime? LiftedAt;
+}

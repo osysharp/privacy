@@ -1,0 +1,8 @@
+namespace Osysharp.Privacy;
+
+/// Where an ask stands — tracked by `PrivacyIntake`. ⚠ Appended, never inserted.
+public enum AskState {
+  [Label("Checking it is you")] Checking,
+  [Label("Filed")] Filed,
+  [Label("Not filed")] Refused,
+}

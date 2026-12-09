@@ -1,0 +1,42 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.WorkQueues;
+
+/// One line of a request's plan — a category of a holder and what happens to it. Counts, never content.
+public entity PlanLine {
+  [Required] PrivacyRequest Request;
+  [MaxLength(200)] string Holder;
+  [MaxLength(200)] string Category;
+  PlanOutcome Outcome;
+  /// How many rows the holder has — never what they hold.
+  int Items;
+  /// For a kept line: the first instant after its period — kept through the day before.
+  DateTime? Until;
+  /// Blocked: the holder's sentence. Keep: the grounds a person wrote down.
+  [MaxLength(1000)] string Reason = "";
+  /// Blocked by a legal hold rather than by the holder — runs when the hold is lifted. The person reads the basis
+  /// (`PrivacyRequest.HeldSentence`), never the matter.
+  bool Held;
+  DateTime? DoneAt;
+  security {
+    allow read, create, update when ManagesPrivacy;
+  }
+
+  /// Keep a legitimate-interest category on compelling grounds (Art. 21(1)) — only before the plan is approved, only with
+  /// the grounds written down. The response says it was kept, and why.
+  [Authorize(ManagesPrivacy)]
+  public void KeepOnCompellingGrounds(string grounds) {
+    if (grounds.Trim() == "") {
+      throw new ValidationException("Keeping data a person asked to have erased needs the compelling grounds written down — "
+        + "they are told to the person.");
+    }
+    if (this.Request.State != RequestState.Review) {
+      throw new ValidationException("Only a plan waiting for approval can be changed.");
+    }
+    if (PrivacyHolders.Category(this.Category).Basis != RetentionBasis.LegitimateInterest) {
+      throw new ValidationException($"'{this.Category}' is not held on a legitimate interest, so there are no grounds to weigh.");
+    }
+    this.Outcome = PlanOutcome.Keep;
+    this.Reason = grounds.Trim();
+  }
+}

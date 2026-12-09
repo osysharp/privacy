@@ -1,0 +1,7 @@
+namespace Osysharp.Privacy;
+
+/// Where the daily purge stands. ⚠ Appended, never inserted.
+public enum RetentionWatchState {
+  [Label("Purging daily")] Watching,
+  [Label("Stopped")] Stopped,
+}

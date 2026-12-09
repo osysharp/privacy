@@ -1,0 +1,56 @@
+namespace Osysharp.Privacy;
+
+/// The readable copy of a person's export — a document they open in any browser, in the language they asked in,
+/// rendered on the server like a mail (every value escaped, nothing that runs) and saved beside the data file.
+[Email]
+internal component ReadableExportCopy(ReadableExport doc) {
+  language => doc.Language;
+  subject => doc.Portability ? "The data you gave us" : "What we hold about you";
+  render {
+    Box(bg: Colors.Bg, p: 6) {
+      Stack(gap: 6, maxW: 680) {
+        Stack(gap: 2) {
+          Text(doc.Portability ? "The data you gave us" : "What we hold about you", fontSize: 26, fontWeight: 700, color: Colors.OnSurface);
+          Text("Made on " + doc.At.ToString("d MMMM yyyy") + ", at your request." + (doc.Controller == "" ? "" : " " + doc.Controller + " is responsible for it."),
+               color: Colors.TextMuted);
+          Text(doc.Portability
+                 ? "Below is each kind of data you gave us. The same data is in the file your-data.json, which another service can read."
+                 : "Below is each kind of data we hold about you, with why we keep it and for how long. The same data is in the file your-data.json, which another service can read.",
+               color: Colors.OnSurface, lineHeight: 1.5);
+        }
+        if (doc.Parts.Count == 0) {
+          Text("We hold nothing about you.", fontWeight: 600, color: Colors.OnSurface);
+        }
+        foreach (var part in doc.Parts) {
+          Box(bg: Colors.Surface, border: Colors.Border, borderW: 1, rounded: Radius.Md, p: 5) {
+            Stack(gap: 3) {
+              Text(part.Label, fontSize: 19, fontWeight: 600, color: Colors.OnSurface);
+              if (!doc.Portability) {
+                Stack(gap: 1) {
+                  Text("Why we keep it: " + part.Purpose, fontSize: 14, color: Colors.TextMuted);
+                  Text("On what grounds: " + part.Basis, fontSize: 14, color: Colors.TextMuted);
+                  Text("How long: " + part.Retention, fontSize: 14, color: Colors.TextMuted);
+                  if (part.Automated != "") { Text("Decisions made automatically: " + part.Automated, fontSize: 14, color: Colors.TextMuted); }
+                }
+              }
+              Divider(color: Colors.Border);
+              if (part.Items.Count == 0 && part.Json == "") { Text("Nothing of this kind.", color: Colors.TextMuted); }
+              foreach (var item in part.Items) {
+                Stack(gap: 1, pb: 2) {
+                  Text((item.At == null ? "" : item.At!.Value.ToString("d MMMM yyyy, HH:mm") + " · ") + item.Title,
+                       fontSize: 13, fontWeight: 600, color: Colors.TextMuted);
+                  if (item.Body != "") { Text(item.Body, color: Colors.OnSurface, lineHeight: 1.5); }
+                  foreach (var f in item.Fields) { Text(f.Name + ": " + f.Value, fontSize: 14, color: Colors.OnSurface); }
+                }
+              }
+              if (part.Json != "") {
+                Text("As written for another service to read:", fontSize: 13, color: Colors.TextMuted);
+                Text(part.Json, fontSize: 12, fontFamily: "ui-monospace, Menlo, Consolas, monospace", color: Colors.OnSurface);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

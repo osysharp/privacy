@@ -1,0 +1,17 @@
+namespace Osysharp.Privacy;
+
+/// One of the person's requests, as their privacy page shows it.
+public class MyRequestRow {
+  public Guid Id;
+  public string Title = "";
+  public DateTime ReceivedAt;
+  public DateTime? AnswerBy;
+  /// Where it stands, in the person's words.
+  public string Stands = "";
+  public bool Answered = false;
+  public string Response = "";
+  public string Extension = "";
+  public bool CanFetch = false;
+  /// "Downloaded on 3 March", "Deleted on 10 March" — what became of an export.
+  public string ExportWords = "";
+}

@@ -1,0 +1,35 @@
+namespace Osysharp.Privacy;
+
+/// One category's period as it applies now: the tenant's setting, else the kit's default.
+public class EffectiveRetention {
+  public int RetainedMonths = 0;
+  public RetentionStart RetainedFrom = RetentionStart.Collected;
+  public string BasisDetail = "";
+  /// False while a category that `RequiresConfirmation` has not been confirmed.
+  public bool Confirmed = true;
+  /// The jurisdiction stated for a period outside the kit's limits, or "".
+  public string Jurisdiction = "";
+  /// The category's own words for when the period starts (`DataCategory.RetainedFromWords`), or "".
+  public string FromWords = "";
+
+  /// How long a category is kept, in words.
+  internal static string Sentence(EffectiveRetention r) {
+    if (r.RetainedMonths <= 0) { return Translate("Erased on request"); }
+    return Translate($"Kept {r.RetainedMonths} months {FromPhrase(r)}");
+  }
+
+  /// How long a kept category is kept, as a phrase: "for 84 months from the end of the calendar year its fiscal year ended in".
+  internal static string PeriodWords(EffectiveRetention r) {
+    if (r.RetainedMonths <= 0) { return Translate("erased on request"); }
+    return Translate($"for {r.RetainedMonths} months {FromPhrase(r)}");
+  }
+
+  /// When a category's period starts, as a phrase: "from the last message in it".
+  internal static string FromPhrase(EffectiveRetention r) {
+    if (r.FromWords != "") { return r.FromWords; }
+    return r.RetainedFrom == RetentionStart.Collected ? Translate("from when it was collected")
+      : r.RetainedFrom == RetentionStart.EndOfCalendarYear ? Translate("from the end of its calendar year")
+      : r.RetainedFrom == RetentionStart.EndOfFiscalYear ? Translate("from the end of its fiscal year")
+      : Translate("from the end of the calendar year its fiscal year ended in");
+  }
+}

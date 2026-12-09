@@ -1,0 +1,21 @@
+namespace Osysharp.Privacy;
+
+/// One row of the records of processing (GDPR Art. 30) — derived from the declarations and the tenant's settings,
+/// never typed in by hand.
+public class ProcessingRecord {
+  public string Holder = "";
+  public string Category = "";
+  public string Label = "";
+  public string Purpose = "";
+  public string SubjectKind = "";
+  public RetentionBasis Basis = RetentionBasis.None;
+  public string BasisDetail = "";
+  /// "Kept 84 months from the end of the calendar year the fiscal year ended in", or "Erased on request".
+  public string Retention = "";
+  public bool Portable = false;
+  public bool Special = false;
+  /// False while the category waits for the tenant to confirm its period.
+  public bool Confirmed = true;
+  /// The jurisdiction stated for a period outside the kit's limits, or "".
+  public string Jurisdiction = "";
+}

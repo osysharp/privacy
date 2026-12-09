@@ -1,0 +1,10 @@
+namespace Osysharp.Privacy;
+
+//
+// The tenant is the CONTROLLER (GDPR Art. 4(7)): it decides its bases and periods. A kit declares a default and the
+// limits it believes are safe; the tenant sets its own within them, or states a jurisdiction and a reason to go outside
+// them — recorded, and shown in the records of processing. Nothing here is legal advice, and a preset says so.
+
+/// Who manages privacy: files and approves requests, and sets the periods. The app's to say —
+/// `policy ManagesPrivacy => IsAdmin;`.
+policy ManagesPrivacy;

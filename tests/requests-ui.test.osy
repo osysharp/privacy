@@ -30,7 +30,7 @@ void a_customer_asks_for_a_copy_after_proving_it_is_them_and_fetches_it_once() {
   Assert.Visible("Received — being handled");
   Ui.Shot("my-privacy-received");
 
-  runas (Ada) { ApproveRequest(PrivacyRequest.Single()); }
+  runas (Ada) { PrivacyRequest.Single().Approve(); }
   Ui.Visit("/privacy");
   Assert.Visible("Answered");
   Assert.Visible("What we hold about you:");
@@ -57,9 +57,9 @@ void before_erasing_a_customer_sees_what_will_go_and_what_the_law_keeps_on_a_pho
 [Test(Desk)]
 void the_request_is_worked_on_the_inbox_with_its_deadline_its_check_and_its_plan() {
   runas (Ann) {
-    var proof = ProveItIsMe();
-    ConfirmItIsMe(proof.Id, "123456");
-    var ask = AskAboutMe(RequestKind.Erasure, proof.Id);
+    var proof = PrivacyAsk.ProveItIsMe();
+    PrivacyAsk.ConfirmItIsMe(proof.Id, "123456");
+    var ask = PrivacyAsk.AboutMe(RequestKind.Erasure, proof.Id);
     Workflow.Settle(ask);
   }
   Ui.Viewport(1440, 900);
@@ -88,7 +88,7 @@ void the_request_is_worked_on_the_inbox_with_its_deadline_its_check_and_its_plan
 
 [Test(Desk)]
 void staff_who_do_not_manage_privacy_never_see_a_request_on_the_inbox() {
-  runas (Ada) { FileRequest(RequestKind.Access, null, "ann@customer.test", IdentityCheck.KnownDetails, "Matched the order."); }
+  runas (Ada) { PrivacyRequest.Open(RequestKind.Access, null, "ann@customer.test", IdentityCheck.KnownDetails, "Matched the order."); }
   Ui.Viewport(1440, 900);
   Ui.SignInAs(Raj);
   Ui.Visit("/inbox/open");

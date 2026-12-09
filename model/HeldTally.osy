@@ -1,0 +1,158 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.Identity;
+
+/// How many of each category is held about one person — what their privacy page shows. Counted by the kit's own run
+/// (`PrivacyTally`), as a request about them is planned: their own data is often rows they may not read themselves
+/// (the mail the app sent them), and counted with their own access those would read "none". So the run counts, about
+/// their account and its proven address only, and writes NUMBERS here — never what a row says. One per person.
+///
+/// SECURITY-INVARIANT(privacy-a-tally-counts-only-its-own-person): a tally is created only by the person it is about,
+/// read only by them, and written only by the kit's run, which counts for `HeldTally.SubjectOfAccount(Person)` — their account and
+/// the address it PROVED, nothing typed and nothing found along the way — and stores counts per category key, never
+/// content. Guarded by the support desk app's privacy page test `her_page_counts_only_her_own_never_another_customers`
+/// and `an_account_that_never_proved_its_address_is_counted_by_the_account_alone`.
+[Unique(Person, "There is already a tally for this person.")]
+public entity HeldTally {
+  [Required] Principal Person;
+  DateTime? CountedAt;
+  /// `HeldCounts`, as JSON.
+  Json? Counts;
+  TallyState State;                                 // no default — PrivacyTally owns it
+  security {
+    allow read where Person == user;
+    allow create where Person == user;
+    allow delete when ManagesPrivacy;
+    deny create where Counts != null || CountedAt != null;
+    deny update;
+  }
+
+  /// How much of a kind the person's page says is held about them: "We hold 4 of these about you."
+  internal static string WordsFor(KeptCategory c) {
+    if (!c.Counted) { return "We cannot count these by person."; }
+    if (c.Held == 0) { return "We hold none of these about you."; }
+    return $"We hold {c.Held} of these about you.";
+  }
+
+  /// How many of a kind the page counted about the person — -1 when nobody can count it by person.
+  internal static int HeldIn(List<KeptCategory> kept, string key) {
+    var k = kept.FirstOrDefault(x => x.Key == key);
+    return k == null || !k!.Counted ? -1 : k!.Held;
+  }
+
+  /// What a copy of one kind will carry, from the counts the page already has: "4 of these, each with its date".
+  internal static string InTheCopy(List<KeptCategory> kept, string key) {
+    return $"In your copy: {HeldIn(kept, key)} of these, each with its date — and why we keep them, and for how long.";
+  }
+
+  /// What the app keeps about people, and why — from the same declarations as the records of processing, never typed.
+  /// The kit's own records and the platform's copies are listed too.
+  public static List<KeptCategory> WhatWeKeep() {
+    List<KeptCategory> rows = [];
+    foreach (var c in PrivacyHolders.Categories()) { rows.Add(KeptOf(c)); }
+    return rows;
+  }
+
+  /// One category as the privacy page lists it.
+  internal static KeptCategory KeptOf(DataCategory c) {
+    var r = RetentionSetting.InForce(c);
+    return new KeptCategory { Key = c.Key, Label = c.Label, Purpose = c.Purpose, Basis = c.Basis.Label,
+      // `Translate`: these reach the page through a list the server builds, where the analysis cannot follow them.
+      Kept = PrivacyRequest.IsKept(c) ? Translate($"If you ask us to erase it, it is kept {EffectiveRetention.PeriodWords(r)}, used for this purpose only, then deleted.")
+                       : c.OnErasureWords != "" ? c.OnErasureWords : Translate("Erased when you ask us to."),
+      Portable = c.Portable };
+  }
+
+  /// The person signing in as `account`, as a request of theirs would be about them: that account, and the address it has
+  /// proven (`IRequesterProof.ProvenAddress`) — never an address typed in, never one found along the way.
+  internal static DataSubject SubjectOfAccount(Guid account) {
+    var s = new DataSubject { Account = account };
+    foreach (var p in PrivacyAsk.Proofs()) {
+      var address = p.ProvenAddress(account).Trim().ToLower();
+      if (address != "" && !s.Emails.Contains(address)) { s.Emails.Add(address); }
+    }
+    return s;
+  }
+
+  // The run's half: one Count per category, from its holder, about the tally's person.
+  internal void Gather() {
+    var subject = SubjectOfAccount(this.Person.Id);
+    var counts = new HeldCounts();
+    foreach (var h in PrivacyHolders.All()) {
+      foreach (var c in h.Categories()) {
+        // This kit's own record of the person's requests: a plan never counts it (asking does not erase the evidence of
+        // asking), but the person is told the truth — their requests, as their page lists them.
+        if (c.Key == "privacy.records") {
+          counts.Rows.Add(new HeldCount { Key = c.Key, Held = PrivacyRequest.Count(r => r.Requester == this.Person) });
+        } else if (c.FoundByPerson) {
+          counts.Rows.Add(new HeldCount { Key = c.Key, Held = h.Count(subject, c) });
+        }
+      }
+    }
+    this.Counts = JsonSerializer.Serialize(counts);
+    this.CountedAt = DateTime.UtcNow;
+  }
+
+  /// What the app keeps about people, and how much of each it holds about the signed-in person right now — a count per
+  /// category from its holder (`Count`, the same a request's plan asks), never what the rows say. A category nobody can
+  /// find by person is not counted, and says so. What is held about them comes first.
+  public static List<KeptCategory> WhatWeKeepAboutMe() {
+    var me = Session.CurrentUser;
+    if (me == null) { throw new ValidationException("Sign in first."); }
+    var tally = HeldTally.FirstOrDefault(t => t.Person == me);
+    if (tally == null) {
+      var made = new HeldTally { Person = me! };
+      UnitOfWork.Commit();
+      tally = made;
+    } else {
+      PrivacyTally.RaiseRecount(tally!);
+    }
+    var counted = HeldTally.Single(t => t.Id == tally!.Id);
+    var held = counted.Counts == null ? new HeldCounts() : JsonSerializer.Deserialize<HeldCounts>(counted.Counts!);
+    List<KeptCategory> rows = [];
+    foreach (var c in PrivacyHolders.Categories()) {
+      var k = KeptOf(c);
+      var n = held.Rows.FirstOrDefault(x => x.Key == c.Key);
+      if (n != null) { k.Held = n!.Held; k.Counted = true; }
+      rows.Add(k);
+    }
+    return rows.Where(k => k.Held > 0).Concat(rows.Where(k => k.Held == 0)).ToList();
+  }
+
+  /// What a request would do, category by category, before it is made — "we will erase…, we will keep… until…".
+  [AllowAnonymous]
+  public static List<KeptCategory> WhatAskingDoes(RequestKind right) {
+    List<KeptCategory> rows = [];
+    foreach (var c in PrivacyHolders.Categories()) {
+      if (right == RequestKind.Portability && !c.Portable) { continue; }
+      var r = RetentionSetting.InForce(c);
+      var does = right == RequestKind.Access || right == RequestKind.Portability ? "A copy, with why we keep it and for how long."
+        : right == RequestKind.Restriction ? "Kept, but used for nothing until you say so."
+        : PrivacyRequest.IsKept(c) ? "Kept " + EffectiveRetention.PeriodWords(r) + ", used for this purpose only, then deleted."
+        : c.OnErasureWords != "" ? c.OnErasureWords
+        : "Erased.";
+      rows.Add(new KeptCategory { Key = c.Key, Label = c.Label, Purpose = c.Purpose, Basis = c.Basis.Label, Kept = does,
+                                  Portable = c.Portable });
+    }
+    return rows;
+  }
+}
+
+/// Counts what is held about a tally's person — when it is made, and again each time their page asks (`Recount`).
+public workflow PrivacyTally {
+  Tracks    = HeldTally.State;
+  Autostart = true;
+  Initial   = Counting;
+
+  event Recount();
+
+  state Counting {
+    enter {
+      this.Item.Gather();
+      goto Counted;
+    }
+  }
+  state Counted {
+    on Recount { goto Counting; }
+  }
+}

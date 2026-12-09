@@ -1,0 +1,9 @@
+namespace Osysharp.Privacy;
+
+/// What an erasure request does to a `[PersonalData]` entity's rows. ⚠ Appended, never inserted.
+public enum OnErasure {
+  /// The row stays — it is the app's own record (a ticket, an order) — and its `Personal.*` fields are blanked.
+  ClearPersonalFields,
+  /// The row is wholly the person's, and goes.
+  DeleteRow,
+}

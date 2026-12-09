@@ -1,0 +1,154 @@
+namespace Osysharp.Privacy;
+
+using Osysharp.WorkQueues;
+using Osysharp.Identity;
+using Osysharp.Mail;
+using Osysharp.Ui;
+
+/// A request's export: the data file and its readable copy, written about the request, fetched once by the person within seven days, and expired after.
+partial entity PrivacyRequest {
+  /// Write the export of request `r` — the data file and its readable copy — and record where. Answers the data file's path.
+  [SuppressWarning("cost-unbounded-read")]   // one request's plan lines — one per category the app declares
+  internal string WriteExport() {
+    var subject = this.Subject();
+    var portability = this.Right == RequestKind.Portability;
+    // Written in the language the person asked in — the holders' words (what a row is, why it is kept) as well as the
+    // page's own — and the run's language back afterwards.
+    var was = Session.Language;
+    var inTheirs = this.Language != "" && this.Language != was && App.Languages.Contains(this.Language);
+    if (inTheirs) { Session.SetLanguage(this.Language); }
+    List<string> sections = [];
+    var doc = new ReadableExport { Language = this.Language, Portability = portability, At = DateTime.UtcNow,
+                                   Controller = PrivacyController.NameInForce() };
+    // In the order the holders declare their categories, as the page and the response list them.
+    var order = PrivacyHolders.Categories().Select(c => c.Key).ToList();
+    foreach (var line in PlanLine.Where(l => l.Request == this && l.Outcome == PlanOutcome.Export).ToList()
+                           .OrderBy(l => order.IndexOf(l.Category)).ToList()) {
+      var h = PrivacyHolders.All().FirstOrDefault(x => x.Key() == line.Holder);
+      if (h == null) { continue; }
+      var c = PrivacyHolders.Category(line.Category);
+      var section = h.Export(subject, c);
+      // A holder with nothing to say writes an empty list — never a word, which would be read as text to translate.
+      var data = section.Json.Trim() == "" ? "[]" : section.Json;
+      var kept = RetentionSetting.InForce(c);
+      if (portability) {
+        sections.Add("{\"category\":" + JsonSerializer.Serialize(c.Key) + ",\"data\":" + data + "}");
+      } else {
+        sections.Add("{\"category\":" + JsonSerializer.Serialize(c.Key)
+          + ",\"label\":" + JsonSerializer.Serialize(c.Label)
+          + ",\"purpose\":" + JsonSerializer.Serialize(c.Purpose)
+          + ",\"basis\":" + JsonSerializer.Serialize(c.Basis.ToString())
+          + ",\"basisDetail\":" + JsonSerializer.Serialize(kept.BasisDetail)
+          + ",\"retention\":" + JsonSerializer.Serialize(EffectiveRetention.Sentence(kept))
+          + ",\"automatedDecisions\":" + JsonSerializer.Serialize(c.AutomatedDecisions)
+          + ",\"data\":" + data + "}");
+      }
+      doc.Parts.Add(new ReadablePart { Label = c.Label, Purpose = c.Purpose,
+        Basis = kept.BasisDetail != "" ? kept.BasisDetail : c.Basis.Label, Retention = HowLongWords(c, kept),
+        Automated = c.AutomatedDecisions, Items = section.Items, Json = section.Items.Count == 0 && !IsEmptyJson(data) ? data : "" });
+    }
+    var json = "{\"request\":" + JsonSerializer.Serialize(this.Id.ToString())
+      + ",\"kind\":" + JsonSerializer.Serialize(this.Right.ToString())
+      + ",\"sections\":[" + string.Join(",", sections) + "]}";
+    var readable = ReadableExportCopy(doc).Html;
+    if (inTheirs) { Session.SetLanguage(was); }
+    var path = $"privacy/exports/{this.Id}/your-data.json";
+    File.WriteAllText(path, json, about: this);
+    File.WriteAllText(ReadablePathOf(path), readable, about: this);
+    this.ExportPath = path;
+    return path;
+  }
+
+  /// Where the readable copy of the export at `path` is: beside it, as `your-data.html`.
+  internal static string ReadablePathOf(string path) {
+    return path.EndsWith(".json") ? path.Substring(0, path.Length - 5) + ".html" : path + ".html";
+  }
+
+  /// A section's data holds nothing: no rows at all.
+  internal static bool IsEmptyJson(string json) {
+    var j = json.Trim();
+    return j == "" || j == "null" || j == "[]" || j == "{}";
+  }
+
+  /// How long a category is kept, as its person reads it in their copy.
+  internal static string HowLongWords(DataCategory c, EffectiveRetention r) {
+    if (IsKept(c)) { return Translate($"If you ask us to erase it, it is kept {EffectiveRetention.PeriodWords(r)}, used for this purpose only, then deleted."); }
+    return c.OnErasureWords != "" ? c.OnErasureWords : Translate("Until you ask us to erase it.");
+  }
+
+  /// The export of request `r`, as written — for the people managing privacy to check before it goes.
+  [Authorize(ManagesPrivacy)]
+  public string ExportJson() {
+    return this.ExportPath == "" ? "" : File.ReadAllText(this.ExportPath);
+  }
+
+  /// The readable copy of request `r`'s export, as written — what the person opens in their browser.
+  [Authorize(ManagesPrivacy)]
+  public string ReadableCopy() {
+    return this.ExportPath == "" ? "" : File.ReadAllText(ReadablePathOf(this.ExportPath));
+  }
+
+  /// How many days an export can be fetched before it is deleted.
+  internal static int ExportDays() { return 7; }
+
+  /// Both files of export `r`, signed for a few minutes.
+  internal ExportLinks LinksOf() {
+    return new ExportLinks { Readable = File.SignedUrl(ReadablePathOf(this.ExportPath)), Data = File.SignedUrl(this.ExportPath) };
+  }
+
+  /// Fetch your export — once, within its days: answers its two files' links, which work for a few minutes.
+  public ExportLinks MyExport() {
+    var r = PrivacyRequest.FirstOrDefault(x => x.Id == this.Id);
+    if (r == null || r.Requester != Session.CurrentUser) { throw new ValidationException("That is not your request."); }
+    if (r.ExportPath == "" || r.ExportExpiresAt == null || r.ExportExpiresAt!.Value < DateTime.UtcNow) {
+      throw new ValidationException("That export has expired and was deleted — ask again for a new one.");
+    }
+    if (ExportFetch.Any(f => f.Request == r)) {
+      throw new ValidationException("That export was already downloaded — ask again for a new one.");
+    }
+    new ExportFetch { Request = r, At = DateTime.UtcNow };
+    UnitOfWork.Commit();
+    return r.LinksOf();
+  }
+
+  /// Whether request `r`'s export can still be fetched by its person.
+  public bool ExportReady() {
+    return this.ExportPath != "" && this.ExportExpiresAt != null && this.ExportExpiresAt!.Value > DateTime.UtcNow
+      && !ExportFetch.Any(f => f.Request == this);
+  }
+
+  /// Delete every export past its days — the file goes; the request keeps that it was answered. Answers how many.
+  [SuppressWarning("cost-unbounded-read")]   // the exports past their days — each deleted in this pass
+  internal static int ExpireExports(DateTime now) {
+    var n = 0;
+    foreach (var r in PrivacyRequest.Where(r => r.ExportPath != "" && r.ExportExpiresAt != null && r.ExportExpiresAt < now).ToList()) {
+      File.DeleteAbout(r);
+      r.ExportPath = "";
+      n = n + 1;
+    }
+    return n;
+  }
+
+  internal void Deliver() {
+    if (this.DeliverTo == "" || this.DeliveredAt != null) { return; }
+    var now = DateTime.UtcNow;
+    var text = this.Response;
+    if (this.Right == RequestKind.Access || this.Right == RequestKind.Portability) {
+      this.ExportExpiresAt = now.AddDays(ExportDays());
+      // A person with no account has no page to sign in to: the link is theirs alone, works once, and only until then.
+      var where = this.Requester == null
+        ? "at this link, which works once — " + App.BaseUrl.TrimEnd('/') + "/privacy/export/" + $"{ExportLink.For(this)}"
+        : "on your privacy page — " + App.BaseUrl.TrimEnd('/') + "/privacy";
+      text = text + "\n\nYour data is ready " + where + " — until "
+        + this.ExportExpiresAt!.Value.ToString("d MMMM yyyy") + ". It can be downloaded once; after that date it is deleted.";
+    }
+    // The answer to a finished erasure is written AFTER the erasure ran, so nothing erased it: the outbox forgets it once
+    // it is sent — or the address an erasure was asked for would be kept by the very message saying it was erased.
+    var mail = App.Setting<PrivacySetup>().Mails.Answer(this, text);
+    mail.To = [this.DeliverTo];
+    mail.ForgetOnceSent = this.Right == RequestKind.Erasure && !this.IsWaiting();
+    OutgoingMail.Send(mail, "privacy-answer-" + this.Id.ToString());
+    this.DeliveredAt = now;
+    if (this.Right == RequestKind.Erasure && !this.IsWaiting()) { this.DeliverTo = ""; }
+  }
+}

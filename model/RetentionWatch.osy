@@ -1,0 +1,40 @@
+namespace Osysharp.Privacy;
+
+/// The one row the daily purge runs on — made by `RetentionWatch.StartDailyPurge`.
+public entity RetentionWatch {
+  RetentionWatchState State;
+  security {
+    allow read, create when ManagesPrivacy;
+  }
+
+  /// Start purging daily — once; a second call changes nothing.
+  [Authorize(ManagesPrivacy)]
+  public static void StartDailyPurge() {
+    if (!RetentionWatch.Any()) { new RetentionWatch(); }
+  }
+}
+
+/// Every day: purge what reached the end of its period, and ask every request waiting on a block again.
+public workflow DailyPurge {
+  Tracks    = RetentionWatch.State;
+  Autostart = true;
+  Initial   = Watching;
+
+  event Stop();
+
+  state Watching {
+    subscribe Stop() as Stopping {
+      Finished {
+        Within = TimeSpan.FromDays(36500);
+        Remind Purge(After = TimeSpan.FromHours(1), ThenEvery = TimeSpan.FromDays(1)) {
+          PrivacyRequest.ExpireExports(DateTime.UtcNow);
+          PurgeRecord.DropExpired(DateTime.UtcNow);
+          PrivacyRequest.RecheckWaiting();
+        }
+        Unfinished { }
+      }
+    }
+    on Stopping() { goto Stopped; }
+  }
+  terminal cancel Stopped { }
+}

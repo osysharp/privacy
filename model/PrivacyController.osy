@@ -1,0 +1,50 @@
+namespace Osysharp.Privacy;
+
+//
+// GDPR's "controller" is the legal entity that decides why and how people's data is used — the company running the app,
+// not the app. Every answer a person gets names it, and so do the records of processing (Art. 30). It is the TENANT's
+// to say: the app's code may suggest one (`app.Privacy = new PrivacySetup { Controller = "…" }`), and the people
+// managing privacy name it on the settings area, which wins. Until either says, nothing is invented: the answers say
+// "the people who run it", and a desk can show that it is missing (`ControllerName() == ""`).
+
+/// The legal entity responsible for the personal data this app holds, as the people managing privacy named it. One row.
+public entity PrivacyController {
+  /// Its registered name, as it appears on its own documents.
+  [MaxLength(200)] string LegalName = "";
+  security {
+    // Everyone reads it: who is responsible for your data is part of the privacy notice every person is owed (Art. 13).
+    allow read when IsAnonymous || IsAuthenticated;
+    // The people managing privacy name it — staged on the settings page and saved with its SaveBar, recorded.
+    allow create, update when ManagesPrivacy;
+  }
+
+  /// The controller's name — the tenant's, else the app's default (`PrivacySetup.Controller`), else "" (not named yet).
+  public static string NameInForce() {
+    var named = PrivacyController.Where(c => c.LegalName != "").Select(c => c.LegalName).FirstOrDefault();
+    if (named != null && named.Trim() != "") { return named.Trim(); }
+    return App.Setting<PrivacySetup>().Controller.Trim();
+  }
+
+  /// The controller the app's code suggests (`PrivacySetup.Controller`), or "".
+  public static string ByTheApp() { return App.Setting<PrivacySetup>().Controller.Trim(); }
+
+  /// Where a person who disagrees may complain (`PrivacySetup.SupervisoryAuthority`), or "".
+  [Server]
+  public static string ComplaintsGoTo() { return App.Setting<PrivacySetup>().SupervisoryAuthority.Trim(); }
+
+  /// The records of processing: one row per category, from the declarations and the settings.
+  [Authorize(ManagesPrivacy)]
+  public static List<ProcessingRecord> RecordsOfProcessing() {
+    List<ProcessingRecord> rows = [];
+    foreach (var h in PrivacyHolders.All()) {
+      foreach (var c in h.Categories()) {
+        var r = RetentionSetting.InForce(c);
+        rows.Add(new ProcessingRecord {
+          Holder = h.Key(), Category = c.Key, Label = c.Label, Purpose = c.Purpose, SubjectKind = c.SubjectKind,
+          Basis = c.Basis, BasisDetail = r.BasisDetail, Retention = EffectiveRetention.Sentence(r), Portable = c.Portable,
+          Special = c.Special, Confirmed = r.Confirmed, Jurisdiction = r.Jurisdiction });
+      }
+    }
+    return rows;
+  }
+}
