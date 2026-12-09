@@ -161,9 +161,9 @@ public List<string> AskAndWatchWhatWaits(string question) {
   var me = new DataSubject { Account = Session.CurrentUser!.Id };
   var holder = new AgentsPersonalData();
   await foreach (var s in Agents.Of<DeskAgent>().Stream(question)) {
-    waits.Add(holder.BlockedBy(me, CategoryOf(AgentsPersonalData.ContentCategory())));
+    waits.Add(holder.BlockedBy(me, PrivacyHolders.Category(AgentsPersonalData.ContentCategory())));
   }
-  waits.Add("after: " + holder.BlockedBy(me, CategoryOf(AgentsPersonalData.ContentCategory())));
+  waits.Add("after: " + holder.BlockedBy(me, PrivacyHolders.Category(AgentsPersonalData.ContentCategory())));
   return waits;
 }
 
@@ -199,7 +199,7 @@ public void NoteTold(LlmRequest request, string what) {
 [SuppressWarning("IMPORTED_ENTITY_HAS_NO_POLICY")] partial entity SubjectMark { }
 partial entity ServiceHours { security { allow read, create, update, delete when IsAdmin; } }
 
-/// A mark made without `MarkAbout`.
+/// A mark made without `Osysharp.Privacy.SubjectMark.Attach`.
 public void ForgeMark(Guid row, Guid account) { new SubjectMark { Row = row, Kind = "AgentTask", Account = account }; }
 
 /// A line's content blanked by hand.

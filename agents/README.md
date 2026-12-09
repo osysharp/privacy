@@ -7,7 +7,7 @@ still proves it was not changed.
 
 ```osy
 use Osysharp.Agents@2;
-use Osysharp.Privacy@0;
+use Osysharp.Privacy@1;
 // Osysharp.Privacy.Agents is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 ```
 
@@ -127,7 +127,7 @@ osy test kits/privacy-agents/tests
 - Package: `Osysharp.Privacy.Agents` — it completes `Osysharp.Privacy` and `Osysharp.Agents`, and arrives by itself.
 - Source: [`kits/privacy-agents`](.) — `model/AgentsPrivacySetup.osy`, `model/AgentsPersonalData.osy` (the holder, `AgentsPersonalData.MarkAgentWorkAbout`, `AgentsPersonalData.WorkOf`, the copy).
 - Builds on [`Osysharp.Agents`](../agents) (`EraseAgentWorkContent`, `AnonymiseAgentWork`, `ForgetAgentWork`,
-  `VerifyTrace`) and [`Osysharp.Privacy`](../privacy) (the holder contract, `MarkAbout`, requests, the purge, holds).
+  `VerifyTrace`) and [`Osysharp.Privacy`](../privacy) (the holder contract, `SubjectMark.Attach`, requests, the purge, holds).
 - The model calls an agent made are on `Osysharp.Llm`'s meter, which [`Osysharp.Privacy.Llm`](../privacy-llm) holds.
 
 ## Examples
@@ -150,24 +150,24 @@ void a_borrower_without_an_account_is_found_by_the_address_the_library_marked() 
   runas (Ada) {
     var holder = new AgentsPersonalData();
     var leo = new DataSubject { Emails = ["leo@reader.example"] };
-    Assert.Equal(1, holder.Count(leo, CategoryOf("agents.trace")));
-    Assert.Equal(1, holder.Count(leo, CategoryOf("agents.record")));
+    Assert.Equal(1, holder.Count(leo, PrivacyHolders.Category("agents.trace")));
+    Assert.Equal(1, holder.Count(leo, PrivacyHolders.Category("agents.record")));
     Assert.Equal(reminder, AgentsPersonalData.WorkOf(leo).Single().Id);
 
-    var said = holder.Export(leo, CategoryOf("agents.trace"));
+    var said = holder.Export(leo, PrivacyHolders.Category("agents.trace"));
     Assert.Contains("Dear Leo Lind, Roadside Picnic was due on 1 March.", said.Json);
     // Five lines of the record, and what the reminder fixed for its tools — his address.
     Assert.Equal(6 + 1, said.Items.Count);
     Assert.DoesNotContain("Mia", said.Json);
-    var record = holder.Export(leo, CategoryOf("agents.record"));
+    var record = holder.Export(leo, PrivacyHolders.Category("agents.record"));
     Assert.Contains("Reminder to Leo Lind", record.Json);
     Assert.Contains("\"AboutYou\":true", record.Json);
     Assert.Contains("\"ForYou\":false", record.Json);
 
     // Somebody else's address reaches none of it, and nor does an address written another way round.
-    Assert.Equal(0, holder.Count(new DataSubject { Emails = ["lea@reader.example"] }, CategoryOf("agents.record")));
+    Assert.Equal(0, holder.Count(new DataSubject { Emails = ["lea@reader.example"] }, PrivacyHolders.Category("agents.record")));
     // The same address in capitals is the same person.
-    Assert.Equal(1, holder.Count(new DataSubject { Emails = ["LEO@Reader.example"] }, CategoryOf("agents.record")));
+    Assert.Equal(1, holder.Count(new DataSubject { Emails = ["LEO@Reader.example"] }, PrivacyHolders.Category("agents.record")));
   }
 }
 ```
@@ -201,8 +201,8 @@ void nobody_erases_an_agents_record_by_hand_and_a_privacy_request_does() {
 
   // Positive control: her request, approved, erases it.
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(RequestKind.Erasure, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   }
   Assert.Equal(0, LinesWithContent(mias));
@@ -228,13 +228,13 @@ void a_legal_hold_keeps_a_persons_agent_work_through_the_purge() {
   var reminder = SolRemindsLeo();
   runas (Ada) {
     // Mia is held by her account; Leo by the address the reminder was marked with.
-    PlaceHold("", AccountOf("mia@reader.example"), "A dispute over a lost book", "What the desk told her is part of it.", new DateTime(2027, 6, 1));
-    PlaceHold("leo@reader.example", null, "A dispute over a late fee", "The reminder is part of it.", new DateTime(2027, 6, 1));
+    LegalHold.Place("", AccountOf("mia@reader.example"), "A dispute over a lost book", "What the desk told her is part of it.", new DateTime(2027, 6, 1));
+    LegalHold.Place("leo@reader.example", null, "A dispute over a late fee", "The reminder is part of it.", new DateTime(2027, 6, 1));
   }
   Background.Settle();
 
   TestClock.Set(new DateTime(2026, 10, 4, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
 
   // Noor's work reached its time and went. Mia's and the reminder about Leo are untouched, word for word.
   runas (Ada) {

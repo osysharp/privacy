@@ -14,12 +14,12 @@ void her_copy_holds_what_the_desk_was_shown_and_answered_for_her_and_nobody_else
   NoorRenews();
   SolRemindsLeo();
   runas (Ada) {
-    var r = FileRequest(RequestKind.Access, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(RequestKind.Access, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
+    r.Approve();
     var done = PrivacyRequest.Single(x => x.Id == r.Id);
     Assert.Equal("", done.Problem);
     Assert.Equal(RequestState.Done, done.State);
-    var export = ExportOf(done);
+    var export = done.ExportJson();
     // Both of the agents kit's categories, each with why it is kept and for how long.
     Assert.Contains("\"category\":\"agents.trace\"", export);
     Assert.Contains("\"category\":\"agents.record\"", export);
@@ -52,24 +52,24 @@ void a_borrower_without_an_account_is_found_by_the_address_the_library_marked() 
   runas (Ada) {
     var holder = new AgentsPersonalData();
     var leo = new DataSubject { Emails = ["leo@reader.example"] };
-    Assert.Equal(1, holder.Count(leo, CategoryOf("agents.trace")));
-    Assert.Equal(1, holder.Count(leo, CategoryOf("agents.record")));
+    Assert.Equal(1, holder.Count(leo, PrivacyHolders.Category("agents.trace")));
+    Assert.Equal(1, holder.Count(leo, PrivacyHolders.Category("agents.record")));
     Assert.Equal(reminder, AgentsPersonalData.WorkOf(leo).Single().Id);
 
-    var said = holder.Export(leo, CategoryOf("agents.trace"));
+    var said = holder.Export(leo, PrivacyHolders.Category("agents.trace"));
     Assert.Contains("Dear Leo Lind, Roadside Picnic was due on 1 March.", said.Json);
     // Five lines of the record, and what the reminder fixed for its tools — his address.
     Assert.Equal(6 + 1, said.Items.Count);
     Assert.DoesNotContain("Mia", said.Json);
-    var record = holder.Export(leo, CategoryOf("agents.record"));
+    var record = holder.Export(leo, PrivacyHolders.Category("agents.record"));
     Assert.Contains("Reminder to Leo Lind", record.Json);
     Assert.Contains("\"AboutYou\":true", record.Json);
     Assert.Contains("\"ForYou\":false", record.Json);
 
     // Somebody else's address reaches none of it, and nor does an address written another way round.
-    Assert.Equal(0, holder.Count(new DataSubject { Emails = ["lea@reader.example"] }, CategoryOf("agents.record")));
+    Assert.Equal(0, holder.Count(new DataSubject { Emails = ["lea@reader.example"] }, PrivacyHolders.Category("agents.record")));
     // The same address in capitals is the same person.
-    Assert.Equal(1, holder.Count(new DataSubject { Emails = ["LEO@Reader.example"] }, CategoryOf("agents.record")));
+    Assert.Equal(1, holder.Count(new DataSubject { Emails = ["LEO@Reader.example"] }, PrivacyHolders.Category("agents.record")));
   }
 }
 
@@ -84,9 +84,9 @@ void work_nobody_marked_is_not_found_by_an_address() {
   }
   runas (Ada) {
     var holder = new AgentsPersonalData();
-    Assert.Equal(0, holder.Count(new DataSubject { Emails = ["leo@reader.example"] }, CategoryOf("agents.record")));
+    Assert.Equal(0, holder.Count(new DataSubject { Emails = ["leo@reader.example"] }, PrivacyHolders.Category("agents.record")));
     // It is found as Sol's own — he gave the work — so it is never out of every request's reach.
-    Assert.Equal(1, holder.Count(new DataSubject { Account = AccountOf("sol@library.example") }, CategoryOf("agents.record")));
+    Assert.Equal(1, holder.Count(new DataSubject { Account = AccountOf("sol@library.example") }, PrivacyHolders.Category("agents.record")));
   }
 }
 
@@ -96,9 +96,9 @@ void erasing_the_borrower_takes_the_reminder_about_him_and_leaves_the_others() {
   var reminder = SolRemindsLeo();
   Assert.Contains("Leo Lind", EverythingTheDeskRecorded());
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, null, "leo@reader.example", IdentityCheck.KnownDetails, "He wrote from the address on the loan and gave its number.");
+    var r = PrivacyRequest.Open(RequestKind.Erasure, null, "leo@reader.example", IdentityCheck.KnownDetails, "He wrote from the address on the loan and gave its number.");
     Assert.Equal(1, PlanLine.Single(l => l.Request == r && l.Category == "agents.trace").Items);
-    ApproveRequest(r);
+    r.Approve();
     var done = PrivacyRequest.Single(x => x.Id == r.Id);
     Assert.Equal("", done.Problem);
     Assert.Equal(RequestState.Done, done.State);
@@ -118,8 +118,8 @@ void erasing_the_borrower_takes_the_reminder_about_him_and_leaves_the_others() {
     Assert.Equal(6, check.Erased);
     Assert.Equal(0, SubjectMark.Count());
     // A second request finds nothing held.
-    Assert.Equal(0, new AgentsPersonalData().Count(new DataSubject { Emails = ["leo@reader.example"] }, CategoryOf("agents.trace")));
-    Assert.Equal(0, new AgentsPersonalData().Count(new DataSubject { Emails = ["leo@reader.example"] }, CategoryOf("agents.record")));
+    Assert.Equal(0, new AgentsPersonalData().Count(new DataSubject { Emails = ["leo@reader.example"] }, PrivacyHolders.Category("agents.trace")));
+    Assert.Equal(0, new AgentsPersonalData().Count(new DataSubject { Emails = ["leo@reader.example"] }, PrivacyHolders.Category("agents.record")));
   }
   // Sol, who is in charge of the desk, still reads that the work happened — and nothing of what it said.
   runas (Sol) {
@@ -137,8 +137,8 @@ void after_an_erasure_nothing_of_hers_is_left_in_anything_the_desk_recorded() {
   runas (Ada) { Assert.Equal(3, ModelCall.Count(m => m.Requester == mia)); }
 
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, mia, "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(RequestKind.Erasure, mia, "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   }
 
@@ -160,7 +160,7 @@ void after_an_erasure_nothing_of_hers_is_left_in_anything_the_desk_recorded() {
       Assert.True(line.Payload == null || line.Payload == "");
     }
     // And a copy asked for afterwards holds nothing from the agents kit.
-    var again = FileRequest(RequestKind.Access, mia, "", IdentityCheck.InPerson, "She asked again, to see what is left.");
+    var again = PrivacyRequest.Open(RequestKind.Access, mia, "", IdentityCheck.InPerson, "She asked again, to see what is left.");
     Assert.Equal(PlanOutcome.NotHeld, PlanLine.Single(l => l.Request == again && l.Category == "agents.trace").Outcome);
     Assert.Equal(PlanOutcome.NotHeld, PlanLine.Single(l => l.Request == again && l.Category == "agents.record").Outcome);
     Assert.Equal(PlanOutcome.NotHeld, PlanLine.Single(l => l.Request == again && l.Category == "llm.calls").Outcome);

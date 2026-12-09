@@ -17,13 +17,13 @@ void what_the_work_said_goes_after_a_month_and_the_record_after_seven() {
 
   // Three weeks on, nothing has reached its time.
   TestClock.Set(new DateTime(2026, 3, 23, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   Assert.Equal(9, LinesWithContent(mias));
   Assert.Equal(6, LinesWithContent(reminder));
 
   // A month and a day after the work ended, what it said is gone — for Mia, who never asked, as for anybody.
   TestClock.Set(new DateTime(2026, 4, 4, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   Assert.Equal(0, LinesWithContent(mias));
   Assert.Equal(0, LinesWithContent(reminder));
   runas (Ada) {
@@ -47,7 +47,7 @@ void what_the_work_said_goes_after_a_month_and_the_record_after_seven() {
 
   // Seven months and a day after it ended, the work is gone whole.
   TestClock.Set(new DateTime(2026, 10, 4, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   runas (Ada) {
     Assert.Equal(0, AgentTask.Count());
     Assert.Equal(0, TraceEvent.Count());
@@ -66,13 +66,13 @@ void a_legal_hold_keeps_a_persons_agent_work_through_the_purge() {
   var reminder = SolRemindsLeo();
   runas (Ada) {
     // Mia is held by her account; Leo by the address the reminder was marked with.
-    PlaceHold("", AccountOf("mia@reader.example"), "A dispute over a lost book", "What the desk told her is part of it.", new DateTime(2027, 6, 1));
-    PlaceHold("leo@reader.example", null, "A dispute over a late fee", "The reminder is part of it.", new DateTime(2027, 6, 1));
+    LegalHold.Place("", AccountOf("mia@reader.example"), "A dispute over a lost book", "What the desk told her is part of it.", new DateTime(2027, 6, 1));
+    LegalHold.Place("leo@reader.example", null, "A dispute over a late fee", "The reminder is part of it.", new DateTime(2027, 6, 1));
   }
   Background.Settle();
 
   TestClock.Set(new DateTime(2026, 10, 4, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
 
   // Noor's work reached its time and went. Mia's and the reminder about Leo are untouched, word for word.
   runas (Ada) {
@@ -90,8 +90,8 @@ void a_restriction_takes_her_agent_work_out_of_use_for_everybody() {
   var mias = MiaRenews();
   var noors = NoorRenews();
   runas (Ada) {
-    var r = FileRequest(RequestKind.Restriction, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked us to stop using her data while a complaint is looked at.");
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(RequestKind.Restriction, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked us to stop using her data while a complaint is looked at.");
+    r.Approve();
     var done = PrivacyRequest.Single(x => x.Id == r.Id);
     Assert.Equal("", done.Problem);
     Assert.Equal(RequestState.Done, done.State);

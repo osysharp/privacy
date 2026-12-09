@@ -27,8 +27,8 @@ void nobody_erases_an_agents_record_by_hand_and_a_privacy_request_does() {
 
   // Positive control: her request, approved, erases it.
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(RequestKind.Erasure, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   }
   Assert.Equal(0, LinesWithContent(mias));
@@ -76,8 +76,8 @@ void what_others_read_of_the_desks_work_is_the_same_before_and_after_somebody_is
   }
 
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(RequestKind.Erasure, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   }
 

@@ -17,14 +17,14 @@
 // ⚑ AN ADAPTER, SO NEITHER KIT DEPENDS ON THE OTHER: an app that uses Osysharp.Privacy and Osysharp.Agents writes
 //   nothing to get it — `completes` below, and `osy lock` says so. The holder is DISCOVERED, nothing is wired.
 package Osysharp.Privacy.Agents {
-  version     "3.2.0";
-  minPlatform "0.28.0";
+  version     "3.3.0";
+  minPlatform "0.29.1";
   summary     "Osysharp.Privacy's holder for Osysharp.Agents — what the app's AI agents did for a person and about a person: found by the account it was for and by what the app marked it as about, in their copy of their data, kept out of use on request, erased on request while every record's hash chain still verifies, its content gone after a month and the record after seven for everybody, with legal holds honoured.";
-  completes   Osysharp.Privacy@0, Osysharp.Agents@4;
+  completes   Osysharp.Privacy@1, Osysharp.Agents@4;
   model "model/*.osy";
   layout "Osysharp.Privacy.Agents" members;
   use Osysharp.Identity@0;
   use Osysharp.Agents@4;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   tests "tests";
 }

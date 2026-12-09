@@ -75,15 +75,15 @@ void erasing_a_lead_takes_her_off_how_she_ran_the_agents_and_nobody_else() {
   var holder = new AgentOversightPersonalData();
   runas (Ada) {
     // His copy says what he did.
-    var copy = holder.Export(sol, CategoryOf("agents.oversight")).Json;
+    var copy = holder.Export(sol, PrivacyHolders.Category("agents.oversight")).Json;
     Assert.Contains("Paused it", copy);
     Assert.Contains("Let it act alone", copy);
     Assert.Contains("Took back letting it act alone", copy);
     Assert.Contains("Answered it", copy);
     Assert.Contains("Decided its proposal", copy);
-    Assert.True(holder.Count(sol, CategoryOf("agents.oversight")) >= 8);
+    Assert.True(holder.Count(sol, PrivacyHolders.Category("agents.oversight")) >= 8);
     // He sponsors both agents: his erasure waits until somebody else answers for them.
-    Assert.Contains("they sponsor", holder.BlockedBy(sol, CategoryOf("agents.oversight")));
+    Assert.Contains("they sponsor", holder.BlockedBy(sol, PrivacyHolders.Category("agents.oversight")));
   }
   runas (Sol) {
     AgentSeat.NameSponsor("Library.DeskAgent", Ivo);
@@ -91,9 +91,9 @@ void erasing_a_lead_takes_her_off_how_she_ran_the_agents_and_nobody_else() {
     UnitOfWork.Commit();
   }
   runas (Ada) {
-    Assert.Equal("", holder.BlockedBy(sol, CategoryOf("agents.oversight")));
-    var r = FileRequest(RequestKind.Erasure, AccountOf("sol@library.example"), "", IdentityCheck.InPerson, "He asked on his last day.");
-    ApproveRequest(r);
+    Assert.Equal("", holder.BlockedBy(sol, PrivacyHolders.Category("agents.oversight")));
+    var r = PrivacyRequest.Open(RequestKind.Erasure, AccountOf("sol@library.example"), "", IdentityCheck.InPerson, "He asked on his last day.");
+    r.Approve();
     var done = PrivacyRequest.Single(x => x.Id == r.Id);
     Assert.Equal("", done.Problem);
     Assert.Equal(RequestState.Done, done.State);
@@ -104,7 +104,7 @@ void erasing_a_lead_takes_her_off_how_she_ran_the_agents_and_nobody_else() {
     Assert.Equal(0, AgentSeatChange.Count(x => (x.By != null && x.By!.Id == solId) || (x.Sponsor != null && x.Sponsor!.Id == solId)));
     Assert.Equal(0, AgentHelp.Count(x => (x.AskedPerson != null && x.AskedPerson!.Id == solId) || (x.AnsweredBy != null && x.AnsweredBy!.Id == solId)));
     Assert.Equal(0, AgentProposal.Count(x => (x.DecideBy != null && x.DecideBy!.Id == solId) || (x.DecidedBy != null && x.DecidedBy!.Id == solId)));
-    Assert.Equal(0, holder.Count(sol, CategoryOf("agents.oversight")));
+    Assert.Equal(0, holder.Count(sol, PrivacyHolders.Category("agents.oversight")));
     // …and what he decided stands.
     var everybody = AgentStandingRule.Single(x => x.For == null && x.ErasedAt == null);
     Assert.NotNull(everybody.RevokedAt);
@@ -134,9 +134,9 @@ void erasing_a_member_takes_back_what_an_agent_may_do_alone_in_her_work() {
   var mia = new DataSubject { Account = AccountOf("mia@reader.example") };
   runas (Ada) {
     var holder = new AgentTeachingPersonalData();
-    Assert.Contains("It may RenewLoan without asking first, in work for you.", holder.Export(mia, CategoryOf("agents.corrections")).Json);
-    var r = FileRequest(RequestKind.Erasure, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
-    ApproveRequest(r);
+    Assert.Contains("It may RenewLoan without asking first, in work for you.", holder.Export(mia, PrivacyHolders.Category("agents.corrections")).Json);
+    var r = PrivacyRequest.Open(RequestKind.Erasure, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
     var erased = AgentStandingRule.Single(x => x.ErasedAt != null);
     Assert.NotNull(erased.RevokedAt);

@@ -79,7 +79,7 @@ public class AgentsPersonalData : IPersonalDataHolder {
   public DateTime? Restrict(DataSubject s, DataCategory c, bool untilLifted) {
     DateTime? latest = null;
     foreach (var root in WorkOf(s)) {
-      DateTime? until = untilLifted ? null : KeepUntil(c, root.EndedAt ?? root.StartedAt);
+      DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, root.EndedAt ?? root.StartedAt);
       if (c.Key == ContentCategory()) {
         foreach (var line in TraceEvent.Where(e => e.Root == root).ToList()) { Restriction.Restrict(line, c.Key, until); }
         // What each model call was given — named by what the work said — is kept out of use with it.
@@ -95,7 +95,7 @@ public class AgentsPersonalData : IPersonalDataHolder {
       if (until != null && (latest == null || until > latest)) { latest = until; }
     }
     if (c.Key == ContentCategory()) {
-      foreach (var help in LooseHelpOf(s)) { Restriction.Restrict(help, c.Key, untilLifted ? null : KeepUntil(c, help.At)); }
+      foreach (var help in LooseHelpOf(s)) { Restriction.Restrict(help, c.Key, untilLifted ? null : RetentionSetting.KeepUntil(c, help.At)); }
     }
     return untilLifted ? null : latest;
   }
@@ -108,20 +108,20 @@ public class AgentsPersonalData : IPersonalDataHolder {
   /// record's own period ends — the work is deleted whole. What a legal hold covers is left alone: a held person's
   /// work, work marked about a held person, and a piece of work held as a case.
   public int Purge(DataCategory c, DateTime now) {
-    var months = RetentionOf(c).RetainedMonths;
+    var months = RetentionSetting.InForce(c).RetainedMonths;
     if (months <= 0) { return 0; }
     var cutoff = now.AddMonths(-months);
     var gone = 0;
     var content = c.Key == ContentCategory();
-    var held = HeldCaseRows();
+    var held = LegalHold.HeldCaseRows();
     foreach (var root in AgentTask.Where(t => t.Root == null && t.EndedAt != null && t.EndedAt < cutoff).ToList()) {
       if (content && root.ContentErasedAt != null) { continue; }
-      if (KeepUntil(c, root.EndedAt!.Value) > now) { continue; }
+      if (RetentionSetting.KeepUntil(c, root.EndedAt!.Value) > now) { continue; }
       if (held.Contains(root.Id) || IsWorkHeld(root)) { continue; }
       if (AgentTask.Any(t => t.Root == root && (t.Status == AgentTaskStatus.Working || t.Status == AgentTaskStatus.Waiting))) { continue; }
       if (content) { EraseAgentWorkContent(root, "It was kept as long as what an agent's work said is kept."); }
       else {
-        foreach (var piece in AgentTask.Where(t => t.Id == root.Id || t.Root == root).ToList()) { ForgetMarksOn(piece.Id, WorkKind()); }
+        foreach (var piece in AgentTask.Where(t => t.Id == root.Id || t.Root == root).ToList()) { SubjectMark.ForgetOn(piece.Id, WorkKind()); }
         ForgetAgentWork(root);
       }
       gone = gone + 1;
@@ -129,8 +129,8 @@ public class AgentsPersonalData : IPersonalDataHolder {
     // Help asked outside any piece of work goes with the content's period: it is one row of words.
     if (content) {
       foreach (var help in AgentHelp.Where(h => h.Task == null && h.ErasedAt == null && h.At < cutoff).ToList()) {
-        if (KeepUntil(c, help.At) > now) { continue; }
-        if (IsHeld(SubjectOfAccounts(help.Requester, help.StartedBy))) { continue; }
+        if (RetentionSetting.KeepUntil(c, help.At) > now) { continue; }
+        if (LegalHold.IsSubjectHeld(SubjectOfAccounts(help.Requester, help.StartedBy))) { continue; }
         EraseAgentHelp(help, "It was kept as long as what an agent's work said is kept.");
         gone = gone + 1;
       }
@@ -142,7 +142,7 @@ public class AgentsPersonalData : IPersonalDataHolder {
 
   public static string RecordCategory() { return "agents.record"; }
 
-  /// What a mark on a piece of an agent's work is called (`MarkAbout(id, AgentsPersonalData.WorkKind(), subject)`).
+  /// What a mark on a piece of an agent's work is called (`SubjectMark.Attach(id, AgentsPersonalData.WorkKind(), subject)`).
   public static string WorkKind() { return "AgentTask"; }
 
   /// ⭐ SAY WHOSE DATA A PIECE OF AN AGENT'S WORK IS: `task` — the id an `AgentOutcome` carries — is about `subject`.
@@ -151,7 +151,7 @@ public class AgentsPersonalData : IPersonalDataHolder {
   ///     var outcome = await Agents.Of<Desk>().Do(new DraftReminder(), loan);
   ///     AgentsPersonalData.MarkAgentWorkAbout(outcome.Task, new DataSubject { Emails = [loan.BorrowerEmail] });
   [Server, Authorize(IsAuthenticated)]
-  public static void MarkAgentWorkAbout(Guid task, DataSubject subject) { MarkAbout(task, WorkKind(), subject); }
+  public static void MarkAgentWorkAbout(Guid task, DataSubject subject) { SubjectMark.Attach(task, WorkKind(), subject); }
 
   // ── who and which ─────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -166,7 +166,7 @@ public class AgentsPersonalData : IPersonalDataHolder {
         CollectRootOf(roots, t);
       }
     }
-    var marked = RowsAbout(s, WorkKind());
+    var marked = SubjectMark.RowsAbout(s, WorkKind());
     if (marked.Count > 0) {
       foreach (var t in AgentTask.Where(t => marked.Contains(t.Id)).ToList()) { CollectRootOf(roots, t); }
     }
@@ -198,9 +198,9 @@ public class AgentsPersonalData : IPersonalDataHolder {
   [SuppressWarning("cost-unbounded-read")]   // one piece of work and what it handed on
   internal static bool IsWorkHeld(AgentTask root) {
     foreach (var piece in AgentTask.Where(t => t.Id == root.Id || t.Root == root).ToList()) {
-      if (piece.Requester != null && IsHeld(new DataSubject { Account = piece.Requester!.Id })) { return true; }
-      if (piece.StartedBy != null && IsHeld(new DataSubject { Account = piece.StartedBy!.Id })) { return true; }
-      if (IsMarkedHeld(piece.Id, WorkKind())) { return true; }
+      if (piece.Requester != null && LegalHold.IsSubjectHeld(new DataSubject { Account = piece.Requester!.Id })) { return true; }
+      if (piece.StartedBy != null && LegalHold.IsSubjectHeld(new DataSubject { Account = piece.StartedBy!.Id })) { return true; }
+      if (SubjectMark.IsMarkedHeld(piece.Id, WorkKind())) { return true; }
     }
     return false;
   }
@@ -315,7 +315,7 @@ public class AgentsPersonalData : IPersonalDataHolder {
   private static ExportSection ExportAgentRecord(DataSubject s) {
     List<WorkRow> rows = [];
     List<ExportItem> items = [];
-    var marked = RowsAbout(s, WorkKind());
+    var marked = SubjectMark.RowsAbout(s, WorkKind());
     foreach (var root in WorkOf(s)) {
       // By the clock, and — for pieces handed on in one instant, which the clock cannot tell apart — the top first, then
       // each level in the order its pieces were handed on, so an export reads the same every time it is made.

@@ -56,7 +56,7 @@ public class AgentTeachingPersonalData : IPersonalDataHolder {
       foreach (var correction in CorrectionsAbout(s)) { EraseAgentCorrection(correction, why); }
       foreach (var instruction in InstructionsAbout(s)) {
         EraseAgentInstruction(instruction, why);
-        ForgetMarksOn(instruction.Id, InstructionKind());
+        SubjectMark.ForgetOn(instruction.Id, InstructionKind());
       }
       // "From now on, alone" for her work is taken back, and no longer says whose work it was.
       var her = AgentOversightPersonalData.PersonOf(s);
@@ -77,19 +77,19 @@ public class AgentTeachingPersonalData : IPersonalDataHolder {
     if (c.Key != CorrectionsCategory()) { return null; }
     DateTime? latest = null;
     foreach (var correction in CorrectionsAbout(s)) {
-      DateTime? until = untilLifted ? null : KeepUntil(c, correction.At);
+      DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, correction.At);
       Restriction.Restrict(correction, c.Key, until);
       if (until != null && (latest == null || until > latest)) { latest = until; }
     }
     foreach (var instruction in InstructionsAbout(s)) {
       WithholdAgentInstruction(instruction, "Kept out of use at the request of the person it is for.");
-      DateTime? until = untilLifted ? null : KeepUntil(c, instruction.ProposedAt);
+      DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, instruction.ProposedAt);
       Restriction.Restrict(instruction, c.Key, until);
       if (until != null && (latest == null || until > latest)) { latest = until; }
     }
     // A standing rule for her work, kept out of use, is read by nobody — so the agent proposes again.
     foreach (var rule in StandingRulesFor(s)) {
-      DateTime? until = untilLifted ? null : KeepUntil(c, rule.At);
+      DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, rule.At);
       Restriction.Restrict(rule, c.Key, until);
       if (until != null && (latest == null || until > latest)) { latest = until; }
     }
@@ -105,13 +105,13 @@ public class AgentTeachingPersonalData : IPersonalDataHolder {
   /// period of its own.
   public int Purge(DataCategory c, DateTime now) {
     if (c.Key != CorrectionsCategory()) { return 0; }
-    var months = RetentionOf(c).RetainedMonths;
+    var months = RetentionSetting.InForce(c).RetainedMonths;
     if (months <= 0) { return 0; }
     var cutoff = now.AddMonths(-months);
     var gone = 0;
-    var held = HeldCaseRows();
+    var held = LegalHold.HeldCaseRows();
     foreach (var correction in AgentCorrection.Where(x => x.ErasedAt == null && x.At < cutoff).ToList()) {
-      if (KeepUntil(c, correction.At) > now) { continue; }
+      if (RetentionSetting.KeepUntil(c, correction.At) > now) { continue; }
       if (correction.Task != null) {
         var root = correction.Task!.Root ?? correction.Task!;
         if (held.Contains(root.Id) || AgentsPersonalData.IsWorkHeld(root)) { continue; }
@@ -126,14 +126,14 @@ public class AgentTeachingPersonalData : IPersonalDataHolder {
 
   public static string TeachingCategory() { return "agents.teaching"; }
 
-  /// What a mark on an instruction is called (`MarkAbout(id, AgentTeachingPersonalData.InstructionKind(), subject)`).
+  /// What a mark on an instruction is called (`SubjectMark.Attach(id, AgentTeachingPersonalData.InstructionKind(), subject)`).
   public static string InstructionKind() { return "AgentInstruction"; }
 
   /// ⭐ SAY WHOSE DATA AN INSTRUCTION IS, when it names or quotes somebody the agent does not work FOR — "parcels for
   /// the Lind household go to the side door". An instruction for one person's work (`InstructionDraft.For`) is found
   /// without this.
   [Server, Authorize(IsAuthenticated)]
-  public static void MarkAgentInstructionAbout(Guid instruction, DataSubject subject) { MarkAbout(instruction, InstructionKind(), subject); }
+  public static void MarkAgentInstructionAbout(Guid instruction, DataSubject subject) { SubjectMark.Attach(instruction, InstructionKind(), subject); }
 
   // ── who and which ─────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -158,7 +158,7 @@ public class AgentTeachingPersonalData : IPersonalDataHolder {
       var id = s.Account.Value;
       foreach (var i in AgentInstruction.Where(x => x.For != null && x.For.Id == id && x.ErasedAt == null).ToList()) { found.Add(i); }
     }
-    var marked = RowsAbout(s, InstructionKind());
+    var marked = SubjectMark.RowsAbout(s, InstructionKind());
     if (marked.Count > 0) {
       foreach (var i in AgentInstruction.Where(x => marked.Contains(x.Id) && x.ErasedAt == null).ToList()) {
         if (!found.Any(f => f.Id == i.Id)) { found.Add(i); }

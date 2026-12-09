@@ -12,8 +12,8 @@ using Library;
 Guid EraseMia() {
   Guid id = Guid.Empty;
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(RequestKind.Erasure, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
+    r.Approve();
     id = r.Id;
   }
   return id;
@@ -96,9 +96,9 @@ void what_each_model_call_was_given_is_in_her_copy_and_its_names_go_with_her_era
   var mias = MiaRenews();
   var noors = NoorRenews();
   runas (Ada) {
-    var r = FileRequest(RequestKind.Access, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
-    ApproveRequest(r);
-    var export = ExportOf(PrivacyRequest.Single(x => x.Id == r.Id));
+    var r = PrivacyRequest.Open(RequestKind.Access, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
+    r.Approve();
+    var export = PrivacyRequest.Single(x => x.Id == r.Id).ExportJson();
     Assert.Contains("\"Given\":[{\"Kind\":\"Agent\",\"Name\":\"The agent\"", export);
     Assert.Contains("{\"Kind\":\"Message\",\"Name\":\"The brief\",\"Size\":", export);
     Assert.Equal(3, TraceEvent.Count(e => e.Task.Id == mias && e.Kind == TraceKind.ModelCall));
@@ -107,7 +107,7 @@ void what_each_model_call_was_given_is_in_her_copy_and_its_names_go_with_her_era
   // What a reminder about Leo fixed for its tools — his address — is in his copy as what that work was given.
   SolRemindsLeo();
   runas (Ada) {
-    var said = new AgentsPersonalData().Export(new DataSubject { Emails = ["leo@reader.example"] }, CategoryOf("agents.trace"));
+    var said = new AgentsPersonalData().Export(new DataSubject { Emails = ["leo@reader.example"] }, PrivacyHolders.Category("agents.trace"));
     var fixedFor = said.Items.Single(i => i.Title == "What the work fixed for its tools");
     Assert.Contains("\"Argument\":\"email\"", fixedFor.Body);
     Assert.Contains("leo@reader.example", fixedFor.Body);

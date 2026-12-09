@@ -39,13 +39,13 @@ void one_erasure_reaches_the_case_the_agents_record_and_what_it_found() {
   Assert.Contains("Leo Lind", EverythingTheDeskRecorded());
 
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, null, "leo@reader.example", IdentityCheck.KnownDetails, "He wrote from the address on the loan and gave its number.");
+    var r = PrivacyRequest.Open(RequestKind.Erasure, null, "leo@reader.example", IdentityCheck.KnownDetails, "He wrote from the address on the loan and gave its number.");
     // One request, three holders: the case, the agent's work it is attached to, and the item in its repository.
     Assert.Equal(1, PlanLine.Single(l => l.Request == r && l.Category == "assignments.about").Items);
     Assert.Equal(1, PlanLine.Single(l => l.Request == r && l.Category == "agents.trace").Items);
     Assert.Equal(1, PlanLine.Single(l => l.Request == r && l.Category == "agents.record").Items);
     Assert.Equal(1, PlanLine.Single(l => l.Request == r && l.Category == "repositories.items").Items);
-    ApproveRequest(r);
+    r.Approve();
     var done = PrivacyRequest.Single(x => x.Id == r.Id);
     Assert.Equal("", done.Problem);
     Assert.Equal(RequestState.Done, done.State);
