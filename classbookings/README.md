@@ -6,7 +6,7 @@ and erased when they ask.
 ```osy
 app Studio {
   use Osysharp.ClassBookings@2;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   // Osysharp.Privacy.ClassBookings is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 }
 ```
@@ -35,8 +35,8 @@ void her_copy_lists_every_booking_and_says_which_she_cancelled_late() {
   runas (Eva) {
     var holder = new ClassBookingsPersonalData();
     var mia = new DataSubject { Account = User.Single(u => u.DisplayName == "Mia").Id };
-    Assert.Equal(2, holder.Count(mia, CategoryOf("class-bookings.bookings")));
-    var copy = holder.Export(mia, CategoryOf("class-bookings.bookings"));
+    Assert.Equal(2, holder.Count(mia, PrivacyHolders.Category("class-bookings.bookings")));
+    var copy = holder.Export(mia, PrivacyHolders.Category("class-bookings.bookings"));
     Assert.Contains("Sunrise flow", copy.Json);
     Assert.Contains("Yin evening", copy.Json);
     Assert.Equal(2, copy.Items.Count);
@@ -59,9 +59,9 @@ using Osysharp.Privacy.ClassBookings;
 [runas(Eva)]
 void erasing_her_takes_her_bookings_and_offers_her_place_to_the_next_in_line() {
   var mia = User.Single(u => u.DisplayName == "Mia");
-  var r = FileRequest(RequestKind.Erasure, mia.Id, "", IdentityCheck.InPerson, "She asked at the desk; we know her.");
+  var r = PrivacyRequest.Open(RequestKind.Erasure, mia.Id, "", IdentityCheck.InPerson, "She asked at the desk; we know her.");
   Assert.Equal(2, PlanLine.Single(l => l.Request == r && l.Category == "class-bookings.bookings").Items);
-  ApproveRequest(r);
+  r.Approve();
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   Assert.Equal(0, Booking.Count(b => b.Person.DisplayName == "Mia"));
   Background.Settle();
