@@ -6,7 +6,7 @@ with `Osysharp.UserAccounts` and answers privacy requests with `Osysharp.Privacy
 ```osy
 app Club {
   use Osysharp.UserAccounts@3;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   // Osysharp.Privacy.UserAccounts is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 }
 ```
@@ -36,13 +36,13 @@ void the_guardians_copy_lists_the_account_she_looks_after() {
     var ann = User.Single(u => u.Email == "ann@club.test");
     var holder = new ManagedAccountsPersonalData();
     var me = new DataSubject { Account = ann.Id };
-    Assert.Equal(1, holder.Count(me, CategoryOf("accounts.managed")));
-    var copy = holder.Export(me, CategoryOf("accounts.managed"));
+    Assert.Equal(1, holder.Count(me, PrivacyHolders.Category("accounts.managed")));
+    var copy = holder.Export(me, PrivacyHolders.Category("accounts.managed"));
     Assert.Contains("Sam", copy.Json);
     Assert.Equal(1, copy.Items.Count);
     Assert.Equal("An account you look after", copy.Items[0].Title);
     // Somebody who looks after nobody has nothing here.
-    Assert.Equal(0, holder.Count(new DataSubject { Account = User.Single(u => u.Email == "ada@club.test").Id }, CategoryOf("accounts.managed")));
+    Assert.Equal(0, holder.Count(new DataSubject { Account = User.Single(u => u.Email == "ada@club.test").Id }, PrivacyHolders.Category("accounts.managed")));
   }
 }
 ```
@@ -58,7 +58,7 @@ using Osysharp.Privacy.UserAccounts;
 
 [Test(Club)]
 void the_accounts_step_up_is_found_without_being_wired() {
-  runas (Ann) { Assert.True(CanAskForMyself()); }
+  runas (Ann) { Assert.True(PrivacyAsk.CanAskForMyself()); }
 }
 ```
 
@@ -76,9 +76,9 @@ void erasing_the_person_it_was_made_for_erases_their_account_and_its_name() {
   var samId = Guid.Empty;
   runas (AuthBootstrap) { samId = ManagedAccountRequest.Single(r => r.Name == "Sam").Account!.Id; }
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, samId, "", IdentityCheck.InPerson, "His mother came to the desk with him.");
+    var r = PrivacyRequest.Open(RequestKind.Erasure, samId, "", IdentityCheck.InPerson, "His mother came to the desk with him.");
     Assert.Equal(1, PlanLine.Single(l => l.Request == r && l.Category == "accounts.managed").Items);
-    ApproveRequest(r);
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   }
   runas (AuthBootstrap) {
