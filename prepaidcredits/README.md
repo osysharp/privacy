@@ -10,7 +10,7 @@ Nothing to write. In an app that uses both Osysharp.Privacy and Osysharp.Prepaid
 (`osy lock` includes it and says so); to keep it out, `without Osysharp.Privacy.PrepaidCredits;` in `app.osy`.
 
 ```osy
-use Osysharp.Privacy@0;
+use Osysharp.Privacy@1;
 use Osysharp.PrepaidCredits@1;
 ```
 
@@ -39,8 +39,8 @@ void her_copy_lists_her_packs_and_what_she_used_them_for_and_nobody_elses() {
   PacksSold();
   var holder = new PrepaidCreditsPersonalData();
   var ann = new DataSubject { Account = Ann.Id };
-  Assert.Equal(2, holder.Count(ann, CategoryOf("credits.ledger")));
-  var copy = holder.Export(ann, CategoryOf("credits.ledger"));
+  Assert.Equal(2, holder.Count(ann, PrivacyHolders.Category("credits.ledger")));
+  var copy = holder.Export(ann, PrivacyHolders.Category("credits.ledger"));
   Assert.Contains("Six wheel sessions", copy.Json);
   Assert.Contains("Wheel, Tuesday", copy.Json);
   Assert.DoesNotContain("glaze", copy.Json);
@@ -62,9 +62,9 @@ using Osysharp.Privacy.PrepaidCredits;
 [runas(Ada)]
 void an_erasure_takes_her_credits_and_leaves_his() {
   PacksSold();
-  var r = FileRequest(RequestKind.Erasure, Ann.Id, "", IdentityCheck.InPerson, "Came to the studio and asked.");
+  var r = PrivacyRequest.Open(RequestKind.Erasure, Ann.Id, "", IdentityCheck.InPerson, "Came to the studio and asked.");
   Assert.Equal(2, PlanLine.Single(l => l.Request == r && l.Category == "credits.ledger").Items);
-  ApproveRequest(r);
+  r.Approve();
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   Assert.Equal(0, CreditLedger.PacksOf(Ann).Count);
   Assert.Equal(0, CreditLedger.StatementOf(Ann).Count);

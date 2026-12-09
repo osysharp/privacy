@@ -14,7 +14,7 @@ app PrivacyPrepaidCreditsKitTests {
   use Osysharp.Presence@1;
   use Osysharp.ServiceHours;
   use Osysharp.WorkQueues@1;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   use Osysharp.PrepaidCredits@1;
   // Osysharp.Privacy.PrepaidCredits, the package under test, is not written: it arrives by itself because this app uses
   // Privacy and PrepaidCredits, which it completes (`osy lock` includes it and says so).
