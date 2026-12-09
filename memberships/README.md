@@ -10,7 +10,7 @@ Nothing to write. In an app that uses both Osysharp.Privacy and Osysharp.Members
 includes it and says so); to keep it out, `without Osysharp.Privacy.Memberships;` in `app.osy`.
 
 ```osy
-use Osysharp.Privacy@0;
+use Osysharp.Privacy@1;
 use Osysharp.Memberships@1;
 ```
 
@@ -41,8 +41,8 @@ void her_copy_lists_what_she_holds_what_she_is_on_and_when_she_came() {
   Sold();
   var holder = new MembershipsPersonalData();
   var ann = new DataSubject { Account = Ann.Id };
-  Assert.Equal(3, holder.Count(ann, CategoryOf("memberships")));
-  var copy = holder.Export(ann, CategoryOf("memberships"));
+  Assert.Equal(3, holder.Count(ann, PrivacyHolders.Category("memberships")));
+  var copy = holder.Export(ann, PrivacyHolders.Category("memberships"));
   Assert.Contains("Gym card", copy.Json);
   Assert.Contains("Couple year", copy.Json);
   Assert.Contains("Spa entrance", copy.Json);
@@ -65,9 +65,9 @@ using Osysharp.Privacy.Memberships;
 [runas(Ada)]
 void an_erasure_takes_her_memberships_visits_and_credits_and_leaves_his() {
   Sold();
-  var r = FileRequest(RequestKind.Erasure, Ann.Id, "", IdentityCheck.InPerson, "Came to reception and asked.");
+  var r = PrivacyRequest.Open(RequestKind.Erasure, Ann.Id, "", IdentityCheck.InPerson, "Came to reception and asked.");
   Assert.Equal(3, PlanLine.Single(l => l.Request == r && l.Category == "memberships").Items);
-  ApproveRequest(r);
+  r.Approve();
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   Assert.Equal(0, MembershipRecords.MembershipsOf(Ann).Count);
   Assert.Equal(0, MembershipRecords.AdmissionsOf(Ann).Count);
