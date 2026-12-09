@@ -9,7 +9,7 @@ app LostProperty {
   use Osysharp.Agents.HumanRequests@5;
   use Osysharp.Privacy.Agents.HumanRequests@3;
   use Osysharp.HumanRequests@1;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   use Osysharp.WorkQueues@1;
   use Osysharp.Llm@4;
   use Osysharp.Identity@0;
