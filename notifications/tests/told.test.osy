@@ -58,7 +58,7 @@ Guid MiasAccount() {
 void her_copy_lists_what_she_was_told_and_how_she_asked_to_be_mailed() {
   TellTheTeam();
   runas (Ada) {
-    var section = new NotificationsPersonalData().Export(new DataSubject { Account = MiasAccount() }, CategoryOf("notifications.told"));
+    var section = new NotificationsPersonalData().Export(new DataSubject { Account = MiasAccount() }, PrivacyHolders.Category("notifications.told"));
     Assert.Equal(4, section.Items.Count);
     Assert.Contains("A task is yours now.", section.Json);
     Assert.Contains("A daily digest of what I have not seen", section.Json);
@@ -70,9 +70,9 @@ void her_copy_lists_what_she_was_told_and_how_she_asked_to_be_mailed() {
 void an_erasure_of_her_account_takes_her_notifications_and_preferences_and_no_others() {
   TellTheTeam();
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, MiasAccount(), "", IdentityCheck.InPerson, "She asked at the front desk with her ID card.");
+    var r = PrivacyRequest.Open(RequestKind.Erasure, MiasAccount(), "", IdentityCheck.InPerson, "She asked at the front desk with her ID card.");
     Assert.Equal(3, PlanLine.Single(l => l.Request == r && l.Category == "notifications.told").Items);
-    ApproveRequest(r);
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   }
   runas (Mia) {
@@ -86,7 +86,7 @@ void an_erasure_of_her_account_takes_her_notifications_and_preferences_and_no_ot
 void a_request_that_proved_only_an_address_reaches_no_notifications() {
   TellTheTeam();
   runas (Ada) {
-    Assert.Equal(0, new NotificationsPersonalData().Count(new DataSubject { Emails = ["mia@team.test"] }, CategoryOf("notifications.told")));
+    Assert.Equal(0, new NotificationsPersonalData().Count(new DataSubject { Emails = ["mia@team.test"] }, PrivacyHolders.Category("notifications.told")));
   }
 }
 
@@ -95,12 +95,12 @@ void her_copy_lists_the_push_services_of_her_browsers_and_never_their_endpoints(
   TellTheTeam();
   AllowTheirBrowsers();
   runas (Ada) {
-    var r = FileRequest(RequestKind.Access, MiasAccount(), "", IdentityCheck.InPerson, "She asked at the front desk with her ID card.");
+    var r = PrivacyRequest.Open(RequestKind.Access, MiasAccount(), "", IdentityCheck.InPerson, "She asked at the front desk with her ID card.");
     Assert.Equal(5, PlanLine.Single(l => l.Request == r && l.Category == "notifications.told").Items);
-    ApproveRequest(r);
+    r.Approve();
     var done = PrivacyRequest.Single(x => x.Id == r.Id);
     Assert.Equal(RequestState.Done, done.State);
-    var export = ExportOf(done);
+    var export = done.ExportJson();
     // Which push service, and since when…
     Assert.Contains("fcm.googleapis.com", export);
     Assert.Contains("updates.push.services.mozilla.com", export);
@@ -119,9 +119,9 @@ void an_erasure_of_her_account_takes_her_browsers_and_no_others() {
   TellTheTeam();
   AllowTheirBrowsers();
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, MiasAccount(), "", IdentityCheck.InPerson, "She asked at the front desk with her ID card.");
+    var r = PrivacyRequest.Open(RequestKind.Erasure, MiasAccount(), "", IdentityCheck.InPerson, "She asked at the front desk with her ID card.");
     Assert.Equal(5, PlanLine.Single(l => l.Request == r && l.Category == "notifications.told").Items);
-    ApproveRequest(r);
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   }
   runas (Mia) { Assert.Equal(0, PushSubscription.Count()); }
@@ -133,6 +133,6 @@ void a_request_that_proved_only_an_address_reaches_no_browsers() {
   TellTheTeam();
   AllowTheirBrowsers();
   runas (Ada) {
-    Assert.Equal(0, new NotificationsPersonalData().Count(new DataSubject { Emails = ["mia@team.test"] }, CategoryOf("notifications.told")));
+    Assert.Equal(0, new NotificationsPersonalData().Count(new DataSubject { Emails = ["mia@team.test"] }, PrivacyHolders.Category("notifications.told")));
   }
 }

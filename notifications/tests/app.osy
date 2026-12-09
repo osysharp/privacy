@@ -13,7 +13,7 @@ app PrivacyNotificationsKitTests {
   use Osysharp.Mail@1;
   use Osysharp.EmailTemplates@0;
   use Osysharp.Notifications@2;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   // Osysharp.Privacy.Notifications, the package under test, is not written: it arrives by itself because this app uses
   // Privacy and Notifications, which it completes (`osy lock` includes it and says so).
   use Osysharp.Observability;

@@ -40,7 +40,7 @@ public class NotificationsPersonalData : IPersonalDataHolder {
     var id = s.Account.Value;
     DateTime? latest = null;
     foreach (var n in Notification.Where(n => n.Recipient.Id == id).ToList()) {
-      DateTime? until = untilLifted ? null : KeepUntil(c, n.At);
+      DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, n.At);
       Restriction.Restrict(n, c.Key, until);
       if (until != null && (latest == null || until > latest)) { latest = until; }
     }

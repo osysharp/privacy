@@ -10,7 +10,7 @@ Notifications never COPY another person's words (a ticket's subject, a customer'
 shown), so a customer's erasure needs nothing from here.
 
 ```osy
-use Osysharp.Privacy@0;
+use Osysharp.Privacy@1;
 use Osysharp.Notifications@2;
 // Osysharp.Privacy.Notifications is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 
@@ -38,7 +38,7 @@ using PrivacyNotificationsKitTests;
 void her_copy_lists_what_she_was_told_and_how_she_asked_to_be_mailed() {
   TellTheTeam();
   runas (Ada) {
-    var section = new NotificationsPersonalData().Export(new DataSubject { Account = MiasAccount() }, CategoryOf("notifications.told"));
+    var section = new NotificationsPersonalData().Export(new DataSubject { Account = MiasAccount() }, PrivacyHolders.Category("notifications.told"));
     Assert.Equal(4, section.Items.Count);
     Assert.Contains("A task is yours now.", section.Json);
     Assert.Contains("A daily digest of what I have not seen", section.Json);
@@ -60,9 +60,9 @@ using PrivacyNotificationsKitTests;
 void an_erasure_of_her_account_takes_her_notifications_and_preferences_and_no_others() {
   TellTheTeam();
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, MiasAccount(), "", IdentityCheck.InPerson, "She asked at the front desk with her ID card.");
+    var r = PrivacyRequest.Open(RequestKind.Erasure, MiasAccount(), "", IdentityCheck.InPerson, "She asked at the front desk with her ID card.");
     Assert.Equal(3, PlanLine.Single(l => l.Request == r && l.Category == "notifications.told").Items);
-    ApproveRequest(r);
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   }
   runas (Mia) {
@@ -86,7 +86,7 @@ using PrivacyNotificationsKitTests;
 void a_request_that_proved_only_an_address_reaches_no_notifications() {
   TellTheTeam();
   runas (Ada) {
-    Assert.Equal(0, new NotificationsPersonalData().Count(new DataSubject { Emails = ["mia@team.test"] }, CategoryOf("notifications.told")));
+    Assert.Equal(0, new NotificationsPersonalData().Count(new DataSubject { Emails = ["mia@team.test"] }, PrivacyHolders.Category("notifications.told")));
   }
 }
 ```
