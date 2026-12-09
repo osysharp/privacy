@@ -13,7 +13,7 @@ app PrivacyOfferSalesKitTests {
   use Osysharp.Presence@1;
   use Osysharp.ServiceHours;
   use Osysharp.WorkQueues@1;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   use Osysharp.Payments@0;
   use Osysharp.OfferSales@1;
   // Osysharp.Privacy.OfferSales, the package under test, is not written: it arrives by itself because this app uses

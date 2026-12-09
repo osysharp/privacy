@@ -29,12 +29,12 @@ void her_copy_lists_what_she_bought_and_an_erasure_takes_it_and_leaves_his() {
   SellAtCounter(plan, Sol, "Cash");
   var holder = new OfferSalesPersonalData();
   var ivy = new DataSubject { Account = Ivy.Id };
-  Assert.Equal(1, holder.Count(ivy, CategoryOf("purchases")));
-  var copy = holder.Export(ivy, CategoryOf("purchases"));
+  Assert.Equal(1, holder.Count(ivy, PrivacyHolders.Category("purchases")));
+  var copy = holder.Export(ivy, PrivacyHolders.Category("purchases"));
   Assert.Contains("Annual service plan · 95.00 GBP · Paid", copy.Items[0].Body);
   Assert.Contains("R-000001", copy.Json);
-  Assert.Equal(RetentionBasis.LegalObligation, CategoryOf("purchases").Basis);
-  holder.Erase(ivy, CategoryOf("purchases"));
-  Assert.Equal(0, holder.Count(ivy, CategoryOf("purchases")));
-  Assert.Equal(1, holder.Count(new DataSubject { Account = Sol.Id }, CategoryOf("purchases")));
+  Assert.Equal(RetentionBasis.LegalObligation, PrivacyHolders.Category("purchases").Basis);
+  holder.Erase(ivy, PrivacyHolders.Category("purchases"));
+  Assert.Equal(0, holder.Count(ivy, PrivacyHolders.Category("purchases")));
+  Assert.Equal(1, holder.Count(new DataSubject { Account = Sol.Id }, PrivacyHolders.Category("purchases")));
 }
