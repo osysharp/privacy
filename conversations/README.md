@@ -7,7 +7,7 @@ when each is gone for everyone.
 ```osy
 app Desk {
   use Osysharp.Conversations@0;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   // Osysharp.Privacy.Conversations is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 }
 

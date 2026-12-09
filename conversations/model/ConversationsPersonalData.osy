@@ -34,7 +34,7 @@ public class ConversationsPersonalData : IPersonalDataHolder {
       Key = ServiceCategory(), Label = "Your other conversations with us",
       Purpose = Translate("Answering you, and improving our own support"), SubjectKind = "customers",
       Basis = RetentionBasis.LegitimateInterest, BasisDetail = Translate("answering you, and improving our own support"),
-      // The app's default (`KeepForMonths`); the tenant's own period on the retention page wins (`RetentionOf`).
+      // The app's default (`KeepForMonths`); the tenant's own period on the retention page wins (`RetentionSetting.InForce`).
       RetainedMonths = App.Setting<ConversationsPrivacySetup>().KeepForMonths, RetainedFrom = RetentionStart.Collected,
       MinMonths = 0, MaxMonths = 120, RetainedFromWords = Translate("from the last message in it") },
     new DataCategory {
@@ -58,7 +58,7 @@ public class ConversationsPersonalData : IPersonalDataHolder {
   public string BlockedBy(DataSubject s, DataCategory c) {
     if (c.Key == ServiceCategory() || c.Key == AnalysisCategory()) {
       foreach (var conv in ServiceOf(PartiesOf(s))) {
-        if (HeldAsACase(conv)) { return HeldSentence(); }
+        if (HeldAsACase(conv)) { return PrivacyRequest.HeldSentence(); }
       }
     }
     return "";
@@ -73,7 +73,7 @@ public class ConversationsPersonalData : IPersonalDataHolder {
     var now = DateTime.UtcNow;
     foreach (var p in parties) {
       if (c.Key == ServiceCategory() || c.Key == ClaimsCategory()) {
-        // Claims reach here only when the tenant keeps them for no time at all (`IsKept` is false) — then they are
+        // Claims reach here only when the tenant keeps them for no time at all (`PrivacyRequest.IsKept` is false) — then they are
         // erased like any other conversation.
         foreach (var conv in c.Key == ServiceCategory() ? ServiceOf([p]) : ClaimsOf([p])) {
           new PartyErasure { Party = p, Conversation = conv, Reach = ErasureReach.Words, At = now, Cause = ErasureCause.Request };
@@ -104,7 +104,7 @@ public class ConversationsPersonalData : IPersonalDataHolder {
   public int Purge(DataCategory c, DateTime now) {
     if (c.Key == ClaimsCategory()) { return PurgeClaims(now); }
     var setup = App.Setting<ConversationsPrivacySetup>();
-    var months = RetentionOf(c).RetainedMonths;
+    var months = RetentionSetting.InForce(c).RetainedMonths;
     if (c.Key != ServiceCategory() || months <= 0) { return 0; }
     var cutoff = now.AddMonths(-months);
     var gone = 0;
@@ -160,7 +160,7 @@ public class ConversationsPersonalData : IPersonalDataHolder {
   /// Why who they are is kept: a conversation of theirs is kept for legal claims.
   [PurposeRead("conversations.claims")]
   private static string PointsKeptWith(DataSubject s) {
-    return ClaimsOf(PartiesOf(s)).Count > 0 ? $"needed to know who you are in a conversation {HeldSentence()}" : "";
+    return ClaimsOf(PartiesOf(s)).Count > 0 ? $"needed to know who you are in a conversation {PrivacyRequest.HeldSentence()}" : "";
   }
 
   /// Keep `category` restricted for `s`. Claims: each conversation until its own period ends. Their other conversations
@@ -173,7 +173,7 @@ public class ConversationsPersonalData : IPersonalDataHolder {
     if (category == ClaimsCategory()) {
       DateTime? latest = null;
       foreach (var conv in claims) {
-        DateTime? until = untilLifted ? null : KeepUntil(CategoryOf(ClaimsCategory()), LastOf(conv));
+        DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(PrivacyHolders.Category(ClaimsCategory()), LastOf(conv));
         StampConversation(conv, ClaimsCategory(), until, false);
         if (until != null && (latest == null || until > latest)) { latest = until; }
       }
@@ -252,12 +252,12 @@ public class ConversationsPersonalData : IPersonalDataHolder {
   [SuppressWarning("cost-clause-calls-the-server-per-element")]   // one person's other complaints, asked while erasing them
   private static int PurgeClaims(DateTime now) {
     var setup = App.Setting<ConversationsPrivacySetup>();
-    var category = CategoryOf(ClaimsCategory());
-    var cutoff = now.AddMonths(-RetentionOf(category).RetainedMonths);
+    var category = PrivacyHolders.Category(ClaimsCategory());
+    var cutoff = now.AddMonths(-RetentionSetting.InForce(category).RetainedMonths);
     var gone = 0;
     foreach (var conv in Conversation.Where(x => x.LastEntryAt < cutoff || (x.LastEntryAt == null && x.StartedAt < cutoff)).ToList()) {
       if (IsExpired(conv) || !setup.Rules.ConcernsAClaim(conv)) { continue; }
-      if (KeepUntil(category, LastOf(conv)) > now || IsConversationHeld(conv)) { continue; }
+      if (RetentionSetting.KeepUntil(category, LastOf(conv)) > now || IsConversationHeld(conv)) { continue; }
       List<Party> people = [];
       foreach (var seat in Participant.Where(x => x.Conversation == conv && x.Party != null).ToList()) {
         var p = Survivor(seat.Party!);
@@ -270,7 +270,7 @@ public class ConversationsPersonalData : IPersonalDataHolder {
       gone = gone + 1;
       foreach (var p in people) {
         // Another complaint of theirs is still kept: so are they, until the last one ends.
-        if (ClaimsOf([p]).Any(x => x.Id != conv.Id && (KeepUntil(category, LastOf(x)) > now || IsConversationHeld(x)))) { continue; }
+        if (ClaimsOf([p]).Any(x => x.Id != conv.Id && (RetentionSetting.KeepUntil(category, LastOf(x)) > now || IsConversationHeld(x)))) { continue; }
         if (LiftParty(p)) {
           new PartyErasure { Party = p, Reach = ErasureReach.Identity, At = now,
                              Cause = ErasureCause.AskedWhileKept };
@@ -284,20 +284,20 @@ public class ConversationsPersonalData : IPersonalDataHolder {
   /// a hold lifted gives each its period back. Only rows already KEPT move — an ordinary conversation stays ordinary.
   [PurposeRead("conversations.claims")]
   private static int HoldClaims(LegalHold hold, bool held) {
-    var category = CategoryOf(ClaimsCategory());
+    var category = PrivacyHolders.Category(ClaimsCategory());
     var moved = 0;
     if (hold.CaseRow != null) {
       var conv = Conversation.FirstOrDefault(x => x.Id == hold.CaseRow);
       if (conv != null) {
-        DateTime? until = held ? null : KeepUntil(category, LastOf(conv!));
+        DateTime? until = held ? null : RetentionSetting.KeepUntil(category, LastOf(conv!));
         if (StampConversation(conv!, ClaimsCategory(), until, true)) { moved = moved + 1; }
       }
       return moved;
     }
-    var parties = PartiesOf(SubjectOfHold(hold));
+    var parties = PartiesOf(hold.Subject());
     var claims = ClaimsOf(parties);
     foreach (var conv in claims) {
-      DateTime? until = held ? null : KeepUntil(category, LastOf(conv));
+      DateTime? until = held ? null : RetentionSetting.KeepUntil(category, LastOf(conv));
       if (StampConversation(conv, ClaimsCategory(), until, true)) { moved = moved + 1; }
     }
     if (claims.Count > 0) {

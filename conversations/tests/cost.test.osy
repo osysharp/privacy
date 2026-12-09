@@ -21,8 +21,8 @@ Guid ComplaintFrom(string email, string token, int replies) {
 /// `email` asks to be erased, and the desk approves it at once — the complaint is KEPT, restricted.
 void ErasureOf(string email) {
   runas (Ada) {
-    var r = FileRequest(RequestKind.Erasure, null, email, IdentityCheck.CodeToKnownAddress, "A code to the address she writes from.");
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(RequestKind.Erasure, null, email, IdentityCheck.CodeToKnownAddress, "A code to the address she writes from.");
+    r.Approve();
   }
 }
 

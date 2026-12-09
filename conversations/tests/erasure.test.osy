@@ -54,8 +54,8 @@ Guid AnaWithAComplaint(string token) {
 }
 
 PrivacyRequest ErasureOfAna() {
-  var r = FileRequest(RequestKind.Erasure, null, "ana@example.test", IdentityCheck.CodeToKnownAddress, "A code to the address she writes from.");
-  ApproveRequest(r);
+  var r = PrivacyRequest.Open(RequestKind.Erasure, null, "ana@example.test", IdentityCheck.CodeToKnownAddress, "A code to the address she writes from.");
+  r.Approve();
   return PrivacyRequest.Single(x => x.Id == r.Id);
 }
 
@@ -128,7 +128,7 @@ void the_purge_lifts_the_complaint_on_its_day_and_erases_it_and_her() {
   // 36 months after the complaint's last entry, and a day.
   TestClock.Advance(TimeSpan.FromDays(3 * 366 + 2));
   runas (Ada) {
-    PurgeNow();
+    PurgeAsk.RunNow();
     // Nothing of her is left anywhere the app keeps data — tables, files, memory — kept or not.
     Assert.NoTraceOf("OKAPI12");
     Assert.NoTraceOf("Ana Lima");
@@ -147,18 +147,18 @@ void a_hold_on_her_keeps_the_complaint_past_its_period_until_it_is_lifted() {
   var complaint = AnaWithAComplaint("TAPIR5");
   runas (Ada) { ErasureOfAna(); }
   var holdId = Guid.Empty;
-  runas (Lou) { holdId = PlaceHold("ana@example.test", null, "Ana's dispute", "Her lawyer wrote.", DateTime.UtcNow.AddDays(2000)).Id; }
+  runas (Lou) { holdId = LegalHold.Place("ana@example.test", null, "Ana's dispute", "Her lawyer wrote.", DateTime.UtcNow.AddDays(2000)).Id; }
   TestClock.Advance(TimeSpan.FromDays(3 * 366 + 2));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   // Past its period, and still kept — the hold stands.
   runas (Lou) {
     Assert.True(ClaimTranscript.Read(complaint).Entries.Any(e => e.Text.Contains("klagomal TAPIR5")));
     Assert.True(Restriction.Count("conversations.claims") > 0);
     Assert.Null(KeptMark.Single(k => k.Conversation == complaint).Until);
-    LiftHold(LegalHold.Single(h => h.Id == holdId), "The dispute was settled.");
+    LegalHold.Single(h => h.Id == holdId).Lift("The dispute was settled.");
   }
   runas (Ada) {
-    PurgeNow();
+    PurgeAsk.RunNow();
     Assert.NoTraceOf("TAPIR5");
     Assert.Equal(0, Restriction.Count("conversations.claims"));
   }
@@ -169,13 +169,13 @@ void her_access_request_after_an_erasure_still_shows_what_is_kept_about_her() {
   AnaWithAComplaint("MOOSE3");
   runas (Ada) {
     ErasureOfAna();
-    var r = FileRequest(RequestKind.Access, null, "ana@example.test", IdentityCheck.CodeToKnownAddress, "A code to her address.");
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(RequestKind.Access, null, "ana@example.test", IdentityCheck.CodeToKnownAddress, "A code to her address.");
+    r.Approve();
     var h = new ConversationsPersonalData();
-    var s = SubjectOf(PrivacyRequest.Single(x => x.Id == r.Id));
+    var s = PrivacyRequest.Single(x => x.Id == r.Id).Subject();
     Assert.Equal(PlanOutcome.Export, PlanLine.Single(l => l.Request.Id == r.Id && l.Category == "conversations.claims").Outcome);
-    Assert.Contains("klagomal MOOSE3", h.Export(s, CategoryOf("conversations.claims")).Json);
-    Assert.Contains("ana@example.test", h.Export(s, CategoryOf("conversations.contact-points")).Json);
+    Assert.Contains("klagomal MOOSE3", h.Export(s, PrivacyHolders.Category("conversations.claims")).Json);
+    Assert.Contains("ana@example.test", h.Export(s, PrivacyHolders.Category("conversations.contact-points")).Json);
   }
 }
 
@@ -214,12 +214,12 @@ void nobody_erases_a_customer_except_through_a_privacy_request() {
 void a_conversation_past_its_period_is_purged_for_everyone_unless_a_hold_covers_it() {
   var old = Writes("ana@example.test", "o-1", "Old question", "A question from long ago.");
   var held = Writes("bo@example.test", "o-2", "Held question", "A question somebody is fighting about.");
-  runas (Lou) { PlaceCaseHold("Conversation", held.Id, "Bo's question", "Dispute with Bo", "His lawyer wrote.", DateTime.UtcNow.AddDays(500)); }
+  runas (Lou) { LegalHold.PlaceOnCase("Conversation", held.Id, "Bo's question", "Dispute with Bo", "His lawyer wrote.", DateTime.UtcNow.AddDays(500)); }
   runas (Ada) { new ReplyDraft { Conversation = old.Id, Text = "Dear Ana, about your question…" }; UnitOfWork.Commit(); }
   TestClock.Advance(TimeSpan.FromDays(370));
   var fresh = Writes("cy@example.test", "n-1", "New question", "A question from today.");
   runas (Ada) {
-    PurgeNow();
+    PurgeAsk.RunNow();
     Assert.Equal(0, Message.Count(m => m.Text == "A question from long ago."));
     Assert.Equal(1, Message.Count(m => m.Text == "A question somebody is fighting about."));
     Assert.Equal(1, Message.Count(m => m.Text == "A question from today."));
@@ -244,7 +244,7 @@ void a_message_split_off_a_held_conversation_is_still_kept_by_the_hold() {
     ReceiveInbound(again);
     UnitOfWork.Commit();
   }
-  runas (Lou) { PlaceCaseHold("Conversation", held.Id, "Bo's order", "Dispute with Bo", "His lawyer wrote.", DateTime.UtcNow.AddDays(500)); }
+  runas (Lou) { LegalHold.PlaceOnCase("Conversation", held.Id, "Bo's order", "Dispute with Bo", "His lawyer wrote.", DateTime.UtcNow.AddDays(500)); }
   Guid intoId = Guid.Empty;
   runas (Ada) {
     var refund = Message.Single(m => m.ExternalId == "<h-2@example.test>");
@@ -254,7 +254,7 @@ void a_message_split_off_a_held_conversation_is_still_kept_by_the_hold() {
   }
   TestClock.Advance(TimeSpan.FromDays(370));
   runas (Ada) {
-    PurgeNow();
+    PurgeAsk.RunNow();
     Assert.Equal(1, Message.Count(m => m.Text == "The parcel never arrived."));
     Assert.Equal(1, Message.Count(m => m.Text == "And the refund you promised never came."));
     Assert.False(IsExpired(Conversation.Single(c => c.Id == intoId)));
@@ -297,7 +297,7 @@ void an_erasure_blanks_what_the_desk_wrote_about_her_in_a_side_conversation_and_
 [Test(Desk)]
 void a_side_conversation_beside_a_held_conversation_is_kept_by_the_hold() {
   var held = Writes("bo@example.test", "h-1", "Disputed order", "The parcel never arrived.");
-  runas (Lou) { PlaceCaseHold("Conversation", held.Id, "Bo's order", "Dispute with Bo", "His lawyer wrote.", DateTime.UtcNow.AddDays(500)); }
+  runas (Lou) { LegalHold.PlaceOnCase("Conversation", held.Id, "Bo's order", "Dispute with Bo", "His lawyer wrote.", DateTime.UtcNow.AddDays(500)); }
   Guid sideId = Guid.Empty;
   runas (Ada) {
     sideId = StartSideConversationTo(held.Id, "", "Was it delivered?", "The driver's log says left at the door.");
@@ -305,7 +305,7 @@ void a_side_conversation_beside_a_held_conversation_is_kept_by_the_hold() {
   }
   TestClock.Advance(TimeSpan.FromDays(370));
   runas (Ada) {
-    PurgeNow();
+    PurgeAsk.RunNow();
     Assert.Equal(1, Message.Count(m => m.Text == "The driver's log says left at the door."));
     Assert.False(IsExpired(Conversation.Single(c => c.Id == sideId)));
   }
@@ -315,15 +315,15 @@ void a_side_conversation_beside_a_held_conversation_is_kept_by_the_hold() {
 void her_export_carries_each_kind_of_conversation_under_its_own_category() {
   AnaWithAComplaint("GECKO9");
   runas (Ada) {
-    var r = FileRequest(RequestKind.Access, null, "ana@example.test", IdentityCheck.CodeToKnownAddress, "A code to her address.");
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(RequestKind.Access, null, "ana@example.test", IdentityCheck.CodeToKnownAddress, "A code to her address.");
+    r.Approve();
     var h = new ConversationsPersonalData();
-    var s = SubjectOf(PrivacyRequest.Single(x => x.Id == r.Id));
-    Assert.Contains("klagomal GECKO9", h.Export(s, CategoryOf("conversations.claims")).Json);
-    Assert.DoesNotContain("leveransen GECKO9", h.Export(s, CategoryOf("conversations.claims")).Json);
-    Assert.Contains("leveransen GECKO9", h.Export(s, CategoryOf("conversations.service")).Json);
-    Assert.Contains("ana@example.test", h.Export(s, CategoryOf("conversations.contact-points")).Json);
-    Assert.Contains("[en]", h.Export(s, CategoryOf("conversations.analysis")).Json);
+    var s = PrivacyRequest.Single(x => x.Id == r.Id).Subject();
+    Assert.Contains("klagomal GECKO9", h.Export(s, PrivacyHolders.Category("conversations.claims")).Json);
+    Assert.DoesNotContain("leveransen GECKO9", h.Export(s, PrivacyHolders.Category("conversations.claims")).Json);
+    Assert.Contains("leveransen GECKO9", h.Export(s, PrivacyHolders.Category("conversations.service")).Json);
+    Assert.Contains("ana@example.test", h.Export(s, PrivacyHolders.Category("conversations.contact-points")).Json);
+    Assert.Contains("[en]", h.Export(s, PrivacyHolders.Category("conversations.analysis")).Json);
     Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   }
 }
@@ -332,8 +332,8 @@ void her_export_carries_each_kind_of_conversation_under_its_own_category() {
 void a_restriction_keeps_all_her_conversations_out_of_use_until_she_lifts_it() {
   var complaint = AnaWithAComplaint("HERON8");
   runas (Ada) {
-    var r = FileRequest(RequestKind.Restriction, null, "ana@example.test", IdentityCheck.CodeToKnownAddress, "A code to her address.");
-    ApproveRequest(r);
+    var r = PrivacyRequest.Open(RequestKind.Restriction, null, "ana@example.test", IdentityCheck.CodeToKnownAddress, "A code to her address.");
+    r.Approve();
     var done = PrivacyRequest.Single(x => x.Id == r.Id);
     Assert.Equal(RequestState.Done, done.State);
     Assert.Contains("until you ask us to lift the restriction", done.Response);

@@ -42,15 +42,15 @@ void a_customer_with_no_account_proves_her_address_and_asks_to_be_erased() {
   Writes("ana@example.test", "s1", "Frågan SELF1", "Hej, jag undrar om leveransen SELF1.");
   var proof = Guid.Empty;
   runas (new Visitor { Id = "v-ana" }) {
-    Assert.True(CanAskWithoutAnAccount());
-    var p = ProveAnAddress("Ana@Example.test");
+    Assert.True(PrivacyAsk.CanAskWithoutAnAccount());
+    var p = PrivacyAsk.ProveAnAddress("Ana@Example.test");
     proof = p.Id;
     Assert.Equal("a•••@example.test", p.SentTo);
   }
   var code = CodeSentTo("ana@example.test");
   runas (new Visitor { Id = "v-ana" }) {
-    Assert.Equal("", ConfirmAnAddress(proof, code));
-    var ask = AskAboutAnAddress(RequestKind.Erasure, proof);
+    Assert.Equal("", PrivacyAsk.ConfirmAnAddress(proof, code));
+    var ask = PrivacyAsk.AboutAnAddress(RequestKind.Erasure, proof);
     Assert.NotNull(ask.Request);
   }
   runas (Ada) {
@@ -58,7 +58,7 @@ void a_customer_with_no_account_proves_her_address_and_asks_to_be_erased() {
     Assert.Equal(IdentityCheck.CodeToTheirAddress, r.Check);
     Assert.Null(r.SubjectAccount);
     Assert.Equal("ana@example.test", r.DeliverTo);
-    ApproveRequest(r);
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single().State);
     Assert.NoTraceOf("SELF1");
   }
@@ -74,12 +74,12 @@ void a_customer_with_no_account_proves_her_address_and_asks_to_be_erased() {
 void a_proof_another_browser_made_files_nothing() {
   Writes("ana@example.test", "s2", "Frågan SELF2", "Hej, jag undrar SELF2.");
   var proof = Guid.Empty;
-  runas (new Visitor { Id = "v-ana" }) { proof = ProveAnAddress("ana@example.test").Id; }
+  runas (new Visitor { Id = "v-ana" }) { proof = PrivacyAsk.ProveAnAddress("ana@example.test").Id; }
   var code = CodeSentTo("ana@example.test");
-  runas (new Visitor { Id = "v-ana" }) { Assert.Equal("", ConfirmAnAddress(proof, code)); }
+  runas (new Visitor { Id = "v-ana" }) { Assert.Equal("", PrivacyAsk.ConfirmAnAddress(proof, code)); }
   // Somebody else's browser, holding the proof's id, cannot spend it.
   runas (new Visitor { Id = "v-mallory" }) {
-    var ask = AskAboutAnAddress(RequestKind.Access, proof);
+    var ask = PrivacyAsk.AboutAnAddress(RequestKind.Access, proof);
     Assert.Null(PrivacyAsk.Single(a => a.Id == ask.Id).Request);
     Assert.Contains("could not confirm it was you", PrivacyAsk.Single(a => a.Id == ask.Id).Problem);
   }
@@ -90,12 +90,12 @@ void a_proof_another_browser_made_files_nothing() {
 void a_proof_is_spent_once() {
   Writes("ana@example.test", "s3", "Frågan SELF3", "Hej, jag undrar SELF3.");
   var proof = Guid.Empty;
-  runas (new Visitor { Id = "v-ana" }) { proof = ProveAnAddress("ana@example.test").Id; }
+  runas (new Visitor { Id = "v-ana" }) { proof = PrivacyAsk.ProveAnAddress("ana@example.test").Id; }
   var code = CodeSentTo("ana@example.test");
   runas (new Visitor { Id = "v-ana" }) {
-    Assert.Equal("", ConfirmAnAddress(proof, code));
-    Assert.NotNull(AskAboutAnAddress(RequestKind.Access, proof).Request);
-    Assert.Null(AskAboutAnAddress(RequestKind.Erasure, proof).Request);
+    Assert.Equal("", PrivacyAsk.ConfirmAnAddress(proof, code));
+    Assert.NotNull(PrivacyAsk.AboutAnAddress(RequestKind.Access, proof).Request);
+    Assert.Null(PrivacyAsk.AboutAnAddress(RequestKind.Erasure, proof).Request);
   }
   runas (Ada) { Assert.Equal(1, PrivacyRequest.Count()); }
 }
@@ -104,23 +104,23 @@ void a_proof_is_spent_once() {
 void her_copy_reaches_her_only_by_its_mailed_link_and_only_once() {
   Writes("ana@example.test", "s4", "Frågan SELF4", "Hej, jag undrar SELF4.");
   var proof = Guid.Empty;
-  runas (new Visitor { Id = "v-ana" }) { proof = ProveAnAddress("ana@example.test").Id; }
+  runas (new Visitor { Id = "v-ana" }) { proof = PrivacyAsk.ProveAnAddress("ana@example.test").Id; }
   var code = CodeSentTo("ana@example.test");
   runas (new Visitor { Id = "v-ana" }) {
-    Assert.Equal("", ConfirmAnAddress(proof, code));
-    AskAboutAnAddress(RequestKind.Access, proof);
+    Assert.Equal("", PrivacyAsk.ConfirmAnAddress(proof, code));
+    PrivacyAsk.AboutAnAddress(RequestKind.Access, proof);
   }
   ExportLink? link = null;
   runas (Ada) {
     var r = PrivacyRequest.Single();
-    ApproveRequest(r);
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single().State);
     link = ExportLink.For(PrivacyRequest.Single());
   }
   Assert.Contains("/privacy/export/", PrivacyMailTo("ana@example.test"));
   // The link is the whole credential — whichever browser opens it, once.
   runas (new Visitor { Id = "v-phone" }) {
-    Assert.NotEqual("", FetchExportByLink(link!).Readable);
-    Assert.Throws(() => FetchExportByLink(link!));
+    Assert.NotEqual("", ExportFetch.ByLink(link!).Readable);
+    Assert.Throws(() => ExportFetch.ByLink(link!));
   }
 }

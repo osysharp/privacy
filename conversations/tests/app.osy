@@ -13,7 +13,7 @@ app PrivacyConversationsKitTests {
   use Osysharp.ServiceHours;
   use Osysharp.Mail@1;
   use Osysharp.Conversations@0;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   // Osysharp.Privacy.Conversations, the package under test, is not written: it arrives by itself because this app uses
   // Privacy and Conversations, which it completes (`osy lock` includes it and says so).
   use Osysharp.Memory;

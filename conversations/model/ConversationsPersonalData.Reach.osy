@@ -138,10 +138,10 @@ public partial class ConversationsPersonalData {
 
   /// The first instant after the last of `claims` stops being kept.
   private static DateTime ClaimsKeptUntil(List<Conversation> claims) {
-    var category = CategoryOf(ClaimsCategory());
-    var latest = KeepUntil(category, LastOf(claims[0]));
+    var category = PrivacyHolders.Category(ClaimsCategory());
+    var latest = RetentionSetting.KeepUntil(category, LastOf(claims[0]));
     foreach (var c in claims) {
-      var until = KeepUntil(category, LastOf(c));
+      var until = RetentionSetting.KeepUntil(category, LastOf(c));
       if (until > latest) { latest = until; }
     }
     return latest;
@@ -157,7 +157,7 @@ public partial class ConversationsPersonalData {
     // `a_message_split_off_a_held_conversation_is_still_kept_by_the_hold`.
     Conversation? at = c;
     while (at != null) {
-      if (IsCaseHeld(at.Id)) { return true; }
+      if (LegalHold.IsCaseHeld(at.Id)) { return true; }
       at = at.SplitFrom ?? at.SideOf;
     }
     return false;
@@ -168,7 +168,7 @@ public partial class ConversationsPersonalData {
   private static bool IsConversationHeld(Conversation c) {
     if (HeldAsACase(c)) { return true; }
     foreach (var seat in Participant.Where(x => x.Conversation == c && x.Party != null).ToList()) {
-      if (IsHeld(SubjectOfParty(seat.Party!))) { return true; }
+      if (LegalHold.IsSubjectHeld(SubjectOfParty(seat.Party!))) { return true; }
     }
     return false;
   }
