@@ -10,7 +10,7 @@ using Osysharp.Privacy;
 ///
 /// ⚑ ERASING TAKES THEM ALL, FILES TOO. A person erased holds nothing here afterwards, so any check of them answers
 ///   "nothing on record". A signed waiver an organisation must keep for legal claims is the app's to say: it sets this
-///   category's retention (`SetRetention`) and the request keeps it restricted until that ends.
+///   category's retention (`RetentionSetting.Set`) and the request keeps it restricted until that ends.
 public class QualificationsPersonalData : IPersonalDataHolder {
   public string Key() => "Osysharp.Qualifications";
 

@@ -10,7 +10,7 @@ Nothing to write. In an app that uses both Osysharp.Privacy and Osysharp.Qualifi
 includes it and says so); to keep it out, `without Osysharp.Privacy.Qualifications;` in `app.osy`.
 
 ```osy
-use Osysharp.Privacy@0;
+use Osysharp.Privacy@1;
 use Osysharp.Qualifications@1;
 ```
 
@@ -40,13 +40,13 @@ void her_copy_lists_what_she_holds_and_the_text_she_signed() {
   Held();
   var holder = new QualificationsPersonalData();
   var ann = new DataSubject { Account = Ann.Id };
-  Assert.Equal(3, holder.Count(ann, CategoryOf("qualifications")));
-  var copy = holder.Export(ann, CategoryOf("qualifications"));
+  Assert.Equal(3, holder.Count(ann, PrivacyHolders.Category("qualifications")));
+  var copy = holder.Export(ann, PrivacyHolders.Category("qualifications"));
   Assert.Contains("LC-118", copy.Json);
   Assert.Contains("I never leave a running machine unattended.", copy.Json);
   Assert.Contains("induction.pdf", copy.Json);
   Assert.Equal(3, copy.Items.Count);
-  Assert.Equal(1, holder.Count(new DataSubject { Account = Bo.Id }, CategoryOf("qualifications")));
+  Assert.Equal(1, holder.Count(new DataSubject { Account = Bo.Id }, PrivacyHolders.Category("qualifications")));
 }
 ```
 
@@ -64,9 +64,9 @@ using Osysharp.Privacy.Qualifications;
 [runas(Sam)]
 void an_erasure_takes_her_qualifications_and_files_and_leaves_his() {
   Held();
-  var r = FileRequest(RequestKind.Erasure, Ann.Id, "", IdentityCheck.InPerson, "Asked at the front desk.");
+  var r = PrivacyRequest.Open(RequestKind.Erasure, Ann.Id, "", IdentityCheck.InPerson, "Asked at the front desk.");
   Assert.Equal(3, PlanLine.Single(l => l.Request == r && l.Category == "qualifications").Items);
-  ApproveRequest(r);
+  r.Approve();
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   Assert.Equal(0, QualificationRecords.QualificationsOf(Ann).Count);
   Assert.Equal(0, QualificationEvidence.Count());
