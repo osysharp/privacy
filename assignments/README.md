@@ -7,7 +7,7 @@ person was, never a hole: the work your organisation did stays on its books.
 
 ```osy
 use Osysharp.Assignments@3;
-use Osysharp.Privacy@0;
+use Osysharp.Privacy@1;
 // Osysharp.Privacy.Assignments is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 ```
 
@@ -129,7 +129,7 @@ osy test kits/privacy-assignments/tests
 - Source: [`kits/privacy-assignments`](.) — `model/AssignmentPrivacyRules.osy`, `model/AssignmentsPrivacySetup.osy`, `model/UnderAnAssignment.osy`, `model/AssignmentsPersonalData.osy` (the holder, `AssignmentsPersonalData.MarkAssignmentAbout`, `AssignmentsPersonalData.MarkedAbout`,
   `AssignmentPrivacyRules`, the copy).
 - Builds on [`Osysharp.Assignments`](../assignments) (`Assignment.TakePersonOff`, `Assignment.Anonymise`,
-  `Assignment.Involving`) and [`Osysharp.Privacy`](../privacy) (the holder contract, `MarkAbout`, requests, the purge, holds).
+  `Assignment.Involving`) and [`Osysharp.Privacy`](../privacy) (the holder contract, `SubjectMark.Attach`, requests, the purge, holds).
 - The items in an assignment's repository are held by [`Osysharp.Privacy.WorkRepositories`](../privacy-work-repositories);
   an agent's work on it by [`Osysharp.Privacy.Agents`](../privacy-agents).
 
@@ -185,7 +185,7 @@ void her_copy_holds_the_assignment_about_her_and_nobody_elses() {
     Assert.Equal("", done.Problem);
     Assert.Equal(RequestState.Done, done.State);
     Assert.Equal(1, PlanLine.Single(l => l.Request == done && l.Category == "assignments.about").Items);
-    var export = ExportOf(done);
+    var export = done.ExportJson();
     // The repair about her, every sentence: what was asked for, what done meant and what met it, the work, each line.
     Assert.Contains("\"category\":\"assignments.about\"", export);
     Assert.Contains("kitchen tap leaks", export);

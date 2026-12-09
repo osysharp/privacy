@@ -12,7 +12,7 @@ app Housing {
   use Osysharp.WorkQueues@1;
   use Osysharp.ServiceHours;
   use Osysharp.Mail@1;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   use Osysharp.Assignments@3;
   use Osysharp.Llm@4;
   // Osysharp.Privacy.Assignments, the package under test, is not written: it arrives by itself because this app uses

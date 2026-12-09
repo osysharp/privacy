@@ -12,18 +12,18 @@ void a_repair_loses_the_words_that_say_whose_it_was_two_years_after_it_closed_un
   var ines = InesRepairDone();
   var bo = BoRepairOpen();
   FinishBoRepair(bo);
-  runas (Ada) { PlaceHold("bo@tenant.example", null, "A dispute over a rent reduction", "The repair is part of it.", new DateTime(2029, 1, 1)); }
+  runas (Ada) { LegalHold.Place("bo@tenant.example", null, "A dispute over a rent reduction", "The repair is part of it.", new DateTime(2029, 1, 1)); }
   Background.Settle();
 
   // A year on, nothing has reached its time.
   TestClock.Set(new DateTime(2027, 3, 2, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   Assert.Contains("Ines Falk", Says(ines));
 
   // Two years and a few days after it closed, Ines's repair is about "a former tenant" — she never asked. Bo's is
   // untouched: a legal hold covers him.
   TestClock.Set(new DateTime(2028, 3, 6, 10, 0, 0));
-  runas (Ada) { PurgeNow(); }
+  runas (Ada) { PurgeAsk.RunNow(); }
   Assert.DoesNotContain("Ines", Says(ines));
   Assert.Contains("Bo Ek", Says(bo));
   runas (Lena) {

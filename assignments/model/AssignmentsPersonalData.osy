@@ -77,14 +77,14 @@ public class AssignmentsPersonalData : IPersonalDataHolder {
       var person = PersonOf(s);
       if (person == null) { return null; }
       foreach (var line in AssignmentActivity.Where(l => l.By == person).ToList()) {
-        DateTime? until = untilLifted ? null : KeepUntil(c, line.At);
+        DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, line.At);
         Restriction.Restrict(line, c.Key, until);
         if (until != null && (latest == null || until > latest)) { latest = until; }
       }
       return untilLifted ? null : latest;
     }
     foreach (var a in MarkedAbout(s)) {
-      DateTime? until = untilLifted ? null : KeepUntil(c, a.ClosedAt ?? a.OpenedAt);
+      DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, a.ClosedAt ?? a.OpenedAt);
       foreach (var x in AssignmentActivity.Where(x => x.Assignment == a).ToList()) { Restriction.Restrict(x, c.Key, until); }
       foreach (var x in AssignmentWork.Where(x => x.Assignment == a).ToList()) { Restriction.Restrict(x, c.Key, until); }
       foreach (var x in AssignmentCriterion.Where(x => x.Assignment == a).ToList()) { Restriction.Restrict(x, c.Key, until); }
@@ -104,30 +104,30 @@ public class AssignmentsPersonalData : IPersonalDataHolder {
   /// say so (or every sentence, when nothing says what they are), and the note of whose it was. The people on an
   /// assignment are taken off it when the tenant set a period for that. What a legal hold covers is left alone.
   public int Purge(DataCategory c, DateTime now) {
-    var months = RetentionOf(c).RetainedMonths;
+    var months = RetentionSetting.InForce(c).RetainedMonths;
     if (months <= 0) { return 0; }
     var cutoff = now.AddMonths(-months);
     var setup = App.Setting<AssignmentsPrivacySetup>();
-    var held = HeldCaseRows();
+    var held = LegalHold.HeldCaseRows();
     var gone = 0;
     if (c.Key == AboutCategory()) {
       foreach (var top in MarkedAssignments()) {
         foreach (var a in WithEverythingUnder(top)) {
           if (a.AnonymisedAt != null || a.State == AssignmentState.Open || a.ClosedAt == null) { continue; }
-          if (a.ClosedAt >= cutoff || KeepUntil(c, a.ClosedAt!.Value) > now) { continue; }
-          if (held.Contains(a.Id) || held.Contains(top.Id) || IsMarkedHeld(top.Id, MarkKind())) { continue; }
+          if (a.ClosedAt >= cutoff || RetentionSetting.KeepUntil(c, a.ClosedAt!.Value) > now) { continue; }
+          if (held.Contains(a.Id) || held.Contains(top.Id) || SubjectMark.IsMarkedHeld(top.Id, MarkKind())) { continue; }
           a.Anonymise(ScrubFor(a, SubjectOfMarks(top), "It was kept as long as an assignment about somebody is."));
           gone = gone + 1;
         }
         // Once the whole of it is erased, nothing needs to say whose it was.
-        if (WithEverythingUnder(top).All(a => a.AnonymisedAt != null)) { ForgetMarksOn(top.Id, MarkKind()); }
+        if (WithEverythingUnder(top).All(a => a.AnonymisedAt != null)) { SubjectMark.ForgetOn(top.Id, MarkKind()); }
       }
       return gone;
     }
     foreach (var a in Assignment.Where(a => a.ClosedAt != null && a.ClosedAt < cutoff).ToList()) {
-      if (a.State == AssignmentState.Open || KeepUntil(c, a.ClosedAt!.Value) > now || held.Contains(a.Id)) { continue; }
+      if (a.State == AssignmentState.Open || RetentionSetting.KeepUntil(c, a.ClosedAt!.Value) > now || held.Contains(a.Id)) { continue; }
       foreach (var person in PeopleOn(a)) {
-        if (IsHeld(new DataSubject { Account = person.Id })) { continue; }
+        if (LegalHold.IsSubjectHeld(new DataSubject { Account = person.Id })) { continue; }
         a.TakePersonOff(person, setup.FormerColleague, "They were named on it as long as the people on an assignment are.");
         gone = gone + 1;
       }
@@ -139,7 +139,7 @@ public class AssignmentsPersonalData : IPersonalDataHolder {
 
   public static string AboutCategory() { return "assignments.about"; }
 
-  /// What a mark on an assignment is called (`MarkAbout(id, AssignmentsPersonalData.MarkKind(), subject)`).
+  /// What a mark on an assignment is called (`SubjectMark.Attach(id, AssignmentsPersonalData.MarkKind(), subject)`).
   public static string MarkKind() { return "Assignment"; }
 
   /// ⭐ SAY WHOSE DATA AN ASSIGNMENT IS: `a` is about `subject` — and so is everything opened under it, and every row
@@ -147,7 +147,7 @@ public class AssignmentsPersonalData : IPersonalDataHolder {
   ///
   ///     AssignmentsPersonalData.MarkAssignmentAbout(job, new DataSubject { Emails = [fault.TenantEmail] });
   [Server, Authorize(IsAuthenticated)]
-  public static void MarkAssignmentAbout(Assignment a, DataSubject subject) { MarkAbout(a.Id, MarkKind(), subject); }
+  public static void MarkAssignmentAbout(Assignment a, DataSubject subject) { SubjectMark.Attach(a.Id, MarkKind(), subject); }
 
   /// The account a request proved, as the person it is. Null when it proved none, or the account is gone.
   public static Principal? PersonOf(DataSubject s) {
@@ -160,7 +160,7 @@ public class AssignmentsPersonalData : IPersonalDataHolder {
   /// a number the request proved — and every assignment opened under one of those. Oldest first.
   [SuppressWarning("cost-unbounded-read")]   // one person's assignments — what a request reaches
   public static List<Assignment> MarkedAbout(DataSubject s) {
-    var ids = RowsAbout(s, MarkKind());
+    var ids = SubjectMark.RowsAbout(s, MarkKind());
     if (ids.Count == 0) { return []; }
     return Assignment.Where(a => ids.Contains(a.Id)).OrderBy(a => a.OpenedAt).ToList();
   }
@@ -168,7 +168,7 @@ public class AssignmentsPersonalData : IPersonalDataHolder {
   /// Every assignment somebody was marked on.
   [SuppressWarning("cost-unbounded-read")]   // the marked assignments — what the daily purge walks
   public static List<Assignment> MarkedAssignments() {
-    var ids = MarkedRows(MarkKind());
+    var ids = SubjectMark.RowsOfKind(MarkKind());
     if (ids.Count == 0) { return []; }
     return Assignment.Where(a => ids.Contains(a.Id)).OrderBy(a => a.OpenedAt).ToList();
   }
@@ -199,7 +199,7 @@ public class AssignmentsPersonalData : IPersonalDataHolder {
 
   /// The accounts an assignment was marked as about, as one subject per account — what a purge knows of whose it was.
   public static DataSubject SubjectOfMarks(Assignment top) {
-    var accounts = MarkedAccountsOf(top.Id, MarkKind());
+    var accounts = SubjectMark.MarkedAccountsOf(top.Id, MarkKind());
     return new DataSubject { Account = accounts.Count == 0 ? null : accounts[0] };
   }
 

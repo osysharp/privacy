@@ -16,7 +16,7 @@ void her_copy_holds_the_assignment_about_her_and_nobody_elses() {
     Assert.Equal("", done.Problem);
     Assert.Equal(RequestState.Done, done.State);
     Assert.Equal(1, PlanLine.Single(l => l.Request == done && l.Category == "assignments.about").Items);
-    var export = ExportOf(done);
+    var export = done.ExportJson();
     // The repair about her, every sentence: what was asked for, what done meant and what met it, the work, each line.
     Assert.Contains("\"category\":\"assignments.about\"", export);
     Assert.Contains("kitchen tap leaks", export);
@@ -177,7 +177,7 @@ void an_erasure_waits_while_a_repair_about_him_is_open_and_runs_when_it_closes()
   Assert.Contains("Bo Ek", Says(bo));
 
   FinishBoRepair(bo);
-  runas (Ada) { RecheckWaiting(); }
+  runas (Ada) { PrivacyRequest.RecheckWaiting(); }
   Background.Settle();
 
   runas (Ada) { Assert.Equal(RequestState.Done, PrivacyRequest.Single(r => r.Id == request).State); }
@@ -193,7 +193,7 @@ void a_caretaker_who_leaves_is_taken_off_the_repairs_he_did_and_they_read_as_don
   // His copy, first: the repair he owned and what he did on it.
   var copy = Ask(RequestKind.Access, omar, "", "He asked in the office, on his last day.");
   runas (Ada) {
-    var export = ExportOf(PrivacyRequest.Single(r => r.Id == copy));
+    var export = PrivacyRequest.Single(r => r.Id == copy).ExportJson();
     Assert.Contains("\"category\":\"assignments.people\"", export);
     Assert.Contains("\"Role\":\"Owner\"", export);
     Assert.Contains("kitchen tap leaks", export);
