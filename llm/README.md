@@ -6,7 +6,7 @@ off — and a call stops being anybody's when its time is up.
 
 ```osy
 use Osysharp.Llm@4;
-use Osysharp.Privacy@0;
+use Osysharp.Privacy@1;
 // Osysharp.Privacy.Llm is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 ```
 
@@ -95,15 +95,15 @@ void her_copy_lists_the_calls_made_for_her_and_nobody_elses() {
   runas (Ada) {
     var mia = new DataSubject { Account = AccountOf("mia@traveller.example") };
     var holder = new ModelCallsPersonalData();
-    Assert.Equal(2, holder.Count(mia, CategoryOf("llm.calls")));
-    var section = holder.Export(mia, CategoryOf("llm.calls"));
+    Assert.Equal(2, holder.Count(mia, PrivacyHolders.Category("llm.calls")));
+    var section = holder.Export(mia, PrivacyHolders.Category("llm.calls"));
     Assert.Equal(2, section.Items.Count);
     Assert.Contains("\"Model\":\"Small\"", section.Json);
     Assert.Contains("\"Cost\":0.002", section.Json);
     // The meter keeps no text of a call, so her copy holds none.
     Assert.DoesNotContain("station", section.Json);
     // A call is a person's because they were signed in: an address alone reaches none.
-    Assert.Equal(0, holder.Count(new DataSubject { Emails = ["mia@traveller.example"] }, CategoryOf("llm.calls")));
+    Assert.Equal(0, holder.Count(new DataSubject { Emails = ["mia@traveller.example"] }, PrivacyHolders.Category("llm.calls")));
   }
 }
 ```
@@ -124,9 +124,9 @@ void an_erasure_takes_her_off_the_meter_and_keeps_what_her_calls_cost() {
   var noor = AccountOf("noor@traveller.example");
   runas (Ada) {
     Assert.Equal(2, ModelCall.Count(m => m.Requester == mia));
-    var r = FileRequest(RequestKind.Erasure, mia, "", IdentityCheck.InPerson, "She showed her passport at the counter.");
+    var r = PrivacyRequest.Open(RequestKind.Erasure, mia, "", IdentityCheck.InPerson, "She showed her passport at the counter.");
     Assert.Equal(2, PlanLine.Single(l => l.Request == r && l.Category == "llm.calls").Items);
-    ApproveRequest(r);
+    r.Approve();
     var done = PrivacyRequest.Single(x => x.Id == r.Id);
     Assert.Equal("", done.Problem);
     Assert.Equal(RequestState.Done, done.State);
@@ -141,8 +141,8 @@ void an_erasure_takes_her_off_the_meter_and_keeps_what_her_calls_cost() {
     Assert.Equal(0.006m, SpentOn("app:"));
     // Noor's is still hers.
     Assert.Equal(1, ModelCall.Count(m => m.Requester == noor));
-    Assert.Equal(1, new ModelCallsPersonalData().Count(new DataSubject { Account = noor }, CategoryOf("llm.calls")));
-    Assert.Equal(0, new ModelCallsPersonalData().Count(new DataSubject { Account = mia }, CategoryOf("llm.calls")));
+    Assert.Equal(1, new ModelCallsPersonalData().Count(new DataSubject { Account = noor }, PrivacyHolders.Category("llm.calls")));
+    Assert.Equal(0, new ModelCallsPersonalData().Count(new DataSubject { Account = mia }, PrivacyHolders.Category("llm.calls")));
   }
 }
 ```
@@ -164,9 +164,9 @@ void what_was_counted_against_her_own_budget_goes_with_her() {
   runas (Ada) {
     Assert.Equal(0.004m, SpentIn("requester", mia.ToString(), LlmBudgetWindow.Day));
     // Two calls and one allowance are about her.
-    Assert.Equal(3, new ModelCallsPersonalData().Count(new DataSubject { Account = mia }, CategoryOf("llm.calls")));
-    var r = FileRequest(RequestKind.Erasure, mia, "", IdentityCheck.InPerson, "She showed her passport at the counter.");
-    ApproveRequest(r);
+    Assert.Equal(3, new ModelCallsPersonalData().Count(new DataSubject { Account = mia }, PrivacyHolders.Category("llm.calls")));
+    var r = PrivacyRequest.Open(RequestKind.Erasure, mia, "", IdentityCheck.InPerson, "She showed her passport at the counter.");
+    r.Approve();
     Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   }
   runas (Ada) {

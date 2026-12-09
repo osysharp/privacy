@@ -50,7 +50,7 @@ public class ModelCallsPersonalData : IPersonalDataHolder {
     var id = s.Account.Value;
     DateTime? latest = null;
     foreach (var row in ModelCall.Where(m => m.Requester == id).ToList()) {
-      DateTime? until = untilLifted ? null : KeepUntil(c, row.At);
+      DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, row.At);
       Restriction.Restrict(row, c.Key, until);
       if (until != null && (latest == null || until > latest)) { latest = until; }
     }
@@ -113,9 +113,9 @@ public class ModelCallsPersonalData : IPersonalDataHolder {
   /// A call older than the period loses who it was for — for everybody, not only for people who asked. A held
   /// person's calls stay theirs while the hold stands. Answers how many rows that was.
   public int Purge(DataCategory c, DateTime now) {
-    var months = RetentionOf(c).RetainedMonths;
+    var months = RetentionSetting.InForce(c).RetainedMonths;
     if (months <= 0) { return 0; }
-    // A call made on a day is kept through that day and the period after it (`KeepUntil`): what is older than this
+    // A call made on a day is kept through that day and the period after it (`RetentionSetting.KeepUntil`): what is older than this
     // has reached its end.
     var cutoff = now.AddMonths(-months).AddDays(-1);
     // Everybody with a call that old, each once — read before anybody is taken off, because taking one person off
@@ -127,7 +127,7 @@ public class ModelCallsPersonalData : IPersonalDataHolder {
     }
     var gone = 0;
     foreach (var who in people) {
-      if (IsHeld(new DataSubject { Account = who }) || ModelCallsInFlightFor(who)) { continue; }
+      if (LegalHold.IsSubjectHeld(new DataSubject { Account = who }) || ModelCallsInFlightFor(who)) { continue; }
       gone = gone + ForgetModelCallRequester(who, cutoff);
     }
     return gone;
