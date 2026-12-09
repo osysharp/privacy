@@ -6,7 +6,7 @@ arrived (`ReceivedMail` and its original), in their copy of their data, and eras
 ```osy
 app Desk {
   use Osysharp.Mail.Receiving@1;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   // Osysharp.Privacy.MailReceiving is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 }
 ```
@@ -30,9 +30,9 @@ using PrivacyMailReceivingKitTests;
 [Test(Desk)]
 [runas(Ada)]
 void her_erasure_takes_the_mail_she_sent_and_never_mail_from_an_address_containing_hers() {
-  var r = FileRequest(RequestKind.Erasure, null, "ann@x.test", IdentityCheck.CodeToKnownAddress, "A code to her address came back.");
+  var r = PrivacyRequest.Open(RequestKind.Erasure, null, "ann@x.test", IdentityCheck.CodeToKnownAddress, "A code to her address came back.");
   Assert.Equal(2, PlanLine.Single(l => l.Request == r && l.Category == "mail.received").Items);
-  ApproveRequest(r);
+  r.Approve();
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   Assert.Equal(0, ReceivedMail.Count(m => m.From == "ann@x.test"));
   Assert.Equal(1, ReceivedMail.Count(m => m.From == "joann@x.test"));
@@ -53,7 +53,7 @@ using PrivacyMailReceivingKitTests;
 [runas(Ada)]
 void her_copy_lists_what_she_sent_us() {
   var h = new ReceivedMailPersonalData();
-  var json = h.Export(new DataSubject { Emails = ["ann@x.test"] }, CategoryOf("mail.received")).Json;
+  var json = h.Export(new DataSubject { Emails = ["ann@x.test"] }, PrivacyHolders.Category("mail.received")).Json;
   Assert.Contains("Where is OKRA1", json);
   Assert.DoesNotContain("Unrelated", json);
 }
