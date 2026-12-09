@@ -6,12 +6,12 @@ ask.
 ```osy
 app Desk {
   use Osysharp.Sms@1;
-  use Osysharp.Privacy@0;
+  use Osysharp.Privacy@1;
   // Osysharp.Privacy.Sms is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 }
 ```
 
-- One category, `sms.sent` (contract), found by the number a request names: `FileRequest(…, phone: "+46…")`, which staff
+- One category, `sms.sent` (contract), found by the number a request names: `PrivacyRequest.Open(…, phone: "+46…")`, which staff
   check is the person's by calling it. A request a person makes for themselves proves an ADDRESS, so it reaches texts
   only through a desk's conversation with them (`Osysharp.Privacy.Conversations`, by the channel).
 - An adapter, so neither kit forces the other on an app.
@@ -32,10 +32,10 @@ using PrivacySmsKitTests;
 [Test(Desk)]
 [runas(Ada)]
 void an_erasure_naming_her_checked_number_takes_the_texts_to_it_and_no_others() {
-  var r = FileRequest(RequestKind.Erasure, null, "", IdentityCheck.InPerson, "Called the number; she answered and confirmed.",
+  var r = PrivacyRequest.Open(RequestKind.Erasure, null, "", IdentityCheck.InPerson, "Called the number; she answered and confirmed.",
                       phone: "+46 70 111 22 33");
   Assert.Equal(2, PlanLine.Single(l => l.Request == r && l.Category == "sms.sent").Items);
-  ApproveRequest(r);
+  r.Approve();
   var done = PrivacyRequest.Single(x => x.Id == r.Id);
   Assert.Equal(RequestState.Done, done.State);
   Assert.Null(done.SubjectPhone);                         // the request keeps no copy of the number it erased
@@ -57,7 +57,7 @@ using PrivacySmsKitTests;
 [Test(Desk)]
 [runas(Ada)]
 void her_copy_lists_the_texts_we_sent_her() {
-  var json = new SmsPersonalData().Export(new DataSubject { Phones = ["+46701112233"] }, CategoryOf("sms.sent")).Json;
+  var json = new SmsPersonalData().Export(new DataSubject { Phones = ["+46701112233"] }, PrivacyHolders.Category("sms.sent")).Json;
   Assert.Contains("on its way", json);
   Assert.DoesNotContain("Somebody else", json);
 }
