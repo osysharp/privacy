@@ -10,7 +10,7 @@ Nothing to write. In an app that uses both Osysharp.Privacy and Osysharp.ShiftSc
 includes it and says so); to keep it out, `without Osysharp.Privacy.ShiftScheduling;` in `app.osy`.
 
 ```osy
-use Osysharp.Privacy@0;
+use Osysharp.Privacy@1;
 use Osysharp.ShiftScheduling@0;
 ```
 
@@ -38,13 +38,13 @@ void her_copy_lists_her_shifts_time_off_and_cover_and_nobody_elses() {
   Planned();
   var holder = new ShiftSchedulingPersonalData();
   var ann = new DataSubject { Account = Ann.Id };
-  Assert.Equal(4, holder.Count(ann, CategoryOf("rota")));
-  var copy = holder.Export(ann, CategoryOf("rota"));
+  Assert.Equal(4, holder.Count(ann, PrivacyHolders.Category("rota")));
+  var copy = holder.Export(ann, PrivacyHolders.Category("rota"));
   Assert.Contains("Lunch service", copy.Json);
   Assert.Contains("Hospital appointment", copy.Json);
   Assert.Contains("Car in for repair", copy.Json);
   Assert.Equal(4, copy.Items.Count);
-  Assert.Equal(1, holder.Count(new DataSubject { Account = Bo.Id }, CategoryOf("rota")));
+  Assert.Equal(1, holder.Count(new DataSubject { Account = Bo.Id }, PrivacyHolders.Category("rota")));
 }
 ```
 
@@ -61,9 +61,9 @@ using Osysharp.Privacy.ShiftScheduling;
 [runas(Cat)]
 void an_erasure_frees_her_places_and_leaves_his() {
   Planned();
-  var r = FileRequest(RequestKind.Erasure, Ann.Id, "", IdentityCheck.InPerson, "Asked at the kitchen.");
+  var r = PrivacyRequest.Open(RequestKind.Erasure, Ann.Id, "", IdentityCheck.InPerson, "Asked at the kitchen.");
   Assert.Equal(4, PlanLine.Single(l => l.Request == r && l.Category == "rota").Items);
-  ApproveRequest(r);
+  r.Approve();
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
   Assert.Equal(0, ShiftsOf(Ann).Count);
   Assert.Equal(0, TimeOffRequest.Count(x => x.Worker == Ann));
