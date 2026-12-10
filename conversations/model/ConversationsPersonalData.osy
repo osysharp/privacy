@@ -109,7 +109,7 @@ public class ConversationsPersonalData : IPersonalDataHolder {
     var cutoff = now.AddMonths(-months);
     var gone = 0;
     foreach (var conv in Conversation.Where(x => x.LastEntryAt < cutoff || (x.LastEntryAt == null && x.StartedAt < cutoff)).ToList()) {
-      if (IsExpired(conv) || setup.Rules.ConcernsAClaim(conv) || IsConversationHeld(conv)) { continue; }
+      if (conv.IsExpired() || setup.Rules.ConcernsAClaim(conv) || IsConversationHeld(conv)) { continue; }
       new PartyErasure { Conversation = conv, Reach = ErasureReach.Conversation, At = now, Cause = ErasureCause.PeriodEnded };
       setup.Rules.Erased(conv);
       gone = gone + 1;
@@ -211,7 +211,7 @@ public class ConversationsPersonalData : IPersonalDataHolder {
       List<ExportedMessage> messages = [];
       List<ExportItem> items = [];
       foreach (var p in parties) {
-        foreach (var m in ExportPartyData(p).Messages) {
+        foreach (var m in p.ExportData().Messages) {
           if (!ids.Contains(m.Conversation)) { continue; }
           messages.Add(m);
           items.Add(new ExportItem { At = m.At, Title = (m.Direction == "sent" ? Translate("You wrote") : Translate("We wrote to you")) + " · " + m.Subject,
@@ -224,7 +224,7 @@ public class ConversationsPersonalData : IPersonalDataHolder {
       List<PartyExport> who = [];
       List<ExportItem> items = [];
       foreach (var p in parties) {
-        var e = ExportPartyData(p);
+        var e = p.ExportData();
         who.Add(new PartyExport { Name = e.Name, Language = e.Language, ContactPoints = e.ContactPoints });
         List<ExportField> fields = [new ExportField { Name = Translate("Name"), Value = e.Name }];
         foreach (var point in e.ContactPoints) { fields.Add(new ExportField { Name = Translate("Reached at"), Value = point }); }
@@ -256,11 +256,11 @@ public class ConversationsPersonalData : IPersonalDataHolder {
     var cutoff = now.AddMonths(-RetentionSetting.InForce(category).RetainedMonths);
     var gone = 0;
     foreach (var conv in Conversation.Where(x => x.LastEntryAt < cutoff || (x.LastEntryAt == null && x.StartedAt < cutoff)).ToList()) {
-      if (IsExpired(conv) || !setup.Rules.ConcernsAClaim(conv)) { continue; }
+      if (conv.IsExpired() || !setup.Rules.ConcernsAClaim(conv)) { continue; }
       if (RetentionSetting.KeepUntil(category, LastOf(conv)) > now || IsConversationHeld(conv)) { continue; }
       List<Party> people = [];
       foreach (var seat in Participant.Where(x => x.Conversation == conv && x.Party != null).ToList()) {
-        var p = Survivor(seat.Party!);
+        var p = seat.Party!.Survivor();
         if (!people.Any(x => x.Id == p.Id)) { people.Add(p); }
       }
       LiftConversation(conv);

@@ -19,7 +19,7 @@ public class ClaimTranscript {
   [Authorize(HandlesClaims)]
   internal static string RestrictedClaimant(Guid party) {
     var p = Party.FirstOrDefault(x => x.Id == party);
-    return p == null ? "" : ClaimantLine(Survivor(p!));
+    return p == null ? "" : ClaimantLine(p!.Survivor());
   }
 
   /// A claimant as a claim lists them: their name, and the addresses and numbers they wrote from.
@@ -44,7 +44,7 @@ public class ClaimTranscript {
     var seats = Participant.Where(x => x.Conversation == c && x.Party != null).Select(x => x.Party!.Id).ToList();
     foreach (var id in seats) {
       var held = Party.FirstOrDefault(x => x.Id == id);
-      t.People.Add(held != null ? ClaimantLine(Survivor(held!)) : RestrictedClaimant(id));
+      t.People.Add(held != null ? ClaimantLine(held!.Survivor()) : RestrictedClaimant(id));
     }
     // Its messages and events read once each, and matched to the entries in memory — not two reads per entry.
     var messages = Message.Where(x => x.Conversation == c).ToList();
@@ -55,7 +55,7 @@ public class ClaimTranscript {
       t.Entries.Add(new Entry {
         At = e.At, By = e.ByName, Visibility = e.Visibility.Label,
         // An event is said from its facts, in the language of whoever reads the claim.
-        Text = m != null ? m!.Text : (ev != null ? EventWords(ev!) : "") });
+        Text = m != null ? m!.Text : (ev != null ? ev!.Sentence() : "") });
     }
     return t;
   }

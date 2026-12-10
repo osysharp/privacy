@@ -38,7 +38,7 @@ entity Customer : Osysharp.Conversations.Party {
   [MaxLength(20)] string Tier = "standard";
   security {
     allow read, create, update when IsConversationStaff;
-    allow read when IsConversationCustomer where IsCustomerParty(Id);
+    allow read when ConversationAccess.IsCustomer where ConversationAccess.IsCustomerParty(Id);
     allow read, create, update when IsAuthenticator;
     allow create when IsAnonymous || IsAuthenticated;
   }

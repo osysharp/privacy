@@ -12,7 +12,7 @@ Guid ComplaintFrom(string email, string token, int replies) {
   var c = Writes(email, "c", "Klagomål " + token, "Hej, jag har ett klagomal " + token + ".");
   runas (Ada) {
     new Complaint { Conversation = c.Id };
-    for (var i = 2; i <= replies; i++) { Post(c, "Reply " + i + " about " + token + "."); }
+    for (var i = 2; i <= replies; i++) { c.Send("Reply " + i + " about " + token + "."); }
     UnitOfWork.Commit();
   }
   return c.Id;

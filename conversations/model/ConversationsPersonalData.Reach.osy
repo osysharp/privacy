@@ -96,12 +96,12 @@ public partial class ConversationsPersonalData {
     List<Party> found = [];
     foreach (var point in ContactPoint.Where(x => (x.Kind == ContactPointKind.Email && s.Emails.Contains(x.Value))
                                                || (x.Kind == ContactPointKind.Phone && s.Phones.Contains(x.Value))).ToList()) {
-      var p = Survivor(point.Party);
+      var p = point.Party.Survivor();
       if (!found.Any(x => x.Id == p.Id)) { found.Add(p); }
     }
     if (s.Account != null) {
       foreach (var linked in Party.Where(x => x.Account != null && x.Account.Id == s.Account).ToList()) {
-        var p = Survivor(linked);
+        var p = linked.Survivor();
         if (!found.Any(x => x.Id == p.Id)) { found.Add(p); }
       }
     }
@@ -112,8 +112,8 @@ public partial class ConversationsPersonalData {
   private static List<Conversation> ConversationsOfParties(List<Party> parties) {
     List<Conversation> all = [];
     foreach (var p in parties) {
-      foreach (var c in ConversationsOfParty(p, null)) {
-        if (!IsExpired(c) && !all.Any(x => x.Id == c.Id)) { all.Add(c); }
+      foreach (var c in p.ConversationsOf(null)) {
+        if (!c.IsExpired() && !all.Any(x => x.Id == c.Id)) { all.Add(c); }
       }
     }
     return all;

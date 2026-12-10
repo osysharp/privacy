@@ -6,7 +6,7 @@ when each is gone for everyone.
 
 ```osy
 app Desk {
-  use Osysharp.Conversations@0;
+  use Osysharp.Conversations@1;
   use Osysharp.Privacy@1;
   // Osysharp.Privacy.Conversations is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 }
@@ -43,7 +43,7 @@ app = new() { Classifications = [ new Classification(Personal.Contact) { Open = 
   that carried it (the channel's `EraseCopyOf`), the side conversation's subject, and the line on their conversation
   that repeats it. The other side's own answers stay theirs. An export of their data does not include them.
 - **Files are erased because they are about the person, never because the person sent them**: the desk
-  marks one with `MarkFileAbout`. A conversation that reaches the end of its period takes all of its files.
+  marks one with `attachment.MarkFileAbout`. A conversation that reaches the end of its period takes all of its files.
 - **Nobody erases any other way.** The Conversations kit records an erasure only from a run (`PartyErasure` is `deny
   create` for every person), so every erasure follows a request's plan or a period's end.
 - **A kept complaint is read only for the claim.** `ClaimTranscript.Read(id)` — a `[PurposeRead("conversations.claims")]`
@@ -143,7 +143,7 @@ void a_file_she_sent_stays_and_a_file_marked_about_her_goes_with_her_erasure() {
     new MessageAttachment { Message = m, File = plan, FileName = "floor-plan.png", ContentType = "image/png", Kind = AttachmentKind.Image };
     UnitOfWork.Commit();
     // Her passport is about her — the desk says so. The floor plan is her company's, and says nothing about her.
-    MarkFileAbout(a, m.ByParty);
+    a.MarkFileAbout(m.ByParty);
     hers = id.Id;
     theirs = plan.Id;
   }

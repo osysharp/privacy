@@ -20,14 +20,14 @@
 //   holds), every read logged. The app keeps what it holds beside it the same way (`ConversationPrivacyRules.Kept`).
 //   The daily purge lifts it and erases it on its day, and then who they were.
 package Osysharp.Privacy.Conversations {
-  version "1.3.0";
-  minPlatform "0.29.1";
+  version "1.4.0";
+  minPlatform "0.29.2";
   summary     "Osysharp.Privacy's holder for Osysharp.Conversations — complaints kept RESTRICTED for legal claims — read only for a claim, every read logged — while the rest of a person's conversations, their contact points and the redacted copies are erased on request, a daily purge that ends every conversation's period, the app's own say on which conversations concern a claim, and a person with no account proving their address to ask for themselves.";
-  completes   Osysharp.Privacy@1, Osysharp.Conversations@0;
+  completes   Osysharp.Privacy@1, Osysharp.Conversations@1;
   model "model/*.osy";
   layout "Osysharp.Privacy.Conversations" members;
   use Osysharp.Identity@0;
-  use Osysharp.Conversations@0;
+  use Osysharp.Conversations@1;
   use Osysharp.Privacy@1;
   use Osysharp.Workflow;
   // A kept conversation is read only by a purpose read, and every one is written to the access trail.

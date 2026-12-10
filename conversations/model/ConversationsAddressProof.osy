@@ -6,7 +6,7 @@ using Osysharp.Privacy;
 // ── a person with no account proves their address — the desk's own "email me a code" ─────────────────────────────
 //
 // Most of a support desk's customers never made an account: they wrote by mail. To ask about their data they prove the
-// address they wrote from with the Conversations kit's own code (`SendAddressCode` / `ProveAddress`, mailed through the
+// address they wrote from with the Conversations kit's own code (`PointCheck.SendAddressCode` / `PointCheck.ProveAddress`, mailed through the
 // desk's mail channel), and the request is about that address alone. The proof belongs to the BROWSER that asked for
 // the code (`PointCheck.Visit`): only that visit can spend it, once, within Privacy's window — so a code read in someone
 // else's inbox, or a proof id seen over someone's shoulder, files nothing.
@@ -17,7 +17,7 @@ public class ConversationsAddressProof : IAddressProof {
 
   public ProofStarted StartFor(string address) {
     var email = address.Trim().ToLower();
-    var said = SendAddressCode(email);
+    var said = PointCheck.SendAddressCode(email);
     if (said != "") { throw new ValidationException(said); }
     var visit = Visitor.Id;
     var check = PointCheck.Where(c => c.Point.Kind == ContactPointKind.Email && c.Point.Value == email && c.Visit == visit
@@ -32,7 +32,7 @@ public class ConversationsAddressProof : IAddressProof {
   public string Prove(Guid proof, string code) {
     var check = PointCheck.FirstOrDefault(c => c.Id == proof);
     if (check == null) { return "That code no longer works — ask for a new one."; }
-    return ProveAddress(check.Point.Value, code);
+    return PointCheck.ProveAddress(check.Point.Value, code);
   }
 
   /// SECURITY-INVARIANT(privacy-a-request-answers-only-its-proven-subject) — the no-account half: an address proof is

@@ -30,7 +30,7 @@ principal Mailroom => Person.Single(p => p.Email == "mailroom@desk.test");
 Conversation Writes(string from, string id, string subject, string text) {
   Conversation? c = null;
   runas (Mailroom) {
-    ReceiveInbound(new InboundMessage { ChannelKey = "email", Endpoint = "support@desk.test", From = from, FromName = "Ana Lima",
+    ConversationChannels.Receive(new InboundMessage { ChannelKey = "email", Endpoint = "support@desk.test", From = from, FromName = "Ana Lima",
                                         ExternalId = "<" + Security.RandomHex(8) + "@example.test>", Subject = subject, Text = text });
     UnitOfWork.Commit();
   }
@@ -38,7 +38,7 @@ Conversation Writes(string from, string id, string subject, string text) {
   Background.Settle();
   runas (Ada) {
     c = Conversation.Single(x => x.Subject == subject);
-    Post(c, "Thank you — we are looking at it.");
+    c.Send("Thank you — we are looking at it.");
     UnitOfWork.Commit();
   }
   Background.Settle();
@@ -134,7 +134,7 @@ void the_purge_lifts_the_complaint_on_its_day_and_erases_it_and_her() {
     Assert.NoTraceOf("Ana Lima");
     Assert.Equal(0, Restriction.Count("conversations.claims"));
     // The complaint is back in ordinary use only as its shape: erased, recorded.
-    Assert.True(IsExpired(Conversation.Single(c => c.Id == complaint)));
+    Assert.True(Conversation.Single(c => c.Id == complaint).IsExpired());
     Assert.Equal(0, ContactPoint.Count(p => p.Value == "ana@example.test"));
     Assert.Equal("erased", Customer.Single().Tier);
     Assert.Equal(1, PartyErasure.Count(e => e.Reach == ErasureReach.Identity));
@@ -185,12 +185,12 @@ void an_erased_customer_with_no_complaint_leaves_no_trace_at_once() {
   // search index to empty too.
   TestEmbedder.Use(new WordsEmbedder());
   Writes("ana@example.test", "q-LLAMA33", "Frågan LLAMA33", "Hej, jag undrar om leveransen LLAMA33.");
-  runas (Ada) { Assert.Equal(1, SearchConversations("leveransen LLAMA33").Count); }
+  runas (Ada) { Assert.Equal(1, ConversationHit.Search("leveransen LLAMA33").Count); }
   runas (Ada) {
     var r = ErasureOfAna();
     Assert.Equal(RequestState.Done, r.State);
     // Not a search away either: what was embedded from her words went with them.
-    Assert.Equal(0, SearchConversations("leveransen LLAMA33").Count);
+    Assert.Equal(0, ConversationHit.Search("leveransen LLAMA33").Count);
     Assert.NoTraceOf("LLAMA33");
     // Her name too — the one every entry she wrote was signed with.
     Assert.NoTraceOf("Ana Lima");
@@ -225,7 +225,7 @@ void a_conversation_past_its_period_is_purged_for_everyone_unless_a_hold_covers_
     Assert.Equal(1, Message.Count(m => m.Text == "A question from today."));
     // What the app kept beside it — a draft — went with it.
     Assert.Equal(0, ReplyDraft.Count());
-    Assert.True(IsExpired(Conversation.Single(c => c.Id == old.Id)));
+    Assert.True(Conversation.Single(c => c.Id == old.Id).IsExpired());
     Assert.Equal(1, ConversationEvent.Count(e => e.Kind == "conversations.retention-erased"));
   }
 }
@@ -241,14 +241,14 @@ void a_message_split_off_a_held_conversation_is_still_kept_by_the_hold() {
                                      FromName = "Bo", ExternalId = "<h-2@example.test>", Subject = "Re: Disputed order",
                                      Text = "And the refund you promised never came." };
     again.ThreadKeys.Add(key);
-    ReceiveInbound(again);
+    ConversationChannels.Receive(again);
     UnitOfWork.Commit();
   }
   runas (Lou) { LegalHold.PlaceOnCase("Conversation", held.Id, "Bo's order", "Dispute with Bo", "His lawyer wrote.", DateTime.UtcNow.AddDays(500)); }
   Guid intoId = Guid.Empty;
   runas (Ada) {
     var refund = Message.Single(m => m.ExternalId == "<h-2@example.test>");
-    intoId = SplitOff(refund, "The refund").Id;
+    intoId = refund.SplitOff("The refund").Id;
     UnitOfWork.Commit();
     Assert.Equal(intoId, Message.Single(m => m.ExternalId == "<h-2@example.test>").Conversation.Id);
   }
@@ -257,7 +257,7 @@ void a_message_split_off_a_held_conversation_is_still_kept_by_the_hold() {
     PurgeAsk.RunNow();
     Assert.Equal(1, Message.Count(m => m.Text == "The parcel never arrived."));
     Assert.Equal(1, Message.Count(m => m.Text == "And the refund you promised never came."));
-    Assert.False(IsExpired(Conversation.Single(c => c.Id == intoId)));
+    Assert.False(Conversation.Single(c => c.Id == intoId).IsExpired());
   }
 }
 
@@ -271,13 +271,13 @@ void an_erasure_blanks_what_the_desk_wrote_about_her_in_a_side_conversation_and_
   var c = Writes("ana@example.test", "q-ZEBRA7", "Frågan ZEBRA7", "Hej, jag undrar om leveransen ZEBRA7.");
   Guid sideId = Guid.Empty;
   runas (Ada) {
-    sideId = StartSideConversationTo(c.Id, "carrier@freight.test", "Parcel ZEBRA7 for Ana", "Where is the parcel ZEBRA7 for Ana at Elm Street?");
+    sideId = Conversation.StartSideTo(c.Id, "carrier@freight.test", "Parcel ZEBRA7 for Ana", "Where is the parcel ZEBRA7 for Ana at Elm Street?");
   }
   Background.Settle();
   var askedRef = "";
   runas (Ada) { askedRef = Carried.Single(x => x.To == "carrier@freight.test").Ref; }
   runas (Mailroom) {
-    ReceiveInbound(new InboundMessage { ChannelKey = "email", Endpoint = "support@desk.test", From = "carrier@freight.test",
+    ConversationChannels.Receive(new InboundMessage { ChannelKey = "email", Endpoint = "support@desk.test", From = "carrier@freight.test",
                                         FromName = "Freight Co", ExternalId = "<carrier-1@freight.test>", ThreadKeys = [askedRef],
                                         Subject = "Re: Parcel", Text = "Our depot has it — we deliver on Friday." });
     UnitOfWork.Commit();
@@ -300,14 +300,14 @@ void a_side_conversation_beside_a_held_conversation_is_kept_by_the_hold() {
   runas (Lou) { LegalHold.PlaceOnCase("Conversation", held.Id, "Bo's order", "Dispute with Bo", "His lawyer wrote.", DateTime.UtcNow.AddDays(500)); }
   Guid sideId = Guid.Empty;
   runas (Ada) {
-    sideId = StartSideConversationTo(held.Id, "", "Was it delivered?", "The driver's log says left at the door.");
+    sideId = Conversation.StartSideTo(held.Id, "", "Was it delivered?", "The driver's log says left at the door.");
     Assert.Equal(1, Message.Count(m => m.Conversation.Id == sideId));
   }
   TestClock.Advance(TimeSpan.FromDays(370));
   runas (Ada) {
     PurgeAsk.RunNow();
     Assert.Equal(1, Message.Count(m => m.Text == "The driver's log says left at the door."));
-    Assert.False(IsExpired(Conversation.Single(c => c.Id == sideId)));
+    Assert.False(Conversation.Single(c => c.Id == sideId).IsExpired());
   }
 }
 
@@ -363,7 +363,7 @@ void erasing_who_she_is_reaches_her_name_on_a_merge_line_too() {
   runas (Ada) {
     var first = Message.Single(m => m.Text == "Hej, en fråga om LYNX3.").ByParty!;
     var second = Message.Single(m => m.Text == "Hej igen, om LYNX3.").ByParty!;
-    Assert.Equal(MergeState.Merged, MergeParties(first, second).State);
+    Assert.Equal(MergeState.Merged, first.Merge(second).State);
     Assert.True(ConversationEvent.Any(e => e.Kind == "conversations.parties-merged" && e.Person == "Ana Lima"));
     ErasureOfAna();
     Assert.NoTraceOf("Ana Lima");
