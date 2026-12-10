@@ -21,7 +21,7 @@ app Library {
   // so the family's other holders arrive too, and one request reaches all of it.
   use Osysharp.Assignments@3;
   use Osysharp.Assignments.Agents@3;
-  use Osysharp.WorkRepositories@1;
+  use Osysharp.WorkRepositories@2;
   use Osysharp.WorkRepositories.Agents@3;
   use Osysharp.Ui;
   // Osysharp.Privacy.Agents, the package under test, is not written: it arrives by itself because this app uses

@@ -30,7 +30,7 @@ void one_erasure_reaches_the_case_the_agents_record_and_what_it_found() {
     // The desk's work is attached to the case, and what it handed back is an item of the case's repository.
     task = a.Work.Single().Subject!.Value;
     Assert.Equal(1, RepositoryItem.Count(i => i.Assignment.Id == chase));
-    Assert.Contains("Dear Leo Lind", CurrentOf(RepositoryItem.Single(i => i.Assignment.Id == chase)).Content);
+    Assert.Contains("Dear Leo Lind", RepositoryItem.Single(i => i.Assignment.Id == chase).StandingVersion().Content);
     a.Criteria.Single().Meet("Sent to Leo on Monday.");
     a.Complete("Leo Lind brought Roadside Picnic back.");
   }
@@ -74,7 +74,7 @@ void one_erasure_reaches_the_case_the_agents_record_and_what_it_found() {
     // The item: its place in the record, and nothing it said.
     var item = RepositoryItem.Single(i => i.Assignment.Id == chase);
     Assert.NotNull(item.ErasedAt);
-    Assert.Equal("", CurrentOf(item).Content);
+    Assert.Equal("", item.StandingVersion().Content);
     Assert.False(item.Title.Contains("Leo"));
   }
 }
