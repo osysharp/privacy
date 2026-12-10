@@ -15,7 +15,7 @@ app PrivacyOfferSalesKitTests {
   use Osysharp.WorkQueues@1;
   use Osysharp.Privacy@1;
   use Osysharp.Payments@0;
-  use Osysharp.OfferSales@1;
+  use Osysharp.OfferSales@2;
   // Osysharp.Privacy.OfferSales, the package under test, is not written: it arrives by itself because this app uses
   // Privacy and OfferSales, which it completes (`osy lock` includes it and says so).
   use Osysharp.Storage;

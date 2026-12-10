@@ -11,7 +11,7 @@ includes it and says so); to keep it out, `without Osysharp.Privacy.OfferSales;`
 
 ```osy
 use Osysharp.Privacy@1;
-use Osysharp.OfferSales@1;
+use Osysharp.OfferSales@2;
 ```
 
 Its category is `purchases` — *What you bought from us* — kept on a legal obligation: restricted for 84 months after a
@@ -37,8 +37,8 @@ using Osysharp.Privacy.OfferSales;
 [runas(Max)]
 void her_copy_lists_what_she_bought_and_an_erasure_takes_it_and_leaves_his() {
   var plan = Offer.Single(o => o.Key == "service");
-  SellAtCounter(plan, Ivy, "Cash");
-  SellAtCounter(plan, Sol, "Cash");
+  Purchase.SellAtCounter(plan, Ivy, "Cash");
+  Purchase.SellAtCounter(plan, Sol, "Cash");
   var holder = new OfferSalesPersonalData();
   var ivy = new DataSubject { Account = Ivy.Id };
   Assert.Equal(1, holder.Count(ivy, PrivacyHolders.Category("purchases")));
@@ -59,7 +59,7 @@ app Cafe {
   use Osysharp.Identity@0;
   use Osysharp.Payments@0;
   use Osysharp.Csv@1;
-  use Osysharp.OfferSales@1;
+  use Osysharp.OfferSales@2;
   use Osysharp.Storage;
   use Osysharp.Ui;
   use Osysharp.Workflow;
