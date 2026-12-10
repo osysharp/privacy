@@ -6,7 +6,7 @@ steps they took, are part of what they can see, have kept out of use, or have er
 found by itself.
 
 ```osy
-use Osysharp.KnowledgeBase@1;
+use Osysharp.KnowledgeBase@2;
 use Osysharp.Privacy@1;
 // Osysharp.Privacy.KnowledgeBase is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 ```
@@ -82,7 +82,7 @@ void an_erasure_takes_her_name_and_notes_and_leaves_the_articles() {
     Assert.Equal("Say how far ahead, Sol.", KnowledgeStep.Single(x => x.Kind == KnowledgeStepKind.SendBack).Note);
   }
   // Readers still read the article.
-  Assert.True(KnowledgeArticleView("free-entry-on-sundays").Found);
+  Assert.True(KnowledgeArticle.View("free-entry-on-sundays").Found);
 }
 ```
 
@@ -103,7 +103,7 @@ void a_restriction_keeps_her_review_notes_out_of_use_and_the_article_readable() 
     r.Approve();
   }
   runas (Sol) { Assert.Equal(0, KnowledgeStep.Count(x => x.Kind == KnowledgeStepKind.SendBack)); }
-  Assert.True(KnowledgeArticleView("free-entry-on-sundays").Found);
+  Assert.True(KnowledgeArticle.View("free-entry-on-sundays").Found);
 }
 ```
 
