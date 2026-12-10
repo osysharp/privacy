@@ -12,7 +12,7 @@ public class WorkRepositoriesPersonalData : IPersonalDataHolder {
     List<DataCategory> all = [];
     // One category for each kind the app keeps for a time of its own…
     foreach (var kind in EveryItemKind()) {
-      var rule = RuleFor(kind);
+      var rule = KindRule.ForKind(kind);
       if (rule.RetainFor == null) { continue; }
       var fromAdded = rule.From == RetainFrom.Added;
       all.Add(new DataCategory {
@@ -65,10 +65,10 @@ public class WorkRepositoriesPersonalData : IPersonalDataHolder {
   public void Erase(DataSubject s, DataCategory c) {
     if (c.Key == ContributionsCategory()) {
       var person = ContributorOf(s);
-      if (person != null) { TakeContributorOffRepositories(person!, "They asked to be erased."); }
+      if (person != null) { RepositoryItem.TakeContributorOff(person!, "They asked to be erased."); }
       return;
     }
-    foreach (var item in ItemsAbout(s, c)) { EraseItem(item, "The person it was about asked to be erased."); }
+    foreach (var item in ItemsAbout(s, c)) { item.Erase("The person it was about asked to be erased."); }
   }
 
   /// Kept out of use: an item about them, with every version of it, leaves every ordinary read — the assignment's
@@ -110,11 +110,11 @@ public class WorkRepositoriesPersonalData : IPersonalDataHolder {
     foreach (var item in RepositoryItem.Where(i => i.ErasedAt == null).ToList()) {
       if (CategoryOfKind(item.Kind) != c.Key) { continue; }
       var until = months <= 0 ? null : EndOf(c, item);
-      if (item.RetainUntil != until) { KeepItemUntil(item, until); }
+      if (item.RetainUntil != until) { item.KeepUntil(until); }
       if (until == null || until > now) { continue; }
       if (held.Contains(item.Id) || held.Contains(item.Assignment.Id)) { continue; }
       if (SubjectMark.IsMarkedHeld(item.Id, ItemMarkKind()) || SubjectMark.IsMarkedHeld(item.Assignment.Id, AssignmentMarkKind())) { continue; }
-      EraseItem(item, "It was kept as long as its kind is.");
+      item.Erase("It was kept as long as its kind is.");
       SubjectMark.ForgetOn(item.Id, ItemMarkKind());
       gone = gone + 1;
     }
@@ -151,7 +151,7 @@ public class WorkRepositoriesPersonalData : IPersonalDataHolder {
   /// The category an item of `kind` is held under: the kind's own when the app keeps it for a time of its own, the
   /// general one otherwise.
   public static string CategoryOfKind(ItemKind kind) {
-    return RuleFor(kind).RetainFor == null ? ItemsCategory() : KindCategory(kind);
+    return KindRule.ForKind(kind).RetainFor == null ? ItemsCategory() : KindCategory(kind);
   }
 
   /// A kind, as a person reads many of it.
@@ -171,7 +171,7 @@ public class WorkRepositoriesPersonalData : IPersonalDataHolder {
   /// The first instant an item is no longer kept under `c`: counted from when it was added, or from when its
   /// assignment closed — null while the assignment is open, because that clock has not started.
   public static DateTime? EndOf(DataCategory c, RepositoryItem item) {
-    var rule = RuleFor(item.Kind);
+    var rule = KindRule.ForKind(item.Kind);
     if (rule.RetainFor != null && rule.From == RetainFrom.Added) { return RetentionSetting.KeepUntil(c, item.AddedAt); }
     var a = item.Assignment;
     if (a.State == AssignmentState.Open || a.ClosedAt == null) { return null; }

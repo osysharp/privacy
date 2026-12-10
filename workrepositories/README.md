@@ -6,7 +6,7 @@ about a person are part of what they can see, have kept out of use, or have eras
 for everybody when its own period ends.
 
 ```osy
-use Osysharp.WorkRepositories@1;
+use Osysharp.WorkRepositories@2;
 use Osysharp.Privacy@1;
 // Osysharp.Privacy.WorkRepositories is not written: it arrives by itself, because the app uses what it completes (`osy lock` says so)
 ```
@@ -74,8 +74,8 @@ happen.
 | | |
 |---|---|
 | **A copy** | Each item about them: its kind, its title, where it stands and why, and every version — what it said, what changed, where it came from, when. A contributor's copy holds what they wrote. |
-| **Erasure, of the person it is about** | `EraseItem` on each: every version's content, data and file, its note and source, why the item stands where it does, what a disagreement it is in was about — and its title and notes come out of the assignment's activity. The item, its kind, who added it and when, its versions' times, its standing, and that it was erased and why, stay. |
-| **Erasure, of a contributor** | They are taken off what they added (`TakeContributorOffRepositories`): the items and versions stay, word for word, as added by *Somebody no longer here*; what was opened to them is closed. |
+| **Erasure, of the person it is about** | `item.Erase(why)` on each: every version's content, data and file, its note and source, why the item stands where it does, what a disagreement it is in was about — and its title and notes come out of the assignment's activity. The item, its kind, who added it and when, its versions' times, its standing, and that it was erased and why, stay. |
+| **Erasure, of a contributor** | They are taken off what they added (`RepositoryItem.TakeContributorOff`): the items and versions stay, word for word, as added by *Somebody no longer here*; what was opened to them is closed. |
 | **Restriction** | The items about them, with every version, leave every ordinary read. |
 | **A legal hold** | Items about a held person — marked themselves, or in an assignment marked as about them — are neither erased nor purged. |
 
@@ -113,10 +113,10 @@ osy test kits/privacy-work-repositories/tests
 
 - Package: `Osysharp.Privacy.WorkRepositories` — it completes `Osysharp.Privacy` and `Osysharp.WorkRepositories`, and arrives by itself.
 - Source: [`kits/privacy-work-repositories`](.) — `model/WorkRepositoriesPrivacySetup.osy`, `model/UnderARepository.osy`, `model/WorkRepositoriesPersonalData.osy` (the holder, `WorkRepositoriesPersonalData.MarkItemAbout`, `WorkRepositoriesPersonalData.ItemsAbout`, the copy).
-- Builds on [`Osysharp.WorkRepositories`](../work-repositories) (`EraseItem`, `KeepItemUntil`,
-  `TakeContributorOffRepositories`), [`Osysharp.Assignments`](../assignments) and [`Osysharp.Privacy`](../privacy)
+- Builds on [`Osysharp.WorkRepositories`](../work-repositories) (`item.Erase`, `item.KeepUntil`,
+  `RepositoryItem.TakeContributorOff`), [`Osysharp.Assignments`](../assignments) and [`Osysharp.Privacy`](../privacy)
   (the holder contract, `SubjectMark.Attach`, requests, the purge, holds).
-- With the daily purge running you need not schedule the repositories kit's own `EraseExpiredItems`: the purge sets
+- With the daily purge running you need not schedule the repositories kit's own `RepositoryItem.EraseExpired()`: the purge sets
   each item's date and takes it on that day.
 
 ## Examples
@@ -171,7 +171,7 @@ void an_item_of_an_assignment_marked_as_about_somebody_is_found_without_a_mark_o
     check = a.Id;
   }
   runas (Rut) {
-    note = AddItem(Hire(check), new NewItem { Kind = ItemKind.Evidence, Title = "Call with the last studio", Content = "They would hire Sven again." }).Id;
+    note = RepositoryItem.Keep(Hire(check), new NewItem { Kind = ItemKind.Evidence, Title = "Call with the last studio", Content = "They would hire Sven again." }).Id;
     Hire(check).Criteria.Single().Meet("On file.");
     Hire(check).Complete("A good reference.");
   }

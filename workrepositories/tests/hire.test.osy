@@ -68,7 +68,7 @@ void a_candidate_who_withdraws_is_erased_while_the_hire_goes_on() {
     Assert.Equal(AccountOf("rut@fjord.example"), cv.AddedBy!.Id);
     Assert.NotNull(cv.ErasedAt);
     Assert.Equal("The person it was about asked to be erased.", cv.ErasedWhy);
-    Assert.Equal(1, VersionsOf(cv).Count);
+    Assert.Equal(1, cv.History().Count);
     Assert.Equal("Finding (erased)", Item(h.LenaOnMaja).Title);
     Assert.Equal(AccountOf("lena@fjord.example"), Item(h.LenaOnMaja).AddedBy!.Id);
     Assert.True(Item(h.LenaOnMaja).Restricted);
@@ -85,7 +85,7 @@ void a_candidate_who_withdraws_is_erased_while_the_hire_goes_on() {
     Assert.Equal(AssignmentState.Open, hire.State);
     Assert.Contains("Document added: an item that was erased", ActivityText(hire));
     Assert.Contains("Document added: Application: Sven Lind", ActivityText(hire));
-    AddItem(hire, new NewItem { Kind = ItemKind.Decision, Title = "We offer Sven the place", Content = "Two days a week from May." });
+    RepositoryItem.Keep(hire, new NewItem { Kind = ItemKind.Decision, Title = "We offer Sven the place", Content = "Two days a week from May." });
     foreach (var c in hire.Criteria.ToList()) { c.Meet("Done"); }
     hire.Complete("Sven accepted.");
     Assert.Equal(AssignmentState.Completed, Hire(h.Id).State);
@@ -127,16 +127,16 @@ void an_interviewer_who_leaves_is_taken_off_what_she_wrote_and_the_feedback_stay
     // The feedback is all there — the hire still knows what an interviewer thought — and it is nobody's.
     var item = Item(h.LenaOnMaja);
     Assert.Null(item.AddedBy);
-    Assert.Null(CurrentOf(item).By);
-    Assert.Equal("Maja would need a quieter desk; hire her.", CurrentOf(item).Content);
+    Assert.Null(item.StandingVersion().By);
+    Assert.Equal("Maja would need a quieter desk; hire her.", item.StandingVersion().Content);
     Assert.Null(item.ErasedAt);
     // A page says who wrote it as somebody no longer here — never as the app.
-    Assert.StartsWith("Somebody no longer here · ", ItemSheetOf(h.LenaOnMaja)!.Item.Added);
+    Assert.StartsWith("Somebody no longer here · ", ItemSheet.Read(h.LenaOnMaja)!.Item.Added);
     // Ivo's feedback is his still.
     Assert.Equal(AccountOf("ivo@fjord.example"), Item(h.IvoOnMaja).AddedBy!.Id);
   }
   // The hiring manager, who was given the feedback to read, still reads all three.
-  runas (Hanna) { Assert.Equal(3, ItemsOf(Hire(h.Id), ItemKind.Finding).Count); }
+  runas (Hanna) { Assert.Equal(3, RepositoryItem.ForAssignment(Hire(h.Id), ItemKind.Finding).Count); }
 }
 
 [Test(Fjord)]
@@ -150,7 +150,7 @@ void an_item_of_an_assignment_marked_as_about_somebody_is_found_without_a_mark_o
     check = a.Id;
   }
   runas (Rut) {
-    note = AddItem(Hire(check), new NewItem { Kind = ItemKind.Evidence, Title = "Call with the last studio", Content = "They would hire Sven again." }).Id;
+    note = RepositoryItem.Keep(Hire(check), new NewItem { Kind = ItemKind.Evidence, Title = "Call with the last studio", Content = "They would hire Sven again." }).Id;
     Hire(check).Criteria.Single().Meet("On file.");
     Hire(check).Complete("A good reference.");
   }

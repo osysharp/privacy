@@ -112,7 +112,7 @@ void a_restriction_takes_what_is_about_her_out_of_use_for_everybody() {
   // Nobody reads her application or the feedback on her: not the recruiter, not the hiring manager, not the
   // interviewer who wrote it, not the records officer.
   runas (Rut)   { Assert.Equal(0, RepositoryItem.Count(i => i.Id == h.MajasApplication)); Assert.Equal(1, RepositoryItem.Count(i => i.Id == h.SvensApplication)); }
-  runas (Hanna) { Assert.Equal(1, ItemsOf(Hire(h.Id), ItemKind.Finding).Count); }
+  runas (Hanna) { Assert.Equal(1, RepositoryItem.ForAssignment(Hire(h.Id), ItemKind.Finding).Count); }
   runas (Ivo)   { Assert.Equal(0, RepositoryItem.Count(i => i.Id == h.IvoOnMaja)); Assert.Equal(1, RepositoryItem.Count(i => i.Id == h.IvoOnSven)); }
   runas (Otto)  { Assert.Equal(0, RepositoryItemVersion.Count(v => v.Item.Id == h.MajasApplication)); }
 }
@@ -122,10 +122,10 @@ void what_others_read_is_the_same_before_and_after_a_candidate_is_erased() {
   var h = HireUnderWay();
   // Before. Feedback is restricted: each interviewer reads their own and not the other's; the recruiter, who
   // oversees every hire, reads no feedback at all; the hiring manager was given it.
-  runas (Ivo)   { Assert.Equal(2, ItemsOf(Hire(h.Id), ItemKind.Finding).Count); Assert.Equal(0, RepositoryItem.Count(i => i.Id == h.LenaOnMaja)); }
-  runas (Lena)  { Assert.Equal(1, ItemsOf(Hire(h.Id), ItemKind.Finding).Count); Assert.Equal(0, RepositoryItem.Count(i => i.Id == h.IvoOnSven)); }
-  runas (Rut)   { Assert.Equal(0, ItemsOf(Hire(h.Id), ItemKind.Finding).Count); Assert.Equal(2, ItemsOf(Hire(h.Id), ItemKind.Document).Count); }
-  runas (Hanna) { Assert.Equal(3, ItemsOf(Hire(h.Id), ItemKind.Finding).Count); }
+  runas (Ivo)   { Assert.Equal(2, RepositoryItem.ForAssignment(Hire(h.Id), ItemKind.Finding).Count); Assert.Equal(0, RepositoryItem.Count(i => i.Id == h.LenaOnMaja)); }
+  runas (Lena)  { Assert.Equal(1, RepositoryItem.ForAssignment(Hire(h.Id), ItemKind.Finding).Count); Assert.Equal(0, RepositoryItem.Count(i => i.Id == h.IvoOnSven)); }
+  runas (Rut)   { Assert.Equal(0, RepositoryItem.ForAssignment(Hire(h.Id), ItemKind.Finding).Count); Assert.Equal(2, RepositoryItem.ForAssignment(Hire(h.Id), ItemKind.Document).Count); }
+  runas (Hanna) { Assert.Equal(3, RepositoryItem.ForAssignment(Hire(h.Id), ItemKind.Finding).Count); }
   runas (Ada)   { Assert.Equal(0, RepositoryItem.Count()); }
 
   var request = Ask(RequestKind.Erasure, null, "maja@candidate.example", "She wrote from the address on her application.");
@@ -133,13 +133,13 @@ void what_others_read_is_the_same_before_and_after_a_candidate_is_erased() {
 
   // After: exactly the same items for exactly the same people — an erased item is still an item of the hire, and
   // still restricted. Nobody gained a view of what they could not read before.
-  runas (Ivo)   { Assert.Equal(2, ItemsOf(Hire(h.Id), ItemKind.Finding).Count); Assert.Equal(0, RepositoryItem.Count(i => i.Id == h.LenaOnMaja)); }
-  runas (Lena)  { Assert.Equal(1, ItemsOf(Hire(h.Id), ItemKind.Finding).Count); Assert.Equal(0, RepositoryItem.Count(i => i.Id == h.IvoOnSven)); }
-  runas (Rut)   { Assert.Equal(0, ItemsOf(Hire(h.Id), ItemKind.Finding).Count); Assert.Equal(2, ItemsOf(Hire(h.Id), ItemKind.Document).Count); }
-  runas (Hanna) { Assert.Equal(3, ItemsOf(Hire(h.Id), ItemKind.Finding).Count); }
+  runas (Ivo)   { Assert.Equal(2, RepositoryItem.ForAssignment(Hire(h.Id), ItemKind.Finding).Count); Assert.Equal(0, RepositoryItem.Count(i => i.Id == h.LenaOnMaja)); }
+  runas (Lena)  { Assert.Equal(1, RepositoryItem.ForAssignment(Hire(h.Id), ItemKind.Finding).Count); Assert.Equal(0, RepositoryItem.Count(i => i.Id == h.IvoOnSven)); }
+  runas (Rut)   { Assert.Equal(0, RepositoryItem.ForAssignment(Hire(h.Id), ItemKind.Finding).Count); Assert.Equal(2, RepositoryItem.ForAssignment(Hire(h.Id), ItemKind.Document).Count); }
+  runas (Hanna) { Assert.Equal(3, RepositoryItem.ForAssignment(Hire(h.Id), ItemKind.Finding).Count); }
   runas (Ada)   { Assert.Equal(0, RepositoryItem.Count()); }
   // What Ivo wrote about the other candidate is his to read still, word for word.
-  runas (Ivo)   { Assert.Equal("Sven is fast, and has not drawn for children.", CurrentOf(Item(h.IvoOnSven)).Content); }
+  runas (Ivo)   { Assert.Equal("Sven is fast, and has not drawn for children.", Item(h.IvoOnSven).StandingVersion().Content); }
 }
 
 [Test(Fjord)]
@@ -148,8 +148,8 @@ void nobody_who_could_not_erase_an_item_before_can_now_and_a_privacy_request_doe
   // An interviewer is on the hire and not in charge of it: he erases nothing — not even his own feedback — and
   // nobody blanks a version by hand.
   runas (Ivo) {
-    Assert.Throws<NotAuthorized>(() => EraseItem(Item(h.IvoOnMaja), "I changed my mind."));
-    Assert.Denied(() => { BlankVersion(CurrentOf(Item(h.IvoOnMaja))); UnitOfWork.Commit(); });
+    Assert.Throws<NotAuthorized>(() => Item(h.IvoOnMaja).Erase("I changed my mind."));
+    Assert.Denied(() => { BlankVersion(Item(h.IvoOnMaja).StandingVersion()); UnitOfWork.Commit(); });
     UnitOfWork.Discard();
   }
   // The privacy desk cannot even find an item to erase.

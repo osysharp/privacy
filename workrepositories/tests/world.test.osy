@@ -59,11 +59,11 @@ TheHire HireUnderWay() {
   runas (Hanna) { h.Id = OpenHire(Rut, [Ivo, Lena]).Id; }
   runas (Rut) {
     var hire = Hire(h.Id);
-    h.Brief = ItemOf(hire, "brief")!.Id;
+    h.Brief = RepositoryItem.Keyed(hire, "brief")!.Id;
     h.MajasApplication = ReceiveApplication(hire, "Maja Okafor", "maja@candidate.example", "Ten years of picture books; portfolio enclosed.").Id;
     h.SvensApplication = ReceiveApplication(hire, "Sven Lind", "sven@candidate.example", "Editorial work for two dailies.").Id;
     h.LetterToMaja = WriteTo(hire, "Maja Okafor", "maja@candidate.example", "Dear Maja, could you come on Thursday at ten?").Id;
-    OpenKindTo(hire, ItemKind.Finding, Hanna);
+    RepositoryShare.OpenKind(hire, ItemKind.Finding, Hanna);
   }
   runas (Ivo) {
     h.IvoOnMaja = GiveFeedback(Hire(h.Id), "Maja Okafor", "maja@candidate.example", "Maja's line work is the strongest we have seen.").Id;
@@ -88,7 +88,7 @@ void CloseTheHire(Guid id) {
 /// What an item's standing version says — read by the records officer, who reads every item.
 string Says(Guid item) {
   var text = "";
-  runas (Otto) { text = CurrentOf(Item(item)).Content; }
+  runas (Otto) { text = Item(item).StandingVersion().Content; }
   return text;
 }
 

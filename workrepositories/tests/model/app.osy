@@ -50,13 +50,13 @@ public Assignment OpenHire(Person recruiter, List<Person> interviewers) {
     Criteria = ["Two candidates have been interviewed", "The decision is recorded"], Owner = recruiter,
   });
   foreach (var who in interviewers) { hire.Involve(who, ParticipantRole.Contributor); }
-  AddItem(hire, new NewItem { Kind = ItemKind.Input, Key = "brief", Title = "The brief", Content = "Children's books; two days a week." });
+  RepositoryItem.Keep(hire, new NewItem { Kind = ItemKind.Input, Key = "brief", Title = "The brief", Content = "Children's books; two days a week." });
   return hire;
 }
 
 /// A candidate's application arrives — and the studio says whose data it is.
 public RepositoryItem ReceiveApplication(Assignment hire, string name, string email, string text) {
-  var item = AddItem(hire, new NewItem {
+  var item = RepositoryItem.Keep(hire, new NewItem {
     Kind = ItemKind.Document, Title = "Application: " + name, Content = text,
     Source = new ItemSource { From = name + "'s mail" } });
   WorkRepositoriesPersonalData.MarkItemAbout(item, new DataSubject { Emails = [email] });
@@ -65,7 +65,7 @@ public RepositoryItem ReceiveApplication(Assignment hire, string name, string em
 
 /// What an interviewer thought of a candidate — restricted, and about the candidate.
 public RepositoryItem GiveFeedback(Assignment hire, string name, string email, string feedback) {
-  var item = AddItem(hire, new NewItem {
+  var item = RepositoryItem.Keep(hire, new NewItem {
     Kind = ItemKind.Finding, Title = Session.CurrentUser!.DisplayName + " on " + name, Content = feedback,
     Source = new ItemSource { From = "An interview with " + name } });
   WorkRepositoriesPersonalData.MarkItemAbout(item, new DataSubject { Emails = [email] });
@@ -74,7 +74,7 @@ public RepositoryItem GiveFeedback(Assignment hire, string name, string email, s
 
 /// A letter to a candidate.
 public RepositoryItem WriteTo(Assignment hire, string name, string email, string text) {
-  var item = AddItem(hire, new NewItem { Kind = ItemKind.Correspondence, Title = "Letter to " + name, Content = text });
+  var item = RepositoryItem.Keep(hire, new NewItem { Kind = ItemKind.Correspondence, Title = "Letter to " + name, Content = text });
   WorkRepositoriesPersonalData.MarkItemAbout(item, new DataSubject { Emails = [email] });
   return item;
 }
