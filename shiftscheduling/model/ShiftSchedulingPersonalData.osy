@@ -31,7 +31,7 @@ public class ShiftSchedulingPersonalData : IPersonalDataHolder {
     if (s.Account == null) { return; }
     var id = s.Account.Value;
     var person = Principal.FirstOrDefault(p => p.Id == id);
-    if (person != null) { EraseRotaDataOf(person!); }
+    if (person != null) { RotaRecords.EraseOf(person!); }
   }
 
   public ExportSection Export(DataSubject s, DataCategory c) {
@@ -51,8 +51,8 @@ public class ShiftSchedulingPersonalData : IPersonalDataHolder {
         items.Add(new ExportItem { At = r.RequestedAt, Title = "Time off you asked for", Body = detail });
       }
       foreach (var u in Unavailability.Where(u => u.Worker.Id == id).Take(100).ToList()) {
-        rows.Add(new RotaRow { At = DateTime.UtcNow, What = "Not free", Detail = UnavailabilityText(u) });
-        items.Add(new ExportItem { At = DateTime.UtcNow, Title = "When you said you are not free", Body = UnavailabilityText(u) });
+        rows.Add(new RotaRow { At = DateTime.UtcNow, What = "Not free", Detail = u.InWords() });
+        items.Add(new ExportItem { At = DateTime.UtcNow, Title = "When you said you are not free", Body = u.InWords() });
       }
       foreach (var r in ShiftCoverRequest.Include(r => r.Assignment.Shift).Where(r => r.From.Id == id).OrderBy(r => r.At).Take(1000).ToList()) {
         var detail = r.Assignment.Shift.Title + " · " + r.State.Label + (r.Reason != "" ? " · " + r.Reason : "");

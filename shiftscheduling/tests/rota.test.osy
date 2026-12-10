@@ -28,12 +28,12 @@ principal Cat => User.Single(u => u.Email == "cat@kitchen.test");
 /// Ann is on lunch and the delivery, asked for a day off and for cover; Bo is on lunch too.
 void Planned() {
   runas(Ann) {
-    ClaimShift(Shift.Single(s => s.Title == "Lunch service"));
-    var delivery = ClaimShift(Shift.Single(s => s.Title == "Food delivery")).Assignment!;
-    RequestTimeOff(new DateOnly(2026, 11, 20), new DateOnly(2026, 11, 20), "Hospital appointment");
-    RequestCover(delivery, "Car in for repair");
+    ShiftAssignment.Claim(Shift.Single(s => s.Title == "Lunch service"));
+    var delivery = ShiftAssignment.Claim(Shift.Single(s => s.Title == "Food delivery")).Assignment!;
+    TimeOffRequest.Submit(new DateOnly(2026, 11, 20), new DateOnly(2026, 11, 20), "Hospital appointment");
+    ShiftCoverRequest.AskForCover(delivery, "Car in for repair");
   }
-  runas(Bo) { ClaimShift(Shift.Single(s => s.Title == "Lunch service")); }
+  runas(Bo) { ShiftAssignment.Claim(Shift.Single(s => s.Title == "Lunch service")); }
 }
 
 [Test(Kitchen)]
@@ -59,9 +59,9 @@ void an_erasure_frees_her_places_and_leaves_his() {
   Assert.Equal(4, PlanLine.Single(l => l.Request == r && l.Category == "rota").Items);
   r.Approve();
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
-  Assert.Equal(0, ShiftsOf(Ann).Count);
+  Assert.Equal(0, ShiftAssignment.HeldBy(Ann).Count);
   Assert.Equal(0, TimeOffRequest.Count(x => x.Worker == Ann));
-  Assert.Equal(1, ShiftsOf(Bo).Count);
-  Assert.Equal(2, OpenPlaces(Shift.Single(s => s.Title == "Lunch service")));
+  Assert.Equal(1, ShiftAssignment.HeldBy(Bo).Count);
+  Assert.Equal(2, Shift.Single(s => s.Title == "Lunch service").OpenPlaces());
   Assert.NoTraceOf("Hospital appointment");
 }

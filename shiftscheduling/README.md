@@ -11,7 +11,7 @@ includes it and says so); to keep it out, `without Osysharp.Privacy.ShiftSchedul
 
 ```osy
 use Osysharp.Privacy@1;
-use Osysharp.ShiftScheduling@0;
+use Osysharp.ShiftScheduling@1;
 ```
 
 Its category is `rota` — *Your shifts and time off* — held under the contract, and portable. Erasing frees the person's
@@ -65,10 +65,10 @@ void an_erasure_frees_her_places_and_leaves_his() {
   Assert.Equal(4, PlanLine.Single(l => l.Request == r && l.Category == "rota").Items);
   r.Approve();
   Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == r.Id).State);
-  Assert.Equal(0, ShiftsOf(Ann).Count);
+  Assert.Equal(0, ShiftAssignment.HeldBy(Ann).Count);
   Assert.Equal(0, TimeOffRequest.Count(x => x.Worker == Ann));
-  Assert.Equal(1, ShiftsOf(Bo).Count);
-  Assert.Equal(2, OpenPlaces(Shift.Single(s => s.Title == "Lunch service")));
+  Assert.Equal(1, ShiftAssignment.HeldBy(Bo).Count);
+  Assert.Equal(2, Shift.Single(s => s.Title == "Lunch service").OpenPlaces());
   Assert.NoTraceOf("Hospital appointment");
 }
 ```
