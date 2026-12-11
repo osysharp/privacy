@@ -67,7 +67,7 @@ public class PlatformPersonalData : IPersonalDataHolder {
       foreach (var a in PrivacyAsk.Where(a => a.Request == r).ToList()) { a.Delete(); }
       File.DeleteAbout(r);
       // A request is inbox work: its holding history and its clock name it, so they go with it.
-      ForgetWorkItem(r);
+      WorkDesk.ForgetWorkItem(r);
       gone = gone + 1;
     }
     return gone;

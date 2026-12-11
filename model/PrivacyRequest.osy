@@ -144,7 +144,7 @@ public entity PrivacyRequest : WorkItem {
     }
     var due = StatutoryDue(this.ReceivedAt).AddMonths(months);
     this.ExtensionReason = reason.Trim();
-    MoveDue(this, due, "Extended (Art. 12(3)): " + reason.Trim());
+    WorkHolding.MoveDue(this, due, "Extended (Art. 12(3)): " + reason.Trim());
     if (this.DeliverTo != "") {
       var mail = App.Setting<PrivacySetup>().Mails.Extended(this, due, reason.Trim());
       mail.To = [this.DeliverTo];
@@ -393,7 +393,7 @@ public workflow PrivacyRequestRun {
       if (this.Item.IsWaiting()) { goto Waiting; }
       // Answered: the person is told (only at a proven address), and the inbox's promise is met.
       this.Item.Deliver();
-      WorkDone(this.Item);
+      this.Item.FinishWork();
       goto Done;
     }
   }

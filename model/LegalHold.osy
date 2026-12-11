@@ -87,8 +87,8 @@ public entity LegalHold {
   [SuppressWarning("cost-unbounded-read")]   // one hold's open review — one at a time
   internal void SettleReview() {
     foreach (var r in HoldReview.Where(r => r.Hold == this && r.DoneAt == null).ToList()) {
-      WorkDone(r);
-      CloseWork(r);
+      r.FinishWork();
+      r.CloseWork();
     }
   }
 
