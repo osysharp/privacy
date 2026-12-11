@@ -49,7 +49,7 @@ Guid HandsOver(string title, bool asks) {
   var claim = new Claim { Title = title, Described = title, Queue = Queue.Single(q => q.Name == "Lost property") };
   UnitOfWork.Commit();
   Workflow.Settle(claim);
-  TakeWork(claim);
+  WorkHolding.TakeWork(claim);
   Workflow.Settle(claim);
   var script = asks
     ? AgentScript.Of(Says.AskPerson("Was it the morning crossing?", "Two umbrellas were found.", 100, 20), Says.HandBack(new Match { Found = true, Where = "Shelf 4" }))

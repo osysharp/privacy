@@ -8,12 +8,12 @@ app LostProperty {
   use Osysharp.Agents.Testing@2;
   use Osysharp.Agents.HumanRequests@5;
   use Osysharp.Privacy.Agents.HumanRequests@3;
-  use Osysharp.HumanRequests@1;
+  use Osysharp.HumanRequests@2;
   use Osysharp.Privacy@1;
-  use Osysharp.WorkQueues@1;
+  use Osysharp.WorkQueues@2;
   use Osysharp.Llm@4;
   use Osysharp.Identity@0;
-  use Osysharp.Organizations@0;
+  use Osysharp.Organizations@1;
   use Osysharp.Organizations.ServicePlans@1;
   use Osysharp.Presence@1;
   use Osysharp.Mail@1;
