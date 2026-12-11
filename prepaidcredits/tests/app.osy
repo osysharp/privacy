@@ -9,11 +9,11 @@ app PrivacyPrepaidCreditsKitTests {
   use Osysharp.Sms@1;
   use Osysharp.EmailTemplates@0;
   use Osysharp.UserAccounts@3;
-  use Osysharp.Organizations@0;
+  use Osysharp.Organizations@1;
   use Osysharp.Organizations.ServicePlans@1;
   use Osysharp.Presence@1;
   use Osysharp.ServiceHours;
-  use Osysharp.WorkQueues@1;
+  use Osysharp.WorkQueues@2;
   use Osysharp.Privacy@1;
   use Osysharp.PrepaidCredits@1;
   // Osysharp.Privacy.PrepaidCredits, the package under test, is not written: it arrives by itself because this app uses
