@@ -4,11 +4,11 @@ What was asked of a person — under their privacy request.
 
 ```osy
 use Osysharp.Privacy@1;
-use Osysharp.HumanRequests@1;     // …and this bridge is there: nothing to wire.
+use Osysharp.HumanRequests@2;     // …and this bridge is there: nothing to wire.
 
 // A request put to somebody is theirs by itself — by their account, or by the address its link went to.
 // A request ABOUT somebody, put to somebody else, is theirs when the app says so:
-var r = PutRequest(askTheSurveyor);
+var r = HumanRequest.Put(askTheSurveyor);
 SubjectMark.Attach(r.Id, RequestsPersonalData.AskedRowKind(), new DataSubject { Account = holder.Id });
 ```
 
@@ -41,7 +41,7 @@ marina holds about them; another asks to be erased; so does the surveyor.
 | `RequestsPersonalData.AskedRowKind()` | what a mark on a request is called |
 | `RequestsPrivacySetup.KeepMonths` | how long a closed request keeps who it was put to |
 
-It relies on `EraseFromRequest(request, account, why)` and the event `HumanRequestErased` in
+It relies on `request.ErasePerson(account, why)` and the event `HumanRequestErased` in
 [`Osysharp.HumanRequests`](../human-requests) (1.3.0).
 
 ## Its tests
@@ -66,7 +66,7 @@ withdrew, and asserts the request and the run's lines afterwards.
 ## Source and package
 
 - Package: `Osysharp.Privacy.HumanRequests` — arrives by itself in an app that uses both `Osysharp.Privacy@1` and
-  `Osysharp.HumanRequests@1`
+  `Osysharp.HumanRequests@2`
 - Source: [`kits/privacy-human-requests`](.) — `model/RequestsPrivacySetup.osy`, `model/RequestsPersonalData.osy`
 
 ## Examples

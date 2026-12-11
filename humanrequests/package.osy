@@ -4,7 +4,7 @@
 //
 //     var ask = NewRequest.For<InterviewFeedback>();
 //     ask.About = Subject.Of("Candidate", c.Id, c.Name);
-//     var r = PutRequest(ask);
+//     var r = HumanRequest.Put(ask);
 //     SubjectMark.Attach(r.Id, RequestsPersonalData.AskedRowKind(), new DataSubject { Emails = [c.Email] });   // a request ABOUT somebody
 //
 // ⚑ AN ERASURE LEAVES THE REQUEST, NOT THE PERSON. Who it was put to, what they were shown, what it was about and
@@ -14,14 +14,14 @@
 // ⚑ AN ADAPTER, SO NEITHER KIT DEPENDS ON THE OTHER: an app that uses Osysharp.Privacy and Osysharp.HumanRequests
 //   writes nothing to get it — `completes` below, and `osy lock` says so. The holder is DISCOVERED, nothing is wired.
 package Osysharp.Privacy.HumanRequests {
-  version     "2.3.0";
-  minPlatform "0.29.1";
+  version     "2.4.0";
+  minPlatform "0.29.3";
   summary     "Osysharp.Privacy's holder for Osysharp.HumanRequests — the requests put to a person (by account, or by the address a link was sent to) and the requests marked as about them: in their copy of their data with what they were asked and answered, kept out of use, and erased when they ask — the request left standing with how it ended, and a process run that told it told again without them";
-  completes   Osysharp.Privacy@1, Osysharp.HumanRequests@1;
+  completes   Osysharp.Privacy@1, Osysharp.HumanRequests@2;
   layout "Osysharp.Privacy.HumanRequests" members;
   model "model/*.osy";
   use Osysharp.Identity@0;
-  use Osysharp.HumanRequests@1;
+  use Osysharp.HumanRequests@2;
   use Osysharp.WorkQueues@1;
   use Osysharp.ServiceHours;
   use Osysharp.Privacy@1;

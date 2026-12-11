@@ -3,12 +3,12 @@
 app Marina {
   model "model/**/*.osy";
   tests "**/*.test.osy";
-  use Osysharp.HumanRequests@1;
+  use Osysharp.HumanRequests@2;
   use Osysharp.Privacy@1;
   use Osysharp.Privacy.HumanRequests@2;
   use Osysharp.WorkQueues@1;
   use Osysharp.Identity@0;
-  use Osysharp.Organizations@0;
+  use Osysharp.Organizations@1;
   use Osysharp.Organizations.ServicePlans@1;
   use Osysharp.Presence@1;
   use Osysharp.Mail@1;

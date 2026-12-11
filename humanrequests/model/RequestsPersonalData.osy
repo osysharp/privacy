@@ -35,7 +35,7 @@ public class RequestsPersonalData : IPersonalDataHolder {
   // `somebody_outside_is_found_by_the_address_the_link_went_to`.
   public void Erase(DataSubject s, DataCategory c) {
     foreach (var r in RequestsOf(s)) {
-      EraseFromRequest(r, s.Account, "Erased at the request of the person it was put to, or about.");
+      r.ErasePerson(s.Account, "Erased at the request of the person it was put to, or about.");
       SubjectMark.ForgetOn(r.Id, AskedRowKind());
     }
   }
@@ -77,7 +77,7 @@ public class RequestsPersonalData : IPersonalDataHolder {
       if (SubjectMark.IsMarkedHeld(r.Id, AskedRowKind())) { continue; }
       if (r.To != null && LegalHold.IsSubjectHeld(new DataSubject { Account = r.To!.Id })) { continue; }
       if (r.OutsideEmail != "" && LegalHold.IsSubjectHeld(new DataSubject { Emails = [r.OutsideEmail] })) { continue; }
-      EraseFromRequest(r, null, "It was kept as long as what a person answered is kept.");
+      r.ErasePerson(null, "It was kept as long as what a person answered is kept.");
       gone = gone + 1;
     }
     return gone;

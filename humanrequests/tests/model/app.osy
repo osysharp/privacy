@@ -59,7 +59,7 @@ entity Heard {
 }
 
 [On] void MailTheLink(HumanRequestPut e) {
-  if (e.Request.OutsideEmail != "") { new Heard { What = "mailed", To = e.Request.OutsideEmail, About = AnswerLinkFor(e.Request) }; }
+  if (e.Request.OutsideEmail != "") { new Heard { What = "mailed", To = e.Request.OutsideEmail, About = e.Request.NewAnswerLink() }; }
 }
 
 /// Ask a berth holder which week suits them.
@@ -68,7 +68,7 @@ public HumanRequest AskForAWeek(Person holder, string boat) {
   ask.To = holder;
   ask.Title = "Which week suits you for lifting " + boat + " out?";
   ask.Context = boat + " is due out of the water before the ice.";
-  return PutRequest(ask);
+  return HumanRequest.Put(ask);
 }
 
 /// Ask the surveyor outside about a holder's hull — a request ABOUT the holder, put to somebody else, and marked so.
@@ -79,7 +79,7 @@ public HumanRequest AskTheSurveyor(Person holder, string boat) {
   ask.Title = "Is the hull of " + boat + " sound?";
   ask.Context = boat + " belongs to " + holder.DisplayName + ".";
   ask.About = Subject.Of("Boat", Guid.NewGuid(), boat + ", " + holder.DisplayName + "'s boat");
-  var r = PutRequest(ask);
+  var r = HumanRequest.Put(ask);
   SubjectMark.Attach(r.Id, RequestsPersonalData.AskedRowKind(), new DataSubject { Account = holder.Id });
   return r;
 }
