@@ -79,7 +79,7 @@ void who_handed_an_item_to_an_agent_is_taken_off_it_and_nobody_else() {
     Assert.Equal("an AI agent still holds an item you handed over", holder.BlockedBy(lena, PrivacyHolders.Category("agents.handovers")));
   }
   runas (Lena) {
-    AnswerAgentQuestion(QuestionsForMe().Single(), "Yes, the 07:40.");
+    AgentHelp.QuestionsForMe().Single().Reply("Yes, the 07:40.");
     UnitOfWork.Commit();
   }
   GoOn();

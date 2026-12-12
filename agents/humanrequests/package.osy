@@ -10,14 +10,14 @@
 // ⚑ AN ADAPTER, SO NEITHER KIT DEPENDS ON THE OTHER: an app that uses Osysharp.Privacy and Osysharp.Agents.HumanRequests
 //   writes nothing to get it — `completes` below, and `osy lock` says so. The holder is DISCOVERED, nothing is wired.
 package Osysharp.Privacy.Agents.HumanRequests {
-  version     "3.4.0";
-  minPlatform "0.29.3";
+  version     "3.5.0";
+  minPlatform "0.29.4";
   summary     "Osysharp.Privacy's holder for Osysharp.Agents.HumanRequests — the inbox items a person handed to an AI agent: in their copy of their data, and taken off them when they ask to be erased, once every item has come back; that it was handed over, to which agent and how it came back stay";
   completes   Osysharp.Privacy@1, Osysharp.Agents.HumanRequests@5;
   layout "Osysharp.Privacy.Agents.HumanRequests" members;
   model "model/*.osy";
   use Osysharp.Identity@0;
-  use Osysharp.Agents@4;
+  use Osysharp.Agents@5;
   use Osysharp.Agents.HumanRequests@5;
   use Osysharp.WorkQueues@2;
   use Osysharp.Privacy@1;

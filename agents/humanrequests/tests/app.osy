@@ -4,7 +4,7 @@
 app LostProperty {
   model "model/**/*.osy";
   tests "**/*.test.osy";
-  use Osysharp.Agents@4;
+  use Osysharp.Agents@5;
   use Osysharp.Agents.Testing@2;
   use Osysharp.Agents.HumanRequests@5;
   use Osysharp.Privacy.Agents.HumanRequests@3;
