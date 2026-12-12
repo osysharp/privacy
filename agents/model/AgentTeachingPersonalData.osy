@@ -53,20 +53,20 @@ public class AgentTeachingPersonalData : IPersonalDataHolder {
   public void Erase(DataSubject s, DataCategory c) {
     if (c.Key == CorrectionsCategory()) {
       var why = "Erased at the request of the person it was for or about.";
-      foreach (var correction in CorrectionsAbout(s)) { EraseAgentCorrection(correction, why); }
+      foreach (var correction in CorrectionsAbout(s)) { correction.Erase(why); }
       foreach (var instruction in InstructionsAbout(s)) {
-        EraseAgentInstruction(instruction, why);
+        instruction.Erase(why);
         SubjectMark.ForgetOn(instruction.Id, InstructionKind());
       }
       // "From now on, alone" for her work is taken back, and no longer says whose work it was.
       var her = AgentOversightPersonalData.PersonOf(s);
-      if (her != null) { EraseStandingRulesFor(her!, why); }
+      if (her != null) { AgentStandingRule.EraseFor(her!, why); }
       return;
     }
     if (s.Account == null) { return; }
     var account = s.Account.Value;
     var person = Principal.FirstOrDefault(p => p.Id == account);
-    if (person != null) { ForgetWhoTaughtAgents(person!); }
+    if (person != null) { Agents.ForgetWhoTaught(person!); }
   }
 
   /// Kept out of use: the corrections are read by nobody until the restriction is lifted, and an instruction for
@@ -82,7 +82,7 @@ public class AgentTeachingPersonalData : IPersonalDataHolder {
       if (until != null && (latest == null || until > latest)) { latest = until; }
     }
     foreach (var instruction in InstructionsAbout(s)) {
-      WithholdAgentInstruction(instruction, "Kept out of use at the request of the person it is for.");
+      instruction.Withhold("Kept out of use at the request of the person it is for.");
       DateTime? until = untilLifted ? null : RetentionSetting.KeepUntil(c, instruction.ProposedAt);
       Restriction.Restrict(instruction, c.Key, until);
       if (until != null && (latest == null || until > latest)) { latest = until; }
@@ -116,7 +116,7 @@ public class AgentTeachingPersonalData : IPersonalDataHolder {
         var root = correction.Task!.Root ?? correction.Task!;
         if (held.Contains(root.Id) || AgentsPersonalData.IsWorkHeld(root)) { continue; }
       }
-      EraseAgentCorrection(correction, "It was kept as long as what a correction said is kept.");
+      correction.Erase("It was kept as long as what a correction said is kept.");
       gone = gone + 1;
     }
     return gone;

@@ -43,12 +43,12 @@ void SolRunsTheAgents() {
       Says.HandBack(new Renewed { Loans = 1, Said = "Renewed." }));
     ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
     work = (await Agents.Of<Renewer>().Do(new RenewLoans(), "Renew Piranesi for the display.")).Task;
-    AnswerAgentQuestion(QuestionsForMe().Single(), "Yes, on Friday.");
+    AgentHelp.QuestionsForMe().Single().Reply("Yes, on Friday.");
     UnitOfWork.Commit();
   }
   LetItGoOnHere();
   runas (Sol) {
-    ApproveAgentProposal(ProposalsForMe().Single());
+    AgentProposal.ForMe().Single().Approve();
     UnitOfWork.Commit();
   }
   LetItGoOnHere();

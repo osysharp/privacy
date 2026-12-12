@@ -14,15 +14,15 @@ void nobody_erases_an_agents_record_by_hand_and_a_privacy_request_does() {
   var mias = MiaRenews();
   // The library named nobody to erase the desk's records. Ada manages privacy and audits the desk: she may not…
   runas (Ada) {
-    Assert.Denied(() => EraseAgentWorkContent(AgentTask.Single(t => t.Id == mias), "Tidying up."));
-    Assert.Denied(() => AnonymiseAgentWork(AgentTask.Single(t => t.Id == mias), "Tidying up."));
-    Assert.Denied(() => ForgetAgentWork(AgentTask.Single(t => t.Id == mias)));
+    Assert.Denied(() => AgentTask.EraseContent(AgentTask.Single(t => t.Id == mias), "Tidying up."));
+    Assert.Denied(() => AgentTask.Anonymise(AgentTask.Single(t => t.Id == mias), "Tidying up."));
+    Assert.Denied(() => AgentTask.Forget(AgentTask.Single(t => t.Id == mias)));
     Assert.Denied(() => { BlankLine(TraceEvent.First(e => e.Task.Id == mias)); UnitOfWork.Commit(); });
     UnitOfWork.Discard();
   }
   // …nor may the librarian in charge of the desk, nor Mia herself.
-  runas (Sol) { Assert.Denied(() => AnonymiseAgentWork(AgentTask.Single(t => t.Id == mias), "Tidying up.")); }
-  runas (Mia) { Assert.Denied(() => EraseAgentWorkContent(AgentTask.Single(t => t.Id == mias), "I would rather it were gone.")); }
+  runas (Sol) { Assert.Denied(() => AgentTask.Anonymise(AgentTask.Single(t => t.Id == mias), "Tidying up.")); }
+  runas (Mia) { Assert.Denied(() => AgentTask.EraseContent(AgentTask.Single(t => t.Id == mias), "I would rather it were gone.")); }
   Assert.Equal(9, LinesWithContent(mias));
 
   // Positive control: her request, approved, erases it.

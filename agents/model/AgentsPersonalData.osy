@@ -67,11 +67,11 @@ public class AgentsPersonalData : IPersonalDataHolder {
   public void Erase(DataSubject s, DataCategory c) {
     var why ="Erased at the request of the person it was for or about.";
     foreach (var root in WorkOf(s)) {
-      if (c.Key == ContentCategory()) { EraseAgentWorkContent(root, why); }
-      else { AnonymiseAgentWork(root, why); }
+      if (c.Key == ContentCategory()) { AgentTask.EraseContent(root, why); }
+      else { AgentTask.Anonymise(root, why); }
     }
     // Help asked outside any piece of work is one row: what was asked, and whose it was, go together.
-    foreach (var help in LooseHelpOf(s)) { EraseAgentHelp(help, why); }
+    foreach (var help in LooseHelpOf(s)) { help.Erase(why); }
   }
 
   /// Kept out of use: the lines and the requests for help under the content's category, the receipts under the
@@ -119,10 +119,10 @@ public class AgentsPersonalData : IPersonalDataHolder {
       if (RetentionSetting.KeepUntil(c, root.EndedAt!.Value) > now) { continue; }
       if (held.Contains(root.Id) || IsWorkHeld(root)) { continue; }
       if (AgentTask.Any(t => t.Root == root && (t.Status == AgentTaskStatus.Working || t.Status == AgentTaskStatus.Waiting))) { continue; }
-      if (content) { EraseAgentWorkContent(root, "It was kept as long as what an agent's work said is kept."); }
+      if (content) { AgentTask.EraseContent(root, "It was kept as long as what an agent's work said is kept."); }
       else {
         foreach (var piece in AgentTask.Where(t => t.Id == root.Id || t.Root == root).ToList()) { SubjectMark.ForgetOn(piece.Id, WorkKind()); }
-        ForgetAgentWork(root);
+        AgentTask.Forget(root);
       }
       gone = gone + 1;
     }
@@ -131,7 +131,7 @@ public class AgentsPersonalData : IPersonalDataHolder {
       foreach (var help in AgentHelp.Where(h => h.Task == null && h.ErasedAt == null && h.At < cutoff).ToList()) {
         if (RetentionSetting.KeepUntil(c, help.At) > now) { continue; }
         if (LegalHold.IsSubjectHeld(SubjectOfAccounts(help.Requester, help.StartedBy))) { continue; }
-        EraseAgentHelp(help, "It was kept as long as what an agent's work said is kept.");
+        help.Erase("It was kept as long as what an agent's work said is kept.");
         gone = gone + 1;
       }
     }

@@ -18,16 +18,16 @@ string ForEverybody() { return "Say the new due date in every answer."; }
 /// Sol corrects the desk's work for Mia, and teaches it two things: one for everybody's work, one for hers.
 void SolTeachesTheDesk(Guid miasWork) {
   runas (Sol) {
-    CorrectAgentWork(AgentTask.Single(t => t.Id == miasWork), new Correction {
+    AgentCorrection.Correct(AgentTask.Single(t => t.Id == miasWork), new Correction {
       Wrong = "It called Mia Berg by her first name.", Right = "Ms Berg, as her card says.", Because = "She has asked the library for that.",
     });
-    var general = ProposeAgentInstruction(new InstructionDraft { Agent = Desk, Guidance = ForEverybody(), Why = "Members ask when it is due." });
-    ActivateAgentInstruction(general, "Agreed at the desk meeting.");
-    var hers = ProposeAgentInstruction(new InstructionDraft {
+    var general = AgentInstruction.Propose(new InstructionDraft { Agent = Desk, Guidance = ForEverybody(), Why = "Members ask when it is due." });
+    general.Activate("Agreed at the desk meeting.");
+    var hers = AgentInstruction.Propose(new InstructionDraft {
       Agent = Desk, For = AgentTask.Single(t => t.Id == miasWork).Requester!.Id, Guidance = ForMia(), Why = "She has asked the library for that.",
       From = [AgentCorrection.Single().Id],
     });
-    ActivateAgentInstruction(hers, "Her own wish.");
+    hers.Activate("Her own wish.");
     UnitOfWork.Commit();
   }
 }
@@ -85,13 +85,13 @@ void erasing_her_takes_what_her_corrections_said_and_the_instruction_for_her_and
   var noors = NoorRenews();
   runas (Sol) {
     var noor = AgentTask.Single(t => t.Id == noors);
-    var hers = CorrectAgentWork(noor, new Correction { Wrong = "It did not say when Piranesi is due.", Right = "Say the date.", Because = "Noor asked." });
-    var told = ProposeAgentInstruction(new InstructionDraft { Agent = Desk, For = noor.Requester!.Id, Guidance = "Tell Noor Aziz a week before a book is due.", Why = "Noor asked.", From = [hers.Id] });
-    ActivateAgentInstruction(told, "Her own wish.");
+    var hers = AgentCorrection.Correct(noor, new Correction { Wrong = "It did not say when Piranesi is due.", Right = "Say the date.", Because = "Noor asked." });
+    var told = AgentInstruction.Propose(new InstructionDraft { Agent = Desk, For = noor.Requester!.Id, Guidance = "Tell Noor Aziz a week before a book is due.", Why = "Noor asked.", From = [hers.Id] });
+    told.Activate("Her own wish.");
     UnitOfWork.Commit();
   }
   runas (Ada) {
-    Assert.Equal(3, InstructionSetOf(Desk));
+    Assert.Equal(3, AgentInstructionSet.NumberOf(Desk));
     var r = PrivacyRequest.Open(RequestKind.Erasure, AccountOf("mia@reader.example"), "", IdentityCheck.InPerson, "She asked at the desk with her library card.");
     r.Approve();
     var done = PrivacyRequest.Single(x => x.Id == r.Id);
@@ -111,8 +111,8 @@ void erasing_her_takes_what_her_corrections_said_and_the_instruction_for_her_and
     var hers = AgentInstruction.Single(i => i.Guidance == "Erased.");
     Assert.Equal(InstructionState.Retired, hers.State);
     Assert.Null(hers.For);
-    Assert.Equal(4, InstructionSetOf(Desk));
-    var last = InstructionSetsOf(Desk)[0];
+    Assert.Equal(4, AgentInstructionSet.NumberOf(Desk));
+    var last = AgentInstructionSet.AllOf(Desk)[0];
     Assert.Equal(InstructionChange.Erased, last.Change);
     Assert.Null(last.By);
     Assert.Equal(2, last.Count);
@@ -159,7 +159,7 @@ void a_librarian_who_leaves_is_taken_off_what_he_taught_and_the_desk_is_still_to
       Assert.Null(i.ReviewedBy);
       Assert.Equal(InstructionState.Active, i.State);
     }
-    var sets = InstructionSetsOf(Desk);
+    var sets = AgentInstructionSet.AllOf(Desk);
     Assert.Equal(2, sets.Count);
     Assert.Null(sets[0].By);
     Assert.Equal("Her own wish.", sets[0].Why);
@@ -183,9 +183,9 @@ void kept_out_of_use_an_instruction_for_her_is_no_longer_sent_and_a_correction_n
     Assert.Equal("", PrivacyRequest.Single(x => x.Id == r.Id).Problem);
     // Nobody reads the correction; the instruction for her is withheld — the desk's next set, with why.
     Assert.Equal(0, AgentCorrection.Count());
-    Assert.Equal(3, InstructionSetOf(Desk));
-    Assert.Equal(InstructionChange.Withheld, InstructionSetsOf(Desk)[0].Change);
-    Assert.Equal(1, InstructionSetsOf(Desk)[0].Count);
+    Assert.Equal(3, AgentInstructionSet.NumberOf(Desk));
+    Assert.Equal(InstructionChange.Withheld, AgentInstructionSet.AllOf(Desk)[0].Change);
+    Assert.Equal(1, AgentInstructionSet.AllOf(Desk)[0].Count);
   }
   runas (Mia) {
     ScriptedAnswer.Stub((model, request) => { NoteTold(request, "restricted"); return Says.HandBack(new Renewed { Loans = 0, Said = "Nothing to renew." }); });

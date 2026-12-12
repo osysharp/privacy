@@ -35,7 +35,7 @@ public class AgentOversightPersonalData : IPersonalDataHolder {
   public string BlockedBy(DataSubject s, DataCategory c) {
     var person = PersonOf(s);
     if (person == null) { return ""; }
-    return WhatWaitsOnThem(person!);
+    return Agents.WhatWaitsOn(person!);
   }
 
   // SECURITY-INVARIANT(an-agents-record-is-erased-by-a-privacy-request-not-by-hand): runs in the request's own run,
@@ -43,7 +43,7 @@ public class AgentOversightPersonalData : IPersonalDataHolder {
   // proved. Guarded by tests/oversight.test.osy `erasing_a_lead_takes_her_off_how_she_ran_the_agents_and_nobody_else`.
   public void Erase(DataSubject s, DataCategory c) {
     var person = PersonOf(s);
-    if (person != null) { ForgetWhoOversawAgents(person!); }
+    if (person != null) { Agents.ForgetWhoOversaw(person!); }
   }
 
   /// Not kept out of use: the rows that say so are the agents' own record of how they were run, which every piece of
