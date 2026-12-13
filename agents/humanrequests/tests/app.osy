@@ -12,7 +12,7 @@ app LostProperty {
   use Osysharp.Privacy@1;
   use Osysharp.WorkQueues@2;
   use Osysharp.Llm@4;
-  use Osysharp.Identity@0;
+  use Osysharp.Identity@1;
   use Osysharp.Organizations@1;
   use Osysharp.Organizations.ServicePlans@1;
   use Osysharp.Presence@1;
