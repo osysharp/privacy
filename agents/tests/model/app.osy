@@ -51,8 +51,8 @@ policy OverseesAssignments => IsLibrarian;
 /// Somebody at the library — a member, a librarian — and the desk's own account.
 entity Person : Principal {
   security {
-    allow read when IsAuthenticated || IsAuthenticator;
-    allow create when IsAuthenticator;
+    allow read when IsAuthenticated || RoleGrant.IsAuthenticator;
+    allow create when RoleGrant.IsAuthenticator;
   }
 }
 
