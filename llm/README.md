@@ -25,7 +25,7 @@ row and out of what each was charged to, and what was counted against a budget o
 ```osy
 ModelCall.Count(m => m.Requester == mia);     // 0
 ModelCall.Count();                             // 3 — still on the meter
-SpentOn("app:");                               // 0.006 — still counted
+ModelCall.SpentOn("app:");                     // 0.006 — still counted
 ```
 
 ## What it holds
@@ -44,7 +44,7 @@ and the tenant's on the retention page.
 | Request | What happens |
 |---|---|
 | **A copy** (access) | Each call: when, the model, its purpose in the app's words, tokens, cost. A limit set for them by name, and what their calls counted against it, period by period. Each change to a spending limit that is theirs: when, the limit, what it was set to and from, and why — whether they made it, never who else did. The section's JSON is `{ "Calls": [...], "Limits": [...], "Spent": [...], "BudgetChanges": [...] }`. |
-| **Erasure** | They are taken off the meter (`ForgetModelCallRequester`): every row loses who it was for and the `requester:` line of what it was charged to; their own allowances and a budget naming them are deleted. The rows, and what they cost, stay. |
+| **Erasure** | They are taken off the meter (`ModelCall.ForgetRequester`): every row loses who it was for and the `requester:` line of what it was charged to; their own allowances and a budget naming them are deleted. The rows, and what they cost, stay. |
 | **Restriction** | Their rows leave every ordinary read — the usage pages, a scope's total — until it is lifted. Limits keep holding: what was counted against a budget stays counted. |
 | **A call still on its way** | The request waits for it to report back. |
 | **A legal hold** | A held person's calls stay theirs through the daily purge. |
@@ -73,7 +73,7 @@ osy test kits/privacy-llm/tests
 
 - Package: `Osysharp.Privacy.Llm` — it completes `Osysharp.Privacy` and `Osysharp.Llm`, and arrives by itself.
 - Source: [`kits/privacy-llm`](.) — `model/ModelCallsPrivacySetup.osy`, `model/ModelCallsPersonalData.osy`.
-- Builds on [`Osysharp.Llm`](../llm) (`ForgetModelCallRequester`, `ModelCallsInFlightFor`) and
+- Builds on [`Osysharp.Llm`](../llm) (`ModelCall.ForgetRequester`, `ModelCall.InFlightFor`) and
   [`Osysharp.Privacy`](../privacy) (the holder contract, requests, the purge, holds).
 - What an agent was shown and answered is not on the meter: it is `Osysharp.Agents`' record, which
   [`Osysharp.Privacy.Agents`](../privacy-agents) holds.
@@ -138,7 +138,7 @@ void an_erasure_takes_her_off_the_meter_and_keeps_what_her_calls_cost() {
     Assert.Equal(0, ModelCall.Count(m => m.Scopes.Contains(mia.ToString())));
     // The three calls are still on the meter, and still cost what they cost.
     Assert.Equal(3, ModelCall.Count());
-    Assert.Equal(0.006m, SpentOn("app:"));
+    Assert.Equal(0.006m, ModelCall.SpentOn("app:"));
     // Noor's is still hers.
     Assert.Equal(1, ModelCall.Count(m => m.Requester == noor));
     Assert.Equal(1, new ModelCallsPersonalData().Count(new DataSubject { Account = noor }, PrivacyHolders.Category("llm.calls")));
@@ -158,11 +158,11 @@ using Phrasebook;
 
 [Test(Book)]
 void what_was_counted_against_her_own_budget_goes_with_her() {
-  runas (Ada) { SetBudget("requester", "", LlmBudgetWindow.Day, 1m); UnitOfWork.Commit(); }
+  runas (Ada) { LlmBudget.Set("requester", "", LlmBudgetWindow.Day, 1m); UnitOfWork.Commit(); }
   Asked();
   var mia = AccountOf("mia@traveller.example");
   runas (Ada) {
-    Assert.Equal(0.004m, SpentIn("requester", mia.ToString(), LlmBudgetWindow.Day));
+    Assert.Equal(0.004m, LlmSpend.SpentIn("requester", mia.ToString(), LlmBudgetWindow.Day));
     // Two calls and one allowance are about her.
     Assert.Equal(3, new ModelCallsPersonalData().Count(new DataSubject { Account = mia }, PrivacyHolders.Category("llm.calls")));
     var r = PrivacyRequest.Open(RequestKind.Erasure, mia, "", IdentityCheck.InPerson, "She showed her passport at the counter.");
@@ -173,7 +173,7 @@ void what_was_counted_against_her_own_budget_goes_with_her() {
     Assert.Equal(0, LlmSpend.Count(s => s.Subject == mia.ToString()));
     // The limit for every person still stands, and Noor's allowance with it.
     Assert.Equal(1, LlmBudget.Count());
-    Assert.Equal(0.002m, SpentIn("requester", AccountOf("noor@traveller.example").ToString(), LlmBudgetWindow.Day));
+    Assert.Equal(0.002m, LlmSpend.SpentIn("requester", AccountOf("noor@traveller.example").ToString(), LlmBudgetWindow.Day));
   }
 }
 ```

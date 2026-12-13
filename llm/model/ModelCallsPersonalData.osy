@@ -35,12 +35,12 @@ public class ModelCallsPersonalData : IPersonalDataHolder {
   /// A call that is still on its way is theirs until it reports back: the request waits for it.
   public string BlockedBy(DataSubject s, DataCategory c) {
     if (s.Account == null) { return ""; }
-    return ModelCallsInFlightFor(s.Account.Value) ? Translate("an AI model call made for you is still on its way") : "";
+    return ModelCall.InFlightFor(s.Account.Value) ? Translate("an AI model call made for you is still on its way") : "";
   }
 
   public void Erase(DataSubject s, DataCategory c) {
     if (s.Account == null) { return; }
-    ForgetModelCallRequester(s.Account.Value);
+    ModelCall.ForgetRequester(s.Account.Value);
   }
 
   /// Their rows of the meter leave every ordinary read — the usage pages, a scope's total — until the restriction is
@@ -59,7 +59,7 @@ public class ModelCallsPersonalData : IPersonalDataHolder {
 
   /// Their copy: the calls made for them, a limit set for them by name, what was counted against a limit of their own,
   /// and the changes to AI spending limits that are theirs — the ones they made (`LlmBudgetChange.By`) and the history of
-  /// a limit set for them. Every row `Count` counts, and every one an erasure (`ForgetModelCallRequester`) takes them off.
+  /// a limit set for them. Every row `Count` counts, and every one an erasure (`ModelCall.ForgetRequester`) takes them off.
   public ExportSection Export(DataSubject s, DataCategory c) {
     var copy = new Copy();
     List<ExportItem> items = [];
@@ -127,8 +127,8 @@ public class ModelCallsPersonalData : IPersonalDataHolder {
     }
     var gone = 0;
     foreach (var who in people) {
-      if (LegalHold.IsSubjectHeld(new DataSubject { Account = who }) || ModelCallsInFlightFor(who)) { continue; }
-      gone = gone + ForgetModelCallRequester(who, cutoff);
+      if (LegalHold.IsSubjectHeld(new DataSubject { Account = who }) || ModelCall.InFlightFor(who)) { continue; }
+      gone = gone + ModelCall.ForgetRequester(who, cutoff);
     }
     return gone;
   }
