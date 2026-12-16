@@ -54,7 +54,7 @@ Guid HandsOver(string title, bool asks) {
   var script = asks
     ? AgentScript.Of(Says.AskPerson("Was it the morning crossing?", "Two umbrellas were found.", 100, 20), Says.HandBack(new Match { Found = true, Where = "Shelf 4" }))
     : AgentScript.Of(Says.HandBack(new Match { Found = false }));
-  ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+  ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
   HandToMatcher(claim);
   Workflow.Settle(claim);
   return claim.Id;
