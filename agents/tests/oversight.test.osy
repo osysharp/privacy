@@ -41,7 +41,7 @@ void SolRunsTheAgents() {
       Says.AskPerson("Should the display copy go back on the shelf afterwards?", "It is due on Thursday.", 100, 20),
       Says.Tool("It is due on Thursday.", Actions.Of(RenewLoan), LoanArg(piranesi)),
       Says.HandBack(new Renewed { Loans = 1, Said = "Renewed." }));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     work = (await Agents.Of<Renewer>().Do(new RenewLoans(), "Renew Piranesi for the display.")).Task;
     AgentHelp.QuestionsForMe().Single().Reply("Yes, on Friday.");
     UnitOfWork.Commit();
@@ -151,7 +151,7 @@ void erasing_a_member_takes_back_what_an_agent_may_do_alone_in_her_work() {
   runas (Ivo) {
     var loan = Loan.Single(l => l.Title == "Roadside Picnic");
     var script = AgentScript.Of(Says.Tool(Actions.Of(RenewLoan), LoanArg(loan)), Says.HandBack(new Renewed { Loans = 1 }));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     var outcome = await Agents.Of<Renewer>().Do(new RenewLoans(), "Renew Roadside Picnic.");
     Assert.True(outcome.Waiting);
   }

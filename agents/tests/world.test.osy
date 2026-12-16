@@ -48,7 +48,7 @@ Guid MiaRenews() {
       Says.Tool(Actions.Of(LoansOf), EmailArg("mia@reader.example")),
       Says.Tool(Actions.Of(RenewLoan), LoanArg(loan)),
       Says.HandBack(new Renewed { Loans = 1, Said = "Mia, The Dispossessed is yours for three more weeks." }));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     task = AskTheDesk("Please renew my copy of The Dispossessed. Mia Berg, card 4471.").Task;
   }
   return task;
@@ -63,7 +63,7 @@ Guid NoorRenews() {
       Says.Tool(Actions.Of(LoansOf), EmailArg("noor@reader.example")),
       Says.Tool(Actions.Of(RenewLoan), LoanArg(loan)),
       Says.HandBack(new Renewed { Loans = 1, Said = "Noor, Piranesi is yours for three more weeks." }));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     task = AskTheDesk("Could I keep Piranesi a little longer? Noor.").Task;
   }
   return task;
@@ -77,7 +77,7 @@ Guid SolRemindsLeo() {
     var script = AgentScript.Of(
       Says.Tool(Actions.Of(LoansOf), EmailArg("leo@reader.example")),
       Says.HandBack(new Reminder { Subject = "Roadside Picnic is late", Text = "Dear Leo Lind, Roadside Picnic was due on 1 March. Could you bring it back this week?" }));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     task = RemindAbout(loan).Task;
   }
   return task;

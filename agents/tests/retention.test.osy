@@ -112,7 +112,7 @@ void an_erasure_waits_while_the_desk_is_still_working_for_her() {
   List<string> waits = [];
   runas (Mia) {
     var script = AgentScript.Of(Says.Words("You have one book out, due on 10 March."));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     waits = AskAndWatchWhatWaits("What do I have out?");
   }
   // While the answer was arriving the work was under way, and an erasure would have waited for it…

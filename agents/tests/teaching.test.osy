@@ -36,7 +36,7 @@ void SolTeachesTheDesk(Guid miasWork) {
 Guid NoorRenewsNoting(string what) {
   Guid task = Guid.Empty;
   runas (Noor) {
-    ScriptedAnswer.Stub((model, request) => { NoteTold(request, what); return Says.HandBack(new Renewed { Loans = 0, Said = "Nothing to renew." }); });
+    ScriptedModel.AnswerFor.Stub((model, request) => { NoteTold(request, what); return Says.HandBack(new Renewed { Loans = 0, Said = "Nothing to renew." }); });
     task = AskTheDesk("Anything of mine due?").Task;
   }
   return task;
@@ -167,7 +167,7 @@ void a_librarian_who_leaves_is_taken_off_what_he_taught_and_the_desk_is_still_to
   }
   // The desk goes on being told both.
   runas (Mia) {
-    ScriptedAnswer.Stub((model, request) => { NoteTold(request, "mia after"); return Says.HandBack(new Renewed { Loans = 0, Said = "Nothing to renew." }); });
+    ScriptedModel.AnswerFor.Stub((model, request) => { NoteTold(request, "mia after"); return Says.HandBack(new Renewed { Loans = 0, Said = "Nothing to renew." }); });
     AskTheDesk("Anything due?");
   }
   Assert.Contains("1. " + ForEverybody() + "\n2. " + ForMia(), SaidUnder("mia after"));
@@ -188,7 +188,7 @@ void kept_out_of_use_an_instruction_for_her_is_no_longer_sent_and_a_correction_n
     Assert.Equal(1, AgentInstructionSet.AllOf(Desk)[0].Count);
   }
   runas (Mia) {
-    ScriptedAnswer.Stub((model, request) => { NoteTold(request, "restricted"); return Says.HandBack(new Renewed { Loans = 0, Said = "Nothing to renew." }); });
+    ScriptedModel.AnswerFor.Stub((model, request) => { NoteTold(request, "restricted"); return Says.HandBack(new Renewed { Loans = 0, Said = "Nothing to renew." }); });
     AskTheDesk("Anything due?");
   }
   Assert.Contains("1. " + ForEverybody(), SaidUnder("restricted"));

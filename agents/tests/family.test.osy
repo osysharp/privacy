@@ -20,7 +20,7 @@ void one_erasure_reaches_the_case_the_agents_record_and_what_it_found() {
     var script = AgentScript.Of(
       Says.Tool(Actions.Of(LoansOf), EmailArg("leo@reader.example")),
       Says.HandBack(new Reminder { Subject = "Roadside Picnic is late", Text = "Dear Leo Lind, Roadside Picnic was due on 1 March." }));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     chase = ChaseLateLoan(loan);
   }
   Background.Settle();

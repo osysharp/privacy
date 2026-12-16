@@ -79,7 +79,7 @@ void work_nobody_marked_is_not_found_by_an_address() {
   runas (Sol) {
     var loan = Loan.Single(l => l.Title == "Roadside Picnic");
     var script = AgentScript.Of(Says.HandBack(new Reminder { Subject = "Roadside Picnic is late", Text = "Dear Leo Lind, please bring Roadside Picnic back." }));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     RemindWithoutSaying(loan);
   }
   runas (Ada) {
