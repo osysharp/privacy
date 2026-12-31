@@ -41,6 +41,9 @@ public entity PrivacyRequest : WorkItem {
   [MaxLength(500)] string ExtensionReason = "";
   bool NeedsReview;
   RequestState State;
+  /// When the app's own code last asked this request, waiting on a block, to look again (`RecheckWaiting`). Cleared as the
+  /// plan runs, which is what asks the holders.
+  DateTime? AskedAgainAt;
   /// Why it failed, naming the holder — empty unless it did.
   [MaxLength(1000)] string Problem = "";
   /// What the person is told: erased, kept and why, blocked, and where to complain.
@@ -56,7 +59,7 @@ public entity PrivacyRequest : WorkItem {
     // A person with no account reads the one request their mailed export link names — to fetch its export once.
     allow read by ExportLink;
     allow create, update when ManagesPrivacy;
-    deny read Note, Problem, NeedsReview, SubjectKey, EnteredByStaff when !ManagesPrivacy;
+    deny read Note, Problem, NeedsReview, SubjectKey, EnteredByStaff, AskedAgainAt when !ManagesPrivacy;
   }
 
   // ⚑ `Translate` on every phrase here: they reach a person's page, an export and a response through values the server
@@ -280,11 +283,25 @@ public entity PrivacyRequest : WorkItem {
   }
 
   /// Ask every request waiting on a block again — what the daily purge does, and what an app calls when a block clears
-  /// (an order delivered).
+  /// (an order delivered): from its own code that runs as the app (an `[On]` handler, a workflow's body), or for somebody
+  /// managing privacy. For anybody else it does nothing, and the next daily purge asks them.
+  // SECURITY-INVARIANT(privacy-a-waiting-request-is-moved-only-by-who-manages-privacy): guarded by
+  // tests/requests.test.osy `recheck_event_is_refused_without_the_right_to_manage_privacy` and
+  // `asking_waiting_requests_again_does_nothing_for_somebody_who_does_not_manage_privacy`.
   [SuppressWarning("cost-unbounded-read")]   // the requests waiting on a block — each asked again, which is what this is for
   public static void RecheckWaiting() {
+    var asTheApp = IsTheApp;
+    if (!asTheApp && !ManagesPrivacy) { return; }
     foreach (var r in PrivacyRequest.Where(x => x.State == RequestState.Waiting).ToList()) {
-      PrivacyRequestRun.RaiseRecheck(r);
+      if (!asTheApp) { PrivacyRequestRun.RaiseRecheck(r); }
+      // In a workflow's body (the daily purge, a hold's lift) the raise goes with the body's own step: a lifted hold is
+      // stored as lifted before the request asks about it.
+      else if (Workflow.InRun) { new WaitingRequests().AskAgain(r); }
+      // An `[On]` handler can run inside somebody's request, where the app's own entry is not honoured, and has no step to
+      // wait for: it stores that the request was asked, and `Waiting`'s `complete when` reads that and runs the plan again.
+      // An instant, not a flag: the run clears it on its own copy of the row, so a handler that asks twice still holds the
+      // first value, and only a value that differs is written.
+      else { r.AskedAgainAt = DateTime.UtcNow; Workflow.Recheck(r); }
     }
   }
 
@@ -357,7 +374,10 @@ public workflow PrivacyRequestRun {
   Autostart = true;
   Initial   = Received;
 
+  [Authorize(u => ManagesPrivacy)]
   event Approve();
+  /// Raised for somebody managing privacy, or by the kit's own `WaitingRequests.AskAgain`.
+  [Authorize(u => ManagesPrivacy)]
   event Recheck();
   [Authorize(u => ManagesPrivacy)]
   event Retry();
@@ -380,6 +400,7 @@ public workflow PrivacyRequestRun {
   }
   state Running {
     enter {
+      this.Item.AskedAgainAt = null;   // before the plan: a line still blocked goes back to `Waiting`, and stays there
       this.Item.RunPlan();
       if (this.Item.Problem != "") { goto Failed; }
       if (this.Item.IsWaiting()) { goto Waiting; }
@@ -390,6 +411,9 @@ public workflow PrivacyRequestRun {
     }
   }
   state Waiting {
+    // Reads what is stored, and asks no holder: `IPersonalDataHolder.BlockedBy` is an app's own code, which may read the
+    // durable clock or take a durable step — a body answers those, a condition does not. `RunPlan` asks it.
+    complete when (this.Item.AskedAgainAt != null) goto Running;
     on Recheck { goto Running; }
   }
   /// It could not be done — the problem names the holder. It stays owed on the inbox until somebody fixes what failed

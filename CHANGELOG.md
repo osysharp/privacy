@@ -1,5 +1,13 @@
 # Osysharp.Privacy — changes
 
+## 1.3.0
+- `PrivacyRequest.RecheckWaiting()` asks the waiting requests again when somebody managing privacy calls it, or the app's
+  own code does (an `[On]` handler, a workflow's body). Called for anybody else it does nothing; the daily purge asks them.
+- Move a request along with `PrivacyRequest`'s own members (`Approve()`, `Retry()`, `Extend(…)`, `RecheckWaiting()`), not
+  by raising its run's events.
+- New field `PrivacyRequest.AskedAgainAt`: when the app's own code last asked a waiting request again. Only the people
+  managing privacy read it, and it is empty again once the plan has run.
+
 ## 1.0.0
 - Grouped into classes (`osy restructure`). Calls move:
   - `AllCategories()` → `PrivacyHolders.Categories()`

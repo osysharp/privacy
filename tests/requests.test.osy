@@ -68,6 +68,180 @@ void a_blocked_category_waits_and_runs_when_its_block_clears() {
   Assert.Equal(0, Customer.Count(c => c.Number == "C-2"));
 }
 
+/// An erasure Ada filed for Ann's own account: Ann reads it, and it waits for approval.
+PrivacyRequest AnnsErasure() {
+  var ann = Person.Single(p => p.Email == "ann@customer.test");
+  return PrivacyRequest.Open(RequestKind.Erasure, ann.Id, "ann@customer.test", IdentityCheck.KnownDetails, "Matched the order number and the address on it.");
+}
+
+RequestState StateOf(Guid id) { return PrivacyRequest.Single(x => x.Id == id).State; }
+
+[Test(Desk)]
+void approve_event_is_refused_without_the_right_to_manage_privacy() {
+  var id = Guid.Empty;
+  runas (Ada) { id = AnnsErasure().Id; Assert.Equal(RequestState.Review, StateOf(id)); }
+  runas (Ann) {
+    var mine = PrivacyRequest.Single(x => x.Id == id);
+    Assert.Denied(() => PrivacyRequestRun.RaiseApprove(mine));
+    Assert.Denied(() => mine.Approve());
+  }
+  runas (Ada) {
+    Assert.Equal(RequestState.Review, StateOf(id));
+    Assert.Equal(1, Customer.Count(c => c.Number == "C-1"));
+    Assert.Equal(2, Note.Count());
+    Assert.Equal(0, PlanLine.Count(l => l.Request.Id == id && l.DoneAt != null));
+  }
+}
+
+[Test(Desk)]
+void recheck_event_is_refused_without_the_right_to_manage_privacy() {
+  var id = Guid.Empty;
+  runas (Ada) {
+    Customer.Single(c => c.Number == "C-1").OrderOnItsWay = true;
+    id = AnnsErasure().Id;
+    PrivacyRequest.Single(x => x.Id == id).Approve();
+    Assert.Equal(RequestState.Waiting, StateOf(id));
+    // The block clears and nobody has asked again yet: a recheck that got through would erase the account.
+    Customer.Single(c => c.Number == "C-1").OrderOnItsWay = false;
+  }
+  runas (Ann) {
+    var mine = PrivacyRequest.Single(x => x.Id == id);
+    Assert.Denied(() => PrivacyRequestRun.RaiseRecheck(mine));
+  }
+  runas (Ada) {
+    Assert.Equal(RequestState.Waiting, StateOf(id));
+    Assert.Equal(1, Customer.Count(c => c.Number == "C-1"));
+  }
+}
+
+[Test(Desk)]
+void asking_waiting_requests_again_does_nothing_for_somebody_who_does_not_manage_privacy() {
+  var id = Guid.Empty;
+  runas (Ada) {
+    Customer.Single(c => c.Number == "C-1").OrderOnItsWay = true;
+    id = AnnsErasure().Id;
+    PrivacyRequest.Single(x => x.Id == id).Approve();
+    Customer.Single(c => c.Number == "C-1").OrderOnItsWay = false;
+  }
+  runas (Ann) { PrivacyRequest.RecheckWaiting(); }
+  runas (Raj) { PrivacyRequest.RecheckWaiting(); }
+  runas (Ada) { Assert.Equal(RequestState.Waiting, StateOf(id)); }
+}
+
+[Test(Desk)]
+[runas(Ada)]
+void a_privacy_manager_approves_a_waiting_erasure() {
+  var id = AnnsErasure().Id;
+  Assert.Equal(RequestState.Review, StateOf(id));
+  PrivacyRequest.Single(x => x.Id == id).Approve();
+  Assert.Equal(RequestState.Done, StateOf(id));
+  Assert.Equal(0, Customer.Count(c => c.Number == "C-1"));
+  Assert.Equal(0, Note.Count());
+}
+
+[Test(Desk)]
+void the_kits_own_recheck_still_runs() {
+  var id = Guid.Empty;
+  runas (Ada) {
+    RetentionWatch.StartDailyPurge();
+    id = PrivacyRequest.Open(RequestKind.Erasure, null, "bo@customer.test", IdentityCheck.KnownDetails, "Matched the order number and the address on it.").Id;
+    PrivacyRequest.Single(x => x.Id == id).Approve();
+    Assert.Equal(RequestState.Waiting, StateOf(id));
+  }
+  // The schedule asks again while the order is still on its way: the request goes on waiting…
+  TestClock.Advance(TimeSpan.FromHours(2));
+  runas (Ada) {
+    Workflow.Settle(RetentionWatch.Single());
+    Assert.Equal(RequestState.Waiting, StateOf(id));
+    Customer.Single(c => c.Number == "C-2").OrderOnItsWay = false;   // delivered
+  }
+  // …and once it has arrived, the next day's run erases the account.
+  TestClock.Advance(TimeSpan.FromDays(1));
+  runas (Ada) {
+    Workflow.Settle(RetentionWatch.Single());
+    Assert.Equal(RequestState.Done, StateOf(id));
+    Assert.Equal(0, Customer.Count(c => c.Number == "C-2"));
+  }
+}
+
+// Raj marks the order delivered: he does not manage privacy, and what hears the delivery is the app itself.
+[Test(Desk)]
+void the_app_hears_a_block_clear_and_what_waited_on_it_runs() {
+  var bo = Guid.Empty;
+  var ann = Guid.Empty;
+  runas (Ada) {
+    Customer.Single(c => c.Number == "C-1").OrderOnItsWay = true;
+    ann = AnnsErasure().Id;
+    PrivacyRequest.Single(x => x.Id == ann).Approve();
+    bo = PrivacyRequest.Open(RequestKind.Erasure, null, "bo@customer.test", IdentityCheck.KnownDetails, "Matched the order number and the address on it.").Id;
+    PrivacyRequest.Single(x => x.Id == bo).Approve();
+  }
+  runas (Raj) { Deliver(Customer.Single(c => c.Number == "C-2")); }
+  Background.Settle();
+  runas (Ada) {
+    Assert.Equal(RequestState.Done, StateOf(bo));
+    Assert.Equal(0, Customer.Count(c => c.Number == "C-2"));
+    Assert.Equal(RequestState.Waiting, StateOf(ann));   // Ann's order is still on its way
+  }
+}
+
+/// An erasure for Dee, whose parcel waits: approved it waits and says why, and asked again too early it goes on waiting.
+Guid AnErasureWaitingForAParcel(string why) {
+  var id = PrivacyRequest.Open(RequestKind.Erasure, null, "dee@customer.test", IdentityCheck.KnownDetails, "Matched the parcel number and the address on it.").Id;
+  PrivacyRequest.Single(x => x.Id == id).Approve();
+  Assert.Equal(RequestState.Waiting, StateOf(id));
+  Assert.Equal(why, PlanLine.Single(l => l.Request.Id == id && l.Category == "app.parcels").Reason);
+  PrivacyRequest.RecheckWaiting();
+  Assert.Equal(RequestState.Waiting, StateOf(id));
+  Assert.Equal(1, Parcel.Count());
+  return id;
+}
+
+/// The parcel's block cleared: asked again, the erasure runs.
+void AskedAgainItRuns(Guid id) {
+  PrivacyRequest.RecheckWaiting();
+  Assert.Equal(RequestState.Done, StateOf(id));
+  Assert.Equal(0, Parcel.Count());
+}
+
+void AnErasureWaitsUntilFetched(Parcel parcel, string why) {
+  UnitOfWork.Commit();
+  var id = AnErasureWaitingForAParcel(why);
+  parcel.Fetched = true;
+  UnitOfWork.Commit();
+  AskedAgainItRuns(id);
+}
+
+// What blocks an erasure is asked by the request's own run, whoever the function that answers is for.
+[Test(Desk)]
+[runas(Ada)]
+void an_erasure_waits_on_a_block_asked_through_a_function_for_staff() {
+  AnErasureWaitsUntilFetched(new Parcel { Number = "P-1", RecipientEmail = "dee@customer.test" }, "a parcel is waiting for you");
+}
+
+[Test(Desk)]
+[runas(Ada)]
+void an_erasure_waits_on_a_block_asked_through_a_function_for_the_app_itself() {
+  AnErasureWaitsUntilFetched(new Parcel { Number = "P-1", RecipientEmail = "dee@customer.test", InTheVault = true }, "a parcel is waiting for you");
+}
+
+// …and with what a run's body has: its clock, and a step taken once.
+[Test(Desk)]
+[runas(Ada)]
+void an_erasure_waits_on_a_block_that_reads_the_durable_clock() {
+  new Parcel { Number = "P-1", RecipientEmail = "dee@customer.test", KeptUntil = DateTime.UtcNow.AddDays(2) };
+  UnitOfWork.Commit();
+  var id = AnErasureWaitingForAParcel("a parcel is kept back for you");
+  TestClock.Advance(TimeSpan.FromDays(3));
+  AskedAgainItRuns(id);
+}
+
+[Test(Desk)]
+[runas(Ada)]
+void an_erasure_waits_on_a_block_answered_by_a_durable_step() {
+  AnErasureWaitsUntilFetched(new Parcel { Number = "P-1", RecipientEmail = "dee@customer.test", AskTheCarrier = true }, "the carrier has a parcel for you");
+}
+
 [Test(Desk)]
 [runas(Ada)]
 void a_holder_that_fails_fails_the_request_and_says_which() {

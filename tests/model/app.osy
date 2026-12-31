@@ -44,6 +44,20 @@ entity Customer {
   security { allow read, create, update, delete when IsStaff; }
 }
 
+/// A customer's order reached them.
+[Event]
+public sealed class OrderDelivered { public Customer Customer; }
+
+/// Erasing an account waits for an order on its way — so when one arrives, what waited is asked again.
+[On]
+void AskWhatWaitedAgain(OrderDelivered e) { PrivacyRequest.RecheckWaiting(); }
+
+/// The order on its way arrived.
+void Deliver(Customer customer) {
+  customer.OrderOnItsWay = false;
+  Raise(new OrderDelivered { Customer = customer });
+}
+
 /// What staff wrote about a customer's requests.
 entity Note {
   [Required] Customer Customer;
@@ -173,6 +187,66 @@ public class DeskPersonalData : IPersonalDataHolder {
     return new ExportSection { Category = c.Key, Json = JsonSerializer.Serialize(
       Voucher.Where(v => s.Emails.Contains(v.BuyerEmail)).Select(v => new { v.Number, v.Amount, v.IssuedAt }).ToList()) };
   }
+}
+
+/// A parcel the depot keeps for somebody until they fetch it — at the counter, or locked in the vault.
+entity Parcel {
+  [Required, MaxLength(40)] string Number;
+  [Classification(Personal.Contact), MaxLength(320)] string RecipientEmail;
+  bool InTheVault;
+  /// Kept back until then — the depot waits the day out, whoever asks.
+  DateTime? KeptUntil;
+  /// The carrier is asked whether it was fetched, once for each time the question is put.
+  bool AskTheCarrier;
+  bool Fetched;
+  security { allow read, create, update, delete when IsStaff; }
+}
+
+/// Whether a parcel waits for them at the counter — the staff's to ask.
+[Authorize(IsStaff)]
+public bool WaitsAtTheCounter(List<string> emails) {
+  return Parcel.Any(p => emails.Contains(p.RecipientEmail) && !p.InTheVault && !p.Fetched);
+}
+
+/// Whether a parcel waits for them in the vault — the app's own code's to ask, and nobody else's.
+[Authorize(IsTheApp)]
+public bool WaitsInTheVault(List<string> emails) {
+  return Parcel.Any(p => emails.Contains(p.RecipientEmail) && p.InTheVault && !p.Fetched);
+}
+
+/// The carrier's answer: whether a parcel of theirs still waits.
+bool WaitsAtTheCarrier(List<string> emails) {
+  return Parcel.Any(p => emails.Contains(p.RecipientEmail) && p.AskTheCarrier && !p.Fetched);
+}
+
+/// The depot's holder: erasing who a parcel is for waits until it is fetched. What it asks takes what a request's own run
+/// has: a function that says who may call it, the durable clock, a durable step.
+public class DepotPersonalData : IPersonalDataHolder {
+  public string Key() => "PrivacyKitTests.Depot";
+  public List<DataCategory> Categories() => [
+    new DataCategory {
+      Key = "app.parcels", Label = "Your email address on parcels we keep for you", Purpose = "Handing over parcels",
+      SubjectKind = "customers", Basis = RetentionBasis.Contract },
+  ];
+  public int Count(DataSubject s, DataCategory c) => Parcel.Count(p => s.Emails.Contains(p.RecipientEmail));
+  public string BlockedBy(DataSubject s, DataCategory c) {
+    // The clock and the step only for a parcel that needs them: outside a run there is neither.
+    if (Parcel.Any(p => s.Emails.Contains(p.RecipientEmail) && p.KeptUntil != null)) {
+      var now = DurableClock.UtcNow;
+      return Parcel.Any(p => s.Emails.Contains(p.RecipientEmail) && p.KeptUntil > now) ? "a parcel is kept back for you" : "";
+    }
+    if (Parcel.Any(p => s.Emails.Contains(p.RecipientEmail) && p.AskTheCarrier)) {
+      return Workflow.Once("ask-the-carrier", () => WaitsAtTheCarrier(s.Emails)) ? "the carrier has a parcel for you" : "";
+    }
+    var vault = Parcel.Any(p => s.Emails.Contains(p.RecipientEmail) && p.InTheVault);
+    var waits = vault ? WaitsInTheVault(s.Emails) : WaitsAtTheCounter(s.Emails);
+    return waits ? "a parcel is waiting for you" : "";
+  }
+  public void Erase(DataSubject s, DataCategory c) {
+    foreach (var p in Parcel.Where(p => s.Emails.Contains(p.RecipientEmail)).ToList()) { p.Delete(); }
+  }
+  public ExportSection Export(DataSubject s, DataCategory c) => new ExportSection { Category = c.Key,
+    Json = JsonSerializer.Serialize(Parcel.Where(p => s.Emails.Contains(p.RecipientEmail)).Select(p => new { p.Number }).ToList()) };
 }
 
 /// The bookkeeping export — the one place a kept voucher's buyer is read. Every read is logged.

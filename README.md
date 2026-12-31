@@ -148,7 +148,8 @@ void every_holder_is_found_without_being_wired() {
   Assert.Contains("Osysharp.Privacy", keys);      // the kit's own, for the platform's copies
   Assert.Contains("Osysharp.Mail", keys);         // the outbox the kit's own answers go through
   Assert.Contains("PrivacyKitTests.Backups", keys);   // the desk's backups, which nobody can count by person
-  Assert.Equal(5, keys.Count);
+  Assert.Contains("PrivacyKitTests.Depot", keys);     // the depot's parcels
+  Assert.Equal(6, keys.Count);
 }
 ```
 

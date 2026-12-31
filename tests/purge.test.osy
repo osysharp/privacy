@@ -38,7 +38,20 @@ void a_finished_request_is_purged_with_its_inbox_history_once_its_own_period_end
 [runas(Ada)]
 void every_category_of_every_holder_is_purged_and_recorded() {
   PurgeAsk.RunNow();
-  Assert.Equal(8, PurgeRecord.Count());
-  Assert.True(PurgeRecord.Any(p => p.Category == "app.visits"));
-  Assert.False(PurgeRecord.Any(p => p.Failed));
+  var records = PurgeRecord.ToList();
+  // What is expected is what the holders declare, so a category added to one is expected here too.
+  var declared = 0;
+  foreach (var h in PrivacyHolders.All()) {
+    var holder = h.Key();
+    foreach (var c in h.Categories()) {
+      declared = declared + 1;
+      Assert.Equal(1, records.Count(p => p.Holder == holder && p.Category == c.Key));
+    }
+  }
+  Assert.Equal(declared, records.Count);   // …and nothing is recorded that no holder declares
+  // One by name from each way a holder comes about: written from `[PersonalData]`, written by hand, the kit's own.
+  Assert.True(records.Any(p => p.Category == "app.visits"));
+  Assert.True(records.Any(p => p.Category == "app.parcels"));
+  Assert.True(records.Any(p => p.Category == "privacy.records"));
+  Assert.False(records.Any(p => p.Failed));
 }

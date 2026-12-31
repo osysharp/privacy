@@ -1,0 +1,10 @@
+namespace Osysharp.Privacy;
+
+/// How the kit's own work asks a waiting request again when nobody is behind it — the daily purge, a legal hold's lift.
+internal class WaitingRequests {
+  /// An ENTRY of the app's own: with no person behind it, `Recheck`'s door admits a raise made here and nowhere else, and
+  /// only when this kit calls it. A caller who is somebody is still asked as themselves.
+  // The inferred raise, not `PrivacyRequestRun.RaiseRecheck`: that one asks for whoever drove the body it stands in, and
+  // whoever lifts a hold need not manage privacy.
+  [Entry(App)] public virtual void AskAgain(PrivacyRequest request) { Workflow.Raise(request, Recheck()); }
+}

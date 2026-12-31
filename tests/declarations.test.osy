@@ -54,7 +54,8 @@ void every_holder_is_found_without_being_wired() {
   Assert.Contains("Osysharp.Privacy", keys);      // the kit's own, for the platform's copies
   Assert.Contains("Osysharp.Mail", keys);         // the outbox the kit's own answers go through
   Assert.Contains("PrivacyKitTests.Backups", keys);   // the desk's backups, which nobody can count by person
-  Assert.Equal(5, keys.Count);
+  Assert.Contains("PrivacyKitTests.Depot", keys);     // the depot's parcels
+  Assert.Equal(6, keys.Count);
 }
 
 [Test(Desk)]
@@ -66,7 +67,7 @@ void the_declarations_have_no_problem() {
 [runas(Ada)]
 void the_records_of_processing_list_every_category_with_its_basis_and_period() {
   var rows = PrivacyController.RecordsOfProcessing();
-  Assert.Equal(8, rows.Count);
+  Assert.Equal(9, rows.Count);
   // The visits are by name too — held by the holder the platform writes from `[PersonalData]`, under the app's name.
   Assert.Equal("PrivacyKitTests", rows.Single(r => r.Category == "app.visits").Holder);
   Assert.Equal(RetentionBasis.Contract, rows.Single(r => r.Category == "mail.sent").Basis);

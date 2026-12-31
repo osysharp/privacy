@@ -2,6 +2,7 @@
 // lift one, a lift says why, and a hold is reviewed — so it never becomes keeping for ever.
 
 using PrivacyKitTests;
+using Osysharp.Identity;
 using Osysharp.Privacy;
 
 LegalHold HoldOnAnn() {
@@ -121,6 +122,35 @@ void a_hold_placed_after_the_plan_still_keeps_what_it_would_erase() {
   Assert.Equal(RequestState.Waiting, PrivacyRequest.Single(x => x.Id == r.Id).State);
   Assert.True(PlanLine.Single(l => l.Request == r && l.Category == "app.notes").Held);
   Assert.Equal(2, Note.Count());
+}
+
+/// Lin is the desk's counsel: they handle legal matters, and do not manage privacy.
+[TestFixture]
+void DeskWithCounsel() {
+  Desk();
+  var lin = new Person { Email = "lin@desk.test", DisplayName = "Lin", CodeHash = Security.HashPassword("6666") };
+  new RoleGrant { Member = lin, Role = DeskRole.Legal };
+}
+
+principal Lin => Person.Single(p => p.Email == "lin@desk.test");
+
+[Test(DeskWithCounsel)]
+void what_waited_on_a_hold_runs_when_somebody_who_does_not_manage_privacy_lifts_it() {
+  var request = Guid.Empty;
+  var hold = Guid.Empty;
+  runas (Lin) { hold = HoldOnAnn().Id; }
+  runas (Ada) {
+    var r = PrivacyRequest.Open(RequestKind.Erasure, null, "ann@customer.test", IdentityCheck.KnownDetails, "Matched the order number and the address on it.");
+    request = r.Id;
+    r.Approve();
+    Assert.Equal(RequestState.Waiting, PrivacyRequest.Single(x => x.Id == request).State);
+  }
+  runas (Lin) { HoldNamed(hold).Lift("Settled."); }
+  runas (Ada) {
+    Assert.Equal(HoldState.Lifted, HoldNamed(hold).State);
+    Assert.Equal(RequestState.Done, PrivacyRequest.Single(x => x.Id == request).State);
+    Assert.Equal(0, Note.Count());
+  }
 }
 
 [Test(Desk)]
