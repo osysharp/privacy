@@ -133,6 +133,14 @@ public entity PrivacyAsk {
     return WithNoAccount(right, proof);
   }
 
+  /// The one writer of an ask with no account (`deny create … except via`), so its limits hold however the row is asked
+  /// for — a write a browser sends makes none.
+  ///
+  /// SECURITY-INVARIANT(privacy-anonymous-asks-are-bounded): an ask with no account is written only here, never where the
+  /// app has no address proof, and at most five an hour per caller's address — counted by its keyed fingerprint, so the
+  /// address itself is never kept. Guarded by tests/self.test.osy
+  /// `asks_with_no_account_from_one_place_stop_at_five_an_hour` and Platform.Tests
+  /// `PrivacyAskWithoutABrowserTests.AnAppThatProvesNoAddress_RefusesAnAskWithNoAccount_AndWritesNothing`.
   [Authorize(AsksWithoutAnAccount)]
   internal static PrivacyAsk WithNoAccount(RequestKind right, Guid proof) {
     if (AddressProofs().Count == 0) { throw new ValidationException(NoSelfService()); }
