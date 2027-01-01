@@ -47,6 +47,8 @@ void keeping_a_complaint_reads_the_same_however_long_it_is() {
 }
 
 /// ⭐ READING A KEPT COMPLAINT FOR A CLAIM READS ITS MESSAGES AND EVENTS ONCE — not two reads for every entry.
+/// Counted with `Cost.Span`: the code's own statements. The caller's rights are decided once for a purpose, by whichever
+/// transcript is read first, and are no part of what a transcript costs.
 [Test(Desk)]
 void a_kept_complaint_reads_the_same_for_a_claim_however_long_it_is() {
   var small = ComplaintFrom("ana@example.test", "SHORT2", 2);
@@ -56,10 +58,10 @@ void a_kept_complaint_reads_the_same_for_a_claim_however_long_it_is() {
   runas (Lou) {
     var mark = Cost.Mark();
     var two = ClaimTranscript.Read(small);
-    var shortCost = Cost.StatementsSince(mark);
+    var shortCost = Cost.Span("The short transcript", mark);
     mark = Cost.Mark();
     var sixteen = ClaimTranscript.Read(large);
-    var longCost = Cost.StatementsSince(mark);
+    var longCost = Cost.Span("The long transcript", mark);
     Log.Information("ClaimTranscript.Read: " + shortCost + " statements for " + two.Entries.Count + " entries, " + longCost + " for " + sixteen.Entries.Count);
     Assert.True(sixteen.Entries.Any(e => e.Text == "Reply 16 about LONG17."));
     Assert.Equal(shortCost, longCost);
